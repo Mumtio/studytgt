@@ -169,9 +169,9 @@ export type RoomBuild = {
   /**
    * Anything in the room that animates itself, called once a frame.
    *
-   * Only the rainy bakery has one — rain running down the glass — and a room
-   * without one costs nothing, which is why it is optional rather than an
-   * empty function every room has to carry.
+   * Only the train has one — the coast going past, and rain on the glass —
+   * and a room without one costs nothing, which is why it is optional
+   * rather than an empty function every room has to carry.
    */
   tick?: (t: number, dt: number) => void;
 };
@@ -255,9 +255,9 @@ export function placeSeats(
     // Centred on the seat rather than on the blocked spot behind it, which
     // is the difference between "stand beside this chair" and "stand two
     // metres further into the wall the chair is already against". The
-    // bakery's two-tops are the case that needs it: the spec sets them a
-    // tile and a half off the west wall, so their backs have no room and
-    // the only approach is from the side, as it is in a real cafe.
+    // train's bays are the case that needs it: a seat has a window behind
+    // it and a table in front, so the only approach is sideways from the
+    // aisle, as it is in a real carriage.
     for (let r = 0.4; r <= 3.6; r += 0.2) {
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;

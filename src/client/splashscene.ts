@@ -39,25 +39,6 @@ const LIBRARY_CAST: { seat: string; look: Avatar }[] = [
   },
 ];
 
-/** The same four again, in the bakery. */
-const BAKERY_CAST: { seat: string; look: Avatar }[] = [
-  {
-    seat: 'D2',
-    look: { species: 'cat', body: '#e8a87c', accent: '#fff1d0', hat: 'hat_beanie', face: 'face_glasses', neck: 'neck_scarf' },
-  },
-  {
-    seat: 'F2',
-    look: { species: 'panda', body: '#f0ece4', accent: '#2f2a30', hat: '', face: '', neck: 'neck_phones' },
-  },
-  {
-    seat: 'G1',
-    look: { species: 'dog', body: '#8f6b4a', accent: '#f3dca6', hat: '', face: '', neck: 'neck_collar' },
-  },
-  {
-    seat: 'H2',
-    look: { species: 'bunny', body: '#d8d0c4', accent: '#ffc2d4', hat: 'hat_bow', face: '', neck: '' },
-  },
-];
 
 /** The same four, out in the park. */
 const PARK_CAST: { seat: string; look: Avatar }[] = [
@@ -94,14 +75,6 @@ const SHOTS = {
     eye: { x: 0.5, z: 9.6, swingX: 7.4, swingZ: 1.8, y: 3.2 },
     lap: { x: 0, z: 0, rx: 5.2, rz: 5.2 },
   },
-  bakery: {
-    // Down the room from the door: the long table, then the counter and the
-    // ovens behind it. The wanderer laps the open floor at the back, which
-    // is the one part of this room with nothing standing in it.
-    target: new THREE.Vector3(-0.6, 1.2, -1.4),
-    eye: { x: 0.2, z: 5.6, swingX: 4.4, swingZ: 1.0, y: 2.5 },
-    lap: { x: 0.2, z: 4.6, rx: 3.4, rz: 1.0 },
-  },
   train: {
     // Straight down the aisle from vestibule A, which is the one view that
     // says "carriage" rather than "corridor": six bays and twelve windows
@@ -125,7 +98,6 @@ const WANDERER: Avatar = {
 
 function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'park') return PARK_CAST;
-  if (theme.layout === 'bakery') return BAKERY_CAST;
   // The train's cast is specified on page 10 but not built yet, so the
   // splash card shows the carriage itself. An empty cast is a quiet room.
   if (theme.layout === 'train') return [];

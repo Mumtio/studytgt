@@ -92,53 +92,9 @@ const PARK_NPCS: Npc[] = [
   },
 ];
 
-/**
- * The bakery's three: a stool at the window, a desk in the nook and
- * somebody halfway through a bun at the long table.
- */
-const BAKERY_NPCS: Npc[] = [
-  {
-    username: 'someone at the window bar',
-    seatId: 'D3',
-    avatar: {
-      species: 'cat',
-      body: '#c9833f',
-      accent: '#fff1d9',
-      hat: '',
-      face: 'face_glasses',
-      neck: 'neck_collar',
-    },
-  },
-  {
-    username: 'a quiet one in the nook',
-    seatId: 'G2',
-    avatar: {
-      species: 'dog',
-      body: '#8f6b4a',
-      accent: '#efd39b',
-      hat: 'hat_beanie',
-      face: '',
-      neck: 'neck_scarf',
-    },
-  },
-  {
-    username: 'somebody with a cinnamon bun',
-    seatId: 'F5',
-    avatar: {
-      species: 'bunny',
-      body: '#f4ece0',
-      accent: '#d88e92',
-      hat: '',
-      face: '',
-      neck: 'neck_phones',
-    },
-  },
-];
-
 const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   library: LIBRARY_NPCS,
   park: PARK_NPCS,
-  bakery: BAKERY_NPCS,
   // Page 10 names six for the carriage; they arrive with the gameplay
   // pass, after the room itself has been signed off.
   train: [],
@@ -150,5 +106,5 @@ export function npcsFor(layout: LayoutId): Npc[] {
 
 /** Every ambient name in every room, so no real user can be mistaken for one. */
 export const NPC_NAMES = new Set(
-  [...LIBRARY_NPCS, ...PARK_NPCS, ...BAKERY_NPCS].map((n) => n.username)
+  [...LIBRARY_NPCS, ...PARK_NPCS].map((n) => n.username)
 );

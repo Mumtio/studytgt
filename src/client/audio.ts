@@ -285,17 +285,10 @@ export function isSfxOn(): boolean {
 export type AmbienceSpec = { room: LayoutId; night: boolean; rain?: boolean };
 
 const ZONES: Record<string, [number, number]> = {
-  // The park's four.
+  // The park's four, at the coordinates the room is built on.
   pergola: [-9, -7],
   pond: [9, -7],
   cafe: [-9, 7],
-  meadow: [9, 7],
-  // The bakery's five: the ovens, the counter, the long table, the nook and
-  // the lounge at the back, at the same coordinates the room is built on.
-  ovens: [-7.2, -5.8],
-  counter: [0.85, -0.9],
-  longtable: [-0.6, 2.3],
-  nook: [7.9, 2.4],
   lounge: [-6.8, 6.2],
 };
 
@@ -518,56 +511,11 @@ const Amb = {
     noise(t, 0.6, 0.008 * level, 'lowpass', 300, 1.1, 180);
   },
 };
-
-/**
- * One second of bakery.
- *
- * Indoors the mix is the other way round from the park: there is no weather
- * and no birds, so what you hear is the room working — the ovens at one end,
- * the machine and the queue in the middle, pages and keys where people are
- * actually studying. All of it on the same distance falloff, so walking from
- * the counter to the back of the shop quietens it the way it should.
- */
-function bakeryTick(due: (mean: number) => boolean): void {
-  // The hour changes the mix, not the room. After closing the ovens are off
-  // and nobody is talking, so what is left is the lamps and whoever is
-  // turning a page; in the rain there is water off the frames as well.
-  const closed = ambience?.night === true;
-  const wet = ambience?.rain === true;
-  if (wet && due(7)) Amb.drip(0.5 + Math.random() * 0.5);
-
-  const ovens = near('ovens');
-  if (ovens > 0.01 && !closed) {
-    if (due(26 / ovens)) Amb.oven(ovens);
-    if (due(34 / ovens)) Amb.tray(ovens);
-  }
-  const counter = near('counter');
-  if (counter > 0.01) {
-    if (!closed && due(30 / counter)) Sfx.brew(counter);
-    if (due(44 / counter)) Amb.pour(counter);
-    if (due(50 / counter)) Amb.clink(counter);
-    if (!closed && due(26 / counter)) Sfx.chatter(counter * 0.85);
-  }
-  const longtable = near('longtable');
-  if (longtable > 0.01) {
-    if (due(30 / longtable)) Amb.page(longtable);
-    if (due(26 / longtable)) Amb.keys(longtable);
-    if (!closed && due(60 / longtable)) Sfx.chatter(longtable * 0.5);
-  }
-  const nook = near('nook');
-  if (nook > 0.01) {
-    if (due(24 / nook)) Amb.keys(nook);
-    if (due(40 / nook)) Amb.page(nook);
-  }
-  const lounge = near('lounge');
-  if (lounge > 0.01 && due(30 / lounge)) Amb.page(lounge);
-}
-
 /**
  * One second of train.
  *
  * The carriage is a single space with no zones to walk between, so unlike
- * the park and the bakery nothing here is mixed by distance. What varies
+ * the park nothing here is mixed by distance. What varies
  * instead is time: joints come round every couple of seconds, suspension
  * works every half minute, and somebody turns a page when they turn a page.
  */
@@ -591,10 +539,6 @@ function ambienceTick(): void {
   // Probability that an event with this mean gap happens in this second.
   const due = (meanSeconds: number): boolean => Math.random() < 1 / meanSeconds;
 
-  if (ambience.room === 'bakery') {
-    bakeryTick(due);
-    return;
-  }
   if (ambience.room === 'train') {
     trainTick(due);
     return;
@@ -655,13 +599,6 @@ export function setAmbience(next: AmbienceSpec | null): void {
     ambienceTimer = window.setInterval(ambienceTick, 1000);
   } else if (next.room === 'park') {
     startWind(next.night ? 0.016 : 0.022);
-    ambienceTimer = window.setInterval(ambienceTick, 1000);
-  } else if (next.room === 'bakery') {
-    // Room tone rather than wind: quieter, and it never swells. On the rainy
-    // hour it is rain on the glass instead — louder, and filtered far higher,
-    // because what makes rain sound like rain is the hiss, not the rumble.
-    if (next.rain) startWind(0.05, 1600);
-    else startWind(0.012);
     ambienceTimer = window.setInterval(ambienceTick, 1000);
   }
 }
@@ -751,31 +688,6 @@ const PARK_SCORE: Score = {
 };
 
 /**
- * The bakery: warmer and slower, leaning on the flat sixth.
- *
- * Eight bars in Bb, the one key that puts the Rhodes in the register where
- * it sounds like something baking rather than something being performed.
- */
-const BAKERY_SCORE: Score = {
-  bpm: 76,
-  chords: [
-    [349.23, 466.16, 523.25, 698.46], // Bbmaj9 F Bb C F
-    [329.63, 440.0, 523.25, 622.25], // Gm11    E A C Eb
-    [311.13, 415.3, 523.25, 622.25], // Ebmaj9  Eb G# C Eb
-    [349.23, 440.0, 493.88, 587.33], // F13     F A B D
-    [349.23, 466.16, 523.25, 698.46], // Bbmaj9
-    [329.63, 415.3, 493.88, 622.25], // Cm9     E G# B Eb
-    [311.13, 440.0, 523.25, 659.25], // Eb6/9   Eb A C E
-    [349.23, 440.0, 523.25, 622.25], // Bb6/9
-  ],
-  bass: [58.27, 49.0, 77.78, 43.65, 58.27, 65.41, 77.78, 58.27],
-  melody: [349.23, 415.3, 466.16, 523.25, 622.25, 698.46],
-  crackle: 0.12,
-  kit: 0.85,
-  phrase: 0.4,
-};
-
-/**
  * The train: the slowest of the four, and the sparsest.
  *
  * Six bars rather than eight, in D minor, so the loop does not line up
@@ -805,7 +717,6 @@ const TRAIN_SCORE: Score = {
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
-  bakery: BAKERY_SCORE,
   train: TRAIN_SCORE,
 };
 

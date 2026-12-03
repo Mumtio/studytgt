@@ -1,5 +1,4 @@
 import type { Theme } from '../shared/rooms';
-import { buildBakery } from './bakery';
 import { buildPark } from './park';
 import { buildTrain } from './train';
 import { buildRoom } from './scene';
@@ -15,7 +14,6 @@ export function buildWorld(theme: Theme): RoomBuild {
   // avatar added to it afterwards — is made through mats.ts and reads this.
   setShading(theme.look === 'storybook' ? 'toon' : 'standard');
   if (theme.layout === 'park') return buildPark(theme);
-  if (theme.layout === 'bakery') return buildBakery(theme);
   if (theme.layout === 'train') return buildTrain(theme);
   return buildRoom(theme);
 }

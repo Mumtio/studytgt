@@ -14,7 +14,7 @@
  *
  *   node tools/preview-server.mjs --port 5178
  *
- * Add --theme <id> to choose which room opens (default: bakery-morning).
+ * Add --theme <id> to choose which room opens (default: train).
  */
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -30,7 +30,7 @@ function arg(name, fallback) {
 }
 
 const PORT = Number(arg('port', '5178'));
-const THEME = arg('theme', 'bakery-morning');
+const THEME = arg('theme', 'train');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -80,11 +80,7 @@ function initPayload(theme) {
       postId: 't3_preview',
       themeId: theme,
       themeName: theme,
-      layout: theme.startsWith('park')
-        ? 'park'
-        : theme.startsWith('bakery')
-          ? 'bakery'
-          : 'library',
+      layout: theme.startsWith('park') ? 'park' : theme === 'train' ? 'train' : 'library',
       dayKey: new Date().toISOString().slice(0, 10),
       focusMinutesToday: 125,
       goal: 600,

@@ -47,11 +47,11 @@
         "endpoint": "/internal/menu/park-create"
       },
       {
-        "label": "Study Together: open Buttercup Bakery",
-        "description": "Post all five bakery rooms: morning, afternoon, rain, evening, after closing",
+        "label": "Study Together: open The Slow Train",
+        "description": "Post the coastal carriage, as one room on the rainy coast",
         "location": "subreddit",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/bakery-create"
+        "endpoint": "/internal/menu/train-create"
       }
     ]
   },

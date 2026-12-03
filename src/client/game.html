@@ -54,7 +54,6 @@
         <button id="bBoard" title="Who focused most here">Board</button>
         <button id="bHelp" title="Controls">Controls</button>
         <button id="bMap" class="ghost" title="The plan in the corner (N)">Map: on</button>
-        <button id="bPaint" class="ghost" title="Recolour this room">Colours</button>
         <hr />
         <button id="bMusic" class="ghost" title="Background music">Music: on</button>
         <button id="bSfx" class="ghost" title="Sound effects">Sound: on</button>
@@ -77,22 +76,6 @@
       <h3>THIS ROOM TODAY<button class="x" data-close="board" title="Close" aria-label="Close">&times;</button></h3>
       <div class="hint">Minutes focused in this room.</div>
       <div id="boardList" class="lb"></div>
-    </div>
-
-    <div id="paint" class="drawer panel">
-      <h3>COLOURS<button class="x" data-close="paint" title="Close" aria-label="Close">&times;</button></h3>
-      <div class="hint">
-        Every colour the bakery is drawn with. Change one and the room is
-        rebuilt around you. Kept on this device until you reset it.
-      </div>
-      <div id="paintList"></div>
-      <div class="hint" id="paintCount"></div>
-      <div class="actions">
-        <button id="paintCopy" class="pink">Copy palette</button>
-        <button id="paintRandom" class="ghost">Shake</button>
-        <button id="paintReset" class="ghost">Reset</button>
-      </div>
-      <textarea id="paintOut" readonly rows="8" spellcheck="false"></textarea>
     </div>
 
     <div id="help" class="drawer panel">

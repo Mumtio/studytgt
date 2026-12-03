@@ -1,7 +1,6 @@
 import { reddit, redis, context } from '@devvit/web/server';
 import type { Theme } from '../../shared/rooms';
 import {
-  BAKERY_THEME_IDS,
   PARK_THEME_IDS,
   THEME_BY_ID,
   dayKeyFor,
@@ -79,13 +78,21 @@ export async function createParkPosts(): Promise<RoomSet> {
 }
 
 /**
- * The bakery as five posts, one per hour of its spec's lighting page:
- * morning, afternoon, rain, evening and after closing. Same eighteen seats
- * and the same geometry under five different lights, and each one is its own
- * room with its own seats, leaderboard and chat.
+ * The Slow Train, as one post.
+ *
+ * The park goes up as four because it is one geometry under four lights.
+ * The carriage has a single
+ * atmosphere by design — page 01 of its spec makes RAINY COAST the default
+ * and the others optional — so posting it four times over would be four
+ * copies of the same room.
  */
-export async function createBakeryPosts(): Promise<RoomSet> {
-  return createSet(BAKERY_THEME_IDS);
+export async function createTrainPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'train' });
 }
 
 type RoomSet = {

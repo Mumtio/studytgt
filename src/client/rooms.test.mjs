@@ -54,12 +54,6 @@ const {
   LAYOUTS,
   THEMES,
   THEME_BY_ID,
-  BAKERY_DEFAULTS,
-  BAKERY_PALETTE,
-  bakeryColorsChanged,
-  bakeryColorsSource,
-  resetBakeryColors,
-  setBakeryColors,
 } = await import('../../dist/types/shared/rooms.js');
 const { buildWorld } = await import('../../dist/types/client/world.js');
 const { SEAT_CLEARANCE } = await import('../../dist/types/client/voxel.js');
@@ -256,185 +250,106 @@ const noon = THEME_BY_ID['park-afternoon'];
 ok(night.light.key < noon.light.key * 0.5, 'night is not darker than afternoon');
 ok(night.light.lantern > noon.light.lantern, 'the lanterns do not come on at night');
 
-/* --------------------------- the bakery ----------------------------- */
+/* --------------------------- the train ------------------------------ */
 
-const bakery = checkRoom('bakery-afternoon', 18);
-const BB = LAYOUTS.bakery.bounds;
+const train = checkRoom('train', 12);
+const TB = LAYOUTS.train.bounds;
 
-// The spec's circulation rules, as arithmetic, on the re-spaced plan.
-//
-// Two of them are load-bearing: the aisle across the room in front of the
-// counter has to stay open end to end, and so does the route up the east
-// side to the window bar. Those two are the whole plan — everything else in
-// the room hangs off them — and a counter ten centimetres longer would
-// close one without looking any different in a screenshot. There is less
-// slack in all of them than there was: that is the point of the room being
-// smaller, and it is why they are checked at a finer step than before.
-for (let x = -9; x <= 9; x += 0.25) {
-  ok(!blocked(bakery.colliders, x, -0.6, BB), `bakery: the counter aisle is blocked at x=${x}`);
-}
-for (let z = -4.3; z <= -0.6; z += 0.25) {
-  ok(!blocked(bakery.colliders, 8.9, z, BB), `bakery: the route to the window bar is blocked at z=${z}`);
-}
-// The nook is approached from the south, because its screen is a wall.
-for (let x = 5.5; x <= 9.2; x += 0.25) {
-  ok(!blocked(bakery.colliders, x, 3.75, BB), `bakery: the nook approach is blocked at x=${x}`);
-}
-// The way in: out of the door onto the back floor, and along it. You go
-// round the long table from there rather than through it.
-for (let z = 4.4; z <= 6.6; z += 0.25) {
-  ok(!blocked(bakery.colliders, -0.575, z, BB), `bakery: the way in from the door is blocked at z=${z}`);
-}
-for (let x = -4; x <= 7.5; x += 0.25) {
-  ok(!blocked(bakery.colliders, x, 5.0, BB), `bakery: the back of the room is blocked at x=${x}`);
-}
-// The strip behind the window chairs, which is the only way to two of the
-// eighteen seats: a metre of floor between the west wall and the two-tops.
-for (let z = -0.8; z <= 3.4; z += 0.25) {
-  ok(!blocked(bakery.colliders, -9.15, z, BB), `bakery: the window chairs are cut off at z=${z}`);
+// The aisle is the whole of the carriage's walkable floor, and page 03 asks
+// for a continuous metre of it. If a table, a seat base or the trolley has
+// crept into it, the room is a corridor with furniture in the way.
+for (let x = -7.2; x <= 7.2; x += 0.3) {
+  ok(!blocked(train.colliders, x, 0, TB), `train: the aisle is blocked at x=${x.toFixed(1)}`);
 }
 
-// Every seat has its own chair under it. The seats live in the shared
-// layout and the chairs are drawn from them, so the two can only drift
-// apart if a zone moves and its seats do not — which is exactly what
-// re-spacing the room could have done to any of the eighteen.
-for (const seat of bakery.seats) {
-  const near = bakery.colliders.some(
-    (box) =>
-      box.max.y > 0.35 &&
-      Math.hypot(
-        seat.x - Math.max(box.min.x, Math.min(box.max.x, seat.x)),
-        seat.z - Math.max(box.min.z, Math.min(box.max.z, seat.z))
-      ) < 0.3
-  );
-  ok(near, `bakery/${seat.id}: there is no chair under this seat`);
+// Both vestibule doorways are 1.0 m and must stay walkable: they are the way
+// in and the way to the service end.
+for (const x of [-8, 8]) {
+  ok(!blocked(train.colliders, x, 0, TB), `train: the vestibule doorway at x=${x} is blocked`);
 }
 
-// The kitchen is staff only, and it is the geometry that says so rather
-// than a sign: the pass counter and the screen seal it, so a player cannot
-// walk through the prep table or round the back of the ovens.
-const canWalk = reachable(bakery.colliders, LAYOUTS.bakery);
-for (const [x, z] of [
-  [-6.2, -3.4],
-  [-8.4, -5.5],
-  [-5.5, -6.8],
-  [0.85, -5.0],
-  [3.4, -6.0],
-]) {
-  ok(!canWalk(x, z), `bakery: the public can walk into the serving side at ${x}, ${z}`);
-}
-// ...and the counter itself is solid, or the seal means nothing.
-ok(blocked(bakery.colliders, 0.85, -1.9, BB), 'bakery: you can walk through the display counter');
-ok(blocked(bakery.colliders, 4.5, -5.1, BB), 'bakery: the staff screen is missing');
-
-// The room is the size it is meant to be. Both halves of that matter: the
-// walls came in, and the furniture did not shrink with them.
-{
-  let widest = 0;
-  for (const c of bakery.colliders) widest = Math.max(widest, c.max.x - c.min.x);
-  ok(BB.x * 2 < 20 && BB.z * 2 < 15, `bakery: the floor is ${BB.x * 2} x ${BB.z * 2}, not a bakery`);
-  ok(widest > 6, 'bakery: the furniture shrank with the walls');
-}
-
-// All five hours, with the lamps on in every one: it is a shop, not a park,
-// and the light over the counter does not go out at noon.
-const hours = THEMES.filter((t) => t.layout === 'bakery');
-ok(hours.length === 5, `expected five bakery rooms, found ${hours.length}`);
+// Twelve seats, tagged the way the spec's seat labels are, and every one of
+// them with something underneath it to sit on.
 ok(
-  new Set(hours.map((t) => t.light.sunColor)).size === 5,
-  'the five bakery rooms are not five different lights'
+  train.seats.map((s) => s.id).join(',') === 'A1,A2,B1,B2,C1,C2,D1,D2,E1,E2,F1,F2',
+  `train: the seat tags are ${train.seats.map((s) => s.id).join(',')}`
 );
-for (const t of hours) {
-  const room = buildWorld(t);
-  ok(room.seats.length === 18, `${t.id}: ${room.seats.length} seats`);
-  ok(room.lampShades.length >= 14, `${t.id}: only ${room.lampShades.length} lamps built`);
+for (const seat of train.seats) {
+  const near = train.colliders.some(
+    (c) =>
+      seat.x > c.min.x - 0.4 &&
+      seat.x < c.max.x + 0.4 &&
+      seat.z > c.min.z - 0.4 &&
+      seat.z < c.max.z + 0.4 &&
+      c.max.y > 0.3
+  );
+  ok(near, `train/${seat.id}: there is no seat under this anchor`);
+}
+
+// You have to be able to reach every seat from the aisle without walking
+// through the furniture. The approach is sideways here, not from behind.
+for (const seat of train.seats) {
   ok(
-    room.lights.length > 0 && room.lights.length <= 10,
-    `${t.id}: ${room.lights.length} real lights, which is not a number a phone should compile`
+    Math.abs(seat.standZ) <= TB.z + 0.01 && Math.abs(seat.standX) <= TB.x + 0.01,
+    `train/${seat.id}: you stand at ${seat.standX.toFixed(2)}, ${seat.standZ.toFixed(2)}, off the aisle`
   );
 }
 
-/* --------------------------- rain, and lamps -------------------------- */
+// The carriage is a carriage: twenty metres of it, and barely three across.
+ok(TB.x * 2 > 15 && TB.z * 2 < 1.5, `train: the floor is ${TB.x * 2} x ${TB.z * 2}, not a carriage`);
 
-// The rainy hour is the only room in the game with something that moves on
-// its own, so it is the only one with a `tick`. The other four must not have
-// one: a frame-loop hook that exists and does nothing is a cost every room
-// pays for one room's weather.
+/* ----------------------- the coast keeps moving ----------------------- */
+
+// The signature effect of the room, and the one page 16 tests for by
+// running it for half an hour: the landscape never stops, and the offsets
+// are wrapped so a long session cannot walk them off into numbers too big
+// to hold a fraction in.
 {
-  const wet = buildWorld(THEME_BY_ID['bakery-rain']);
-  ok(typeof wet.tick === 'function', 'the rainy bakery has no rain to animate');
-  for (const id of ['bakery-morning', 'bakery-afternoon', 'bakery-evening', 'bakery-night']) {
-    ok(buildWorld(THEME_BY_ID[id]).tick === undefined, `${id}: has a tick and no rain`);
-  }
-
-  // Every sheet of rain has to actually move, and keep moving: the offsets
-  // are wrapped, so a long session cannot walk them off into numbers too
-  // big to hold a fraction in.
+  ok(typeof train.tick === 'function', 'the train has no moving coast to animate');
   const sheets = [];
-  wet.group.traverse((obj) => {
+  train.group.traverse((obj) => {
     const map = obj.material && obj.material.map;
     if (map && map.offset) sheets.push(map);
   });
-  ok(sheets.length >= 8, `only ${sheets.length} mapped surfaces in the rain`);
-  const before = sheets.map((m) => m.offset.y);
-  wet.tick(1, 0.1);
-  const moved = sheets.filter((m, i) => m.offset.y !== before[i]).length;
-  ok(moved >= 8, `only ${moved} sheets of rain moved`);
-  for (let i = 0; i < 600; i++) wet.tick(i * 0.1, 0.1);
+  ok(sheets.length >= 8, `only ${sheets.length} mapped surfaces outside and on the glass`);
+  const before = sheets.map((m) => [m.offset.x, m.offset.y]);
+  train.tick(1, 0.1);
+  const moved = sheets.filter(
+    (m, i) => m.offset.x !== before[i][0] || m.offset.y !== before[i][1]
+  ).length;
+  ok(moved >= 8, `only ${moved} surfaces moved`);
+  for (let i = 0; i < 600; i++) train.tick(i * 0.1, 0.1);
   for (const m of sheets) {
     ok(
       Math.abs(m.offset.y) <= 1 && Math.abs(m.offset.x) <= 1,
-      `a rain offset ran away to ${m.offset.y}`
+      `an offset ran away to ${m.offset.x}, ${m.offset.y}`
     );
   }
 }
 
 // A lamp is a light, and a light's colour multiplies its intensity — so a
 // colour picked by looking at surfaces can hand the room a lamp that is
-// nearly black and call it a colour. Whatever the palette says, every light
-// in the bakery stays bright enough to light something.
-for (const id of ['bakery-morning', 'bakery-rain', 'bakery-night']) {
-  const room = buildWorld(THEME_BY_ID[id]);
-  for (const light of room.lights) {
+// nearly black and call it a colour. Every light in the carriage stays
+// bright enough to light something, and there are few enough of them that a
+// phone can compile the shader.
+{
+  for (const light of train.lights) {
     const hsl = { h: 0, s: 0, l: 0 };
     light.color.getHSL(hsl);
-    ok(hsl.l >= 0.67, `${id}: a lamp's colour is only ${hsl.l.toFixed(2)} bright`);
-    ok(light.intensity > 0, `${id}: a lamp with no intensity`);
+    ok(hsl.l >= 0.67, `train: a lamp's colour is only ${hsl.l.toFixed(2)} bright`);
+    ok(light.intensity > 0, 'train: a lamp with no intensity');
   }
+  ok(
+    train.lights.length > 0 && train.lights.length <= 16,
+    `train: ${train.lights.length} real lights, which is not a number a phone should compile`
+  );
 }
 
-/* ------------------------ recolouring the bakery ---------------------- */
-
-// The colour panel is not a debug toggle: it writes into the live palette and
-// the room is rebuilt from it, which is only true if every colour the bakery
-// draws with comes from that palette. So a change has to reach a material —
-// and it has to reach nothing else. A palette that moved a collider would be
-// a palette that could wall somebody in.
+// One room, not four. The spec's default atmosphere is the only one built.
 {
-  setBakeryColors({ oak: '#123456', notAColour: '#000000', vanilla: 'mauve' });
-  ok(BAKERY_PALETTE.oak === 0x123456, 'a colour set by hex did not land');
-  ok(BAKERY_PALETTE.vanilla === BAKERY_DEFAULTS.vanilla, 'a nonsense value overwrote a colour');
-  ok(bakeryColorsChanged().length === 1, 'the changed list is wrong');
-  ok(/oak: 0x123456/.test(bakeryColorsSource()), 'the palette it prints is missing the change');
-
-  const painted = buildWorld(THEME_BY_ID['bakery-afternoon']);
-  ok(painted.seats.length === 18, 'a recoloured bakery lost its seats');
-  ok(
-    painted.colliders.length === bakery.colliders.length,
-    'recolouring the room changed what you can walk into'
-  );
-  let found = false;
-  painted.group.traverse((obj) => {
-    const mat = obj.material;
-    if (mat && mat.color && typeof mat.color.getHex === 'function' && mat.color.getHex() === 0x123456) {
-      found = true;
-    }
-  });
-  ok(found, 'the new colour never reached a material');
-
-  resetBakeryColors();
-  ok(bakeryColorsChanged().length === 0, 'reset did not put the colours back');
-  ok(BAKERY_PALETTE.oak === BAKERY_DEFAULTS.oak, 'reset left a colour behind');
+  const carriages = THEMES.filter((t) => t.layout === 'train');
+  ok(carriages.length === 1, `expected one carriage, found ${carriages.length}`);
+  ok(carriages[0].outside === 'rain', 'the carriage is not on the rainy coast');
 }
 
 /* ------------------ the residents stand somewhere real ---------------- */
@@ -501,7 +416,9 @@ function insideSolid(boxes, x, z, stationary, feet = 0) {
   return null;
 }
 
-for (const id of ['library', 'park', 'bakery']) {
+// The train is not here yet: page 10 names six for the carriage and they
+// arrive with the gameplay pass, so it has no cast to stand anywhere.
+for (const id of ['library', 'park']) {
   const theme = THEMES.find((t) => t.layout === id);
   const built = buildWorld(theme);
   const solids = solidsOf(built.group);
@@ -537,7 +454,7 @@ const { npcsFor } = await import('../../dist/types/server/core/npc.js').catch(()
   npcsFor: null,
 }));
 if (npcsFor) {
-  for (const id of ['library', 'park', 'bakery']) {
+  for (const id of ['library', 'park', 'train']) {
     for (const npc of npcsFor(id)) {
       ok(
         LAYOUTS[id].seatById[npc.seatId],
@@ -575,7 +492,7 @@ if (npcsFor) {
   const realCreate = globalThis.document.createElement;
   globalThis.window = { devicePixelRatio: 1 };
 
-  for (const id of ['library', 'park', 'bakery']) {
+  for (const id of ['library', 'park', 'train']) {
     const layout = LAYOUTS[id];
     const built = buildWorld(THEMES.find((t) => t.layout === id));
     const still = recorder();

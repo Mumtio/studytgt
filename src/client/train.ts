@@ -37,8 +37,8 @@ import {
  * the bays take the 1.1 m left either side. Everything else is metres
  * straight off the page.
  *
- * It is drawn the way the park and the bakery are: flat bands of colour
- * inside a thin dark line, here in the spec's own #27343D.
+ * Unlike the park it is shaded rather than outlined: a cherry-and-brass
+ * carriage drawn inside a thick dark line reads as a cartoon, not a train.
  * ------------------------------------------------------------------ */
 
 const LAYOUT = LAYOUTS.train;

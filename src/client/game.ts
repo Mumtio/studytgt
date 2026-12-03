@@ -22,7 +22,6 @@ import {
 } from './audio';
 import { buildResidents, seatedLineFor, type Resident } from './residents';
 import { buildMinimap } from './minimap';
-import { buildPaintPanel, loadBakeryColors } from './paint';
 import { buildStudio } from './studio';
 import { matte } from './mats';
 import { Api, NetError, joinBreakChannel, joinRoomChannel, type RoomMessage } from './net';
@@ -267,10 +266,6 @@ applyLight(theme);
 
 /* ------------------------------- room --------------------------------- */
 
-// Before the room is built, because the bakery's colours are read as it is
-// built: a palette picked in the colour panel is still there after a reload.
-const recoloured = loadBakeryColors();
-
 let room: RoomBuild = buildWorld(theme);
 scene.add(room.group);
 setAmbience({
@@ -318,26 +313,6 @@ function rebuildRoom(next: Theme): void {
   resolveCollision(player);
 }
 
-/**
- * Rebuilds the room in place, for the colour panel.
- *
- * Everything `rebuildRoom` does except change rooms: the theme, the light
- * and the residents are untouched, and you keep your position and your
- * seat. Seats are looked up by id, so the map of them is rebuilt and
- * somebody sitting down stays sitting down.
- */
-function recolourRoom(): void {
-  scene.remove(room.group);
-  disposeRoom(room);
-  room = buildWorld(theme);
-  scene.add(room.group);
-  seatById.clear();
-  for (const s of room.seats) seatById.set(s.id, s);
-  minimap.setRoom(room, layout, layout.places);
-  buildShellPanels();
-  // The seat markers are repainted every frame anyway, so the new room's
-  // markers pick up their state on the next one.
-}
 
 /* ---------------------------- the regulars ---------------------------- */
 
@@ -848,7 +823,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'n') setMap(!minimap.visible());
   if (k === 'enter' && chatOpen) elChatInput.focus();
   if (k === 'escape') {
-    for (const id of ['seats', 'shop', 'board', 'help', 'paint']) $(id).style.display = 'none';
+    for (const id of ['seats', 'shop', 'board', 'help']) $(id).style.display = 'none';
     $('menu').classList.remove('on');
   }
   if (['w', 'a', 's', 'd', ' '].includes(k)) e.preventDefault();
@@ -1351,7 +1326,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-close]')) 
 function toggleDrawer(id: string): void {
   const node = $(id);
   const open = node.style.display === 'block';
-  for (const other of ['seats', 'shop', 'board', 'help', 'paint']) $(other).style.display = 'none';
+  for (const other of ['seats', 'shop', 'board', 'help']) $(other).style.display = 'none';
   node.style.display = open ? 'none' : 'block';
 }
 $('bSeats').addEventListener('click', () => {
@@ -1367,35 +1342,6 @@ $('bBoard').addEventListener('click', () => {
   toggleDrawer('board');
 });
 $('bHelp').addEventListener('click', () => toggleDrawer('help'));
-
-/* ----------------------------- the colours ---------------------------- */
-
-/**
- * The colour panel, in the bakery only.
- *
- * The bakery is the one room whose palette is a single named set of colours
- * — the library and the park are drawn from their themes and from colours
- * written into their furniture — so it is the one room that can be recoloured
- * without a rebuild of the game. The button is hidden everywhere else rather
- * than offered and then doing nothing.
- */
-const paintable = layout.id === 'bakery';
-const bPaint = $('bPaint');
-bPaint.style.display = paintable ? '' : 'none';
-if (paintable) {
-  const paint = buildPaintPanel({
-    list: $('paintList'),
-    out: $<HTMLTextAreaElement>('paintOut'),
-    count: $('paintCount'),
-    onChange: recolourRoom,
-    toast,
-  });
-  bPaint.addEventListener('click', () => {
-    paint.refresh();
-    toggleDrawer('paint');
-  });
-  if (recoloured) toast('Your own colours are on. Colours in the menu.');
-}
 
 /* ------------------------------- shop --------------------------------- */
 
@@ -1865,7 +1811,7 @@ function frame(now: number): void {
     }
   }
 
-  // Whatever the room animates for itself: rain on the bakery's windows.
+  // Whatever the room animates for itself: the train's moving coast.
   room.tick?.(t, dt);
 
   // dust drift

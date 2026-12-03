@@ -97,66 +97,6 @@ export const PARK_SEATS: Seat[] = [
   { id: 'E04', kind: 'bench', label: 'Oak bench, west side', x: -2.25, z: 0, ry: W, seatY: 0.62 },
 ];
 
-/* ------------------------------ the bakery ----------------------------- */
-
-/**
- * Buttercup Bakery: the third room, and an indoor one again.
- *
- * Its spec is a 24 x 18 tile plan with every seat on a tile anchor, and it
- * was built that way first: one tile to 1.15 units, which made the room
- * 27.6 x 20.7. Walked, that was a hall. Eighteen seats in five hundred and
- * seventy square metres puts a metre of air between a chair and its own
- * table, four metres between the counter and the nearest table, and two and
- * a half between neighbouring stools at a bar. Nothing was wrong with it
- * except that nobody in it was ever near anybody.
- *
- * So the plan was re-spaced by hand, which is what these numbers are: the
- * furniture is the same furniture at the same size, in the same zones, in
- * the same order, with the air taken out from between it. The room is
- * 20 x 15.4 and the ceiling came down from 4.6 to 3.8. A chair is a hand's
- * width from its table, bar stools are a metre apart, and the counter is
- * close enough that the person at it is part of the room.
- *
- * The tile grid itself is gone from the code: a seat is a position now, not
- * a tile anchor, because half of them no longer sit on an anchor. The spec
- * is still the spec — zones, counts, facings, what faces what — and the next
- * room from one should start the way this one did, just not at a tile of
- * 1.15. Two metres of tile is a corridor in a drawing and a car park to
- * walk down.
- */
-
-/**
- * The seat registry: 18 seats in five zones, in world units.
- *
- * The facings are the spec's. Heights are this game's, as in the park: the
- * sitting pose was built against the library's chairs.
- */
-export const BAKERY_SEATS: Seat[] = [
-  // D — the window bar under the north glass, four stools a metre apart
-  { id: 'D1', kind: 'stool', label: 'Window bar, first stool', x: 5.55, z: -5.6, ry: N },
-  { id: 'D2', kind: 'stool', label: 'Window bar, second stool', x: 6.75, z: -5.6, ry: N },
-  { id: 'D3', kind: 'stool', label: 'Window bar, third stool', x: 7.95, z: -5.6, ry: N },
-  { id: 'D4', kind: 'stool', label: 'Window bar, corner stool', x: 9.15, z: -5.6, ry: N },
-  // E — two two-tops along the west wall, each pair across a small table
-  { id: 'E1', kind: 'chair', label: 'First two-top, window side', x: -8.15, z: 0.7, ry: E },
-  { id: 'E2', kind: 'chair', label: 'First two-top, aisle side', x: -5.85, z: 0.7, ry: W },
-  { id: 'E3', kind: 'chair', label: 'Second two-top, window side', x: -8.15, z: 2.7, ry: E },
-  { id: 'E4', kind: 'chair', label: 'Second two-top, aisle side', x: -5.85, z: 2.7, ry: W },
-  // F — the communal table in the middle of the floor, three a side
-  { id: 'F1', kind: 'chair', label: 'Communal table, north west', x: -1.975, z: 1.15, ry: S },
-  { id: 'F2', kind: 'chair', label: 'Communal table, north middle', x: -0.575, z: 1.15, ry: S },
-  { id: 'F3', kind: 'chair', label: 'Communal table, north east', x: 0.825, z: 1.15, ry: S },
-  { id: 'F4', kind: 'chair', label: 'Communal table, south west', x: -1.975, z: 3.45, ry: N },
-  { id: 'F5', kind: 'chair', label: 'Communal table, south middle', x: -0.575, z: 3.45, ry: N },
-  { id: 'F6', kind: 'chair', label: 'Communal table, south east', x: 0.825, z: 3.45, ry: N },
-  // G — the quiet nook, two desks side by side behind a screen
-  { id: 'G1', kind: 'desk', label: 'Quiet nook, west desk', x: 6.8, z: 2.45, ry: N },
-  { id: 'G2', kind: 'desk', label: 'Quiet nook, east desk', x: 9.0, z: 2.45, ry: N },
-  // H — the lounge bench, with the shelf of books behind it
-  { id: 'H1', kind: 'bench', label: 'Lounge bench, left', x: -7.5, z: 6.8, ry: N },
-  { id: 'H2', kind: 'bench', label: 'Lounge bench, right', x: -6.1, z: 6.8, ry: N },
-];
-
 /* ------------------------------------------------------------------ *
  * The Slow Train.
  *
@@ -220,7 +160,7 @@ export const TRAIN_SEATS: Seat[] = [
   ...bay('F', 'Bay F, south window', 5, BAY_Z),
 ];
 
-export type LayoutId = 'library' | 'park' | 'bakery' | 'train';
+export type LayoutId = 'library' | 'park' | 'train';
 
 export type Layout = {
   id: LayoutId;
@@ -281,30 +221,6 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'MEADOW', x: 9, z: 11.4 },
       { name: 'OAK', x: 0, z: -4.9 },
       { name: 'GATE', x: 0, z: 11.9 },
-    ],
-  }),
-  bakery: mkLayout('bakery', BAKERY_SEATS, {
-    // The walls are at 10 and 7.7, and these are those less the player's
-    // own radius.
-    bounds: { x: 9.4, z: 7.1 },
-    // Out through the walls and over the roof. The ceiling is a one-sided
-    // plane and a camera above it used to look down into a room with no
-    // roof, which is why this was capped under it; it is faded out now
-    // instead, along with whichever wall is in the way.
-    camBounds: { x: 13.0, z: 10.5, minY: 0.9, maxY: 6.5 },
-    // Just inside the door in the south wall, looking up the room at the
-    // counter — which is the first thing the spec wants you to see.
-    spawn: { x: -0.575, z: 6.4, yaw: Math.PI },
-    fallback: { x: -0.575, z: 4.6 },
-    places: [
-      { name: 'KITCHEN', x: -6.0, z: -5.0 },
-      { name: 'COUNTER', x: 0.85, z: -0.9 },
-      { name: 'WINDOW', x: 7.35, z: -5.0 },
-      { name: 'TABLES', x: -7.0, z: 1.7 },
-      { name: 'COMMUNAL', x: -0.575, z: 2.3 },
-      { name: 'NOOK', x: 7.9, z: 2.0 },
-      { name: 'BOOKS', x: -7.0, z: 6.3 },
-      { name: 'DOOR', x: -0.575, z: 6.8 },
     ],
   }),
   train: mkLayout('train', TRAIN_SEATS, {
@@ -524,237 +440,6 @@ function parkTheme(
   };
 }
 
-/**
- * The bakery's palette, the twelve colours off its spec's material page.
- * All five bakery rooms share it; only the light and the window change.
- */
-export const BAKERY_DEFAULTS = {
-  // Picked in the room with the colour panel, not off the spec's swatches:
-  // pink walls, white tiles over grey grout, green woodwork, a deep red
-  // oven. One palette for all five hours — only the light changes.
-  vanilla: 0xeea0c9,
-  butter: 0x47381a,
-  blush: 0xf7f7f7,
-  rose: 0xffa3a3,
-  sage: 0x5ba467,
-  mint: 0xaebcba,
-  oak: 0xb38056,
-  crust: 0x6a1601,
-  cocoa: 0x6d564f,
-  grout: 0x82807d,
-  glass: 0xbfd6e3,
-  ink: 0x5c4253,
-  // The outline colour after dark, which is not the daytime one: ink on a
-  // night-lit room reads as black holes between the shapes.
-  inkNight: 0x3a3044,
-  // The kitchen's metal. Three tones rather than the eight near-identical
-  // greys this was built with, because eight pickers of the same grey is a
-  // worse tool than three you can actually tell apart.
-  steel: 0x616365,
-  steelLight: 0xf7fafd,
-  steelDark: 0x529dff,
-  // Light. These are the colours of the lamps themselves, so they move the
-  // whole room rather than one prop. The three that are a light's colour
-  // rather than a surface's are lifted to a usable brightness where they
-  // are used: see `tint` in bakery.ts.
-  bulb: 0xfff1c8,
-  lampDay: 0xd4c9a0,
-  lampNight: 0x654e25,
-  lampWarm: 0xffe6b8,
-  ember: 0xa37652,
-  ovenGlow: 0xfc811d,
-  // The small things.
-  chalkboard: 0x47271f,
-  chalk: 0xf5f5f5,
-  flour: 0xfff8e8,
-  leaf2: 0x359711,
-  leaf3: 0xb6c9a6,
-  motes: 0xfff6e2,
-  motesNight: 0xffe6b4,
-} as const;
-
-export type BakeryColorKey = keyof typeof BAKERY_DEFAULTS;
-
-/**
- * The bakery's palette, live.
- *
- * Mutable on purpose, and the only mutable state in this file. The colour
- * panel in the game writes into it and rebuilds the room, which is what lets
- * a palette be chosen by eye in the room it is for, on the device it will be
- * looked at on, under each of the five lights — rather than by me picking
- * hex codes out of the air. Once a set is settled on it goes back into
- * `BAKERY_DEFAULTS` above and the panel is only a way to try the next one.
- */
-export const BAKERY_PALETTE: Record<BakeryColorKey, number> = { ...BAKERY_DEFAULTS };
-
-/** The panel's rows, grouped the way somebody would think about them. */
-export const BAKERY_COLOR_GROUPS: {
-  name: string;
-  keys: { key: BakeryColorKey; label: string }[];
-}[] = [
-  {
-    name: 'The room',
-    keys: [
-      { key: 'vanilla', label: 'Walls' },
-      { key: 'grout', label: 'Floor grout' },
-      { key: 'blush', label: 'Floor tiles, rugs' },
-      { key: 'sage', label: 'Wainscot, screens' },
-      { key: 'butter', label: 'Trim, counter tops' },
-      { key: 'cocoa', label: 'Beams, skirting, legs' },
-      { key: 'oak', label: 'Furniture' },
-      { key: 'crust', label: 'Oven brick, door, pots' },
-      { key: 'rose', label: 'Cushions, lamp shades' },
-      { key: 'mint', label: 'Jars, bowls, cushions' },
-      { key: 'glass', label: 'Window glass' },
-      { key: 'ink', label: 'Outlines' },
-      { key: 'inkNight', label: 'Outlines at night' },
-    ],
-  },
-  {
-    name: 'Kitchen metal',
-    keys: [
-      { key: 'steel', label: 'Bodies' },
-      { key: 'steelLight', label: 'Tops, trays' },
-      { key: 'steelDark', label: 'Taps, handles' },
-    ],
-  },
-  {
-    name: 'Light',
-    keys: [
-      { key: 'bulb', label: 'Bulbs' },
-      { key: 'lampDay', label: 'Pendants by day' },
-      { key: 'lampNight', label: 'Pendants at night' },
-      { key: 'lampWarm', label: 'Desk and floor lamps' },
-      { key: 'ember', label: 'Oven fire' },
-      { key: 'ovenGlow', label: 'Oven light' },
-    ],
-  },
-  {
-    name: 'Details',
-    keys: [
-      { key: 'chalkboard', label: 'Chalkboards' },
-      { key: 'chalk', label: 'Chalk' },
-      { key: 'flour', label: 'Flour' },
-      { key: 'leaf2', label: 'Leaves, mid' },
-      { key: 'leaf3', label: 'Leaves, light' },
-      { key: 'motes', label: 'Flour in the air' },
-      { key: 'motesNight', label: 'Flour in the air, night' },
-    ],
-  },
-];
-
-/** Hex for one colour, in the `#rrggbb` an `<input type="color">` wants. */
-export function bakeryColorHex(key: BakeryColorKey): string {
-  return `#${BAKERY_PALETTE[key].toString(16).padStart(6, '0')}`;
-}
-
-/** Writes colours into the live palette. Unknown keys and bad values are ignored. */
-export function setBakeryColors(next: Record<string, unknown>): void {
-  for (const [key, value] of Object.entries(next)) {
-    if (!(key in BAKERY_DEFAULTS)) continue;
-    const n =
-      typeof value === 'number'
-        ? value
-        : typeof value === 'string'
-          ? Number.parseInt(value.replace('#', ''), 16)
-          : NaN;
-    if (!Number.isFinite(n) || n < 0 || n > 0xffffff) continue;
-    BAKERY_PALETTE[key as BakeryColorKey] = n;
-  }
-}
-
-export function resetBakeryColors(): void {
-  setBakeryColors(BAKERY_DEFAULTS);
-}
-
-/** Every colour that has been moved off its default. */
-export function bakeryColorsChanged(): BakeryColorKey[] {
-  return (Object.keys(BAKERY_DEFAULTS) as BakeryColorKey[]).filter(
-    (k) => BAKERY_PALETTE[k] !== BAKERY_DEFAULTS[k]
-  );
-}
-
-/**
- * The palette as the source it would be pasted back into.
- *
- * This is the whole point of the panel: you pick colours in the room, press
- * the button, and what comes out is the block that makes them permanent.
- */
-export function bakeryColorsSource(): string {
-  const keys = Object.keys(BAKERY_DEFAULTS) as BakeryColorKey[];
-  const changed = bakeryColorsChanged();
-  const lines = keys.map((k) => {
-    const hex = BAKERY_PALETTE[k].toString(16).padStart(6, '0');
-    const moved = BAKERY_PALETTE[k] !== BAKERY_DEFAULTS[k];
-    return `  ${k}: 0x${hex},${moved ? ' // changed' : ''}`;
-  });
-  // The short list goes first, because most of the time only a few colours
-  // have moved and a photograph of the top of the box is the whole message.
-  const head = changed.length
-    ? `// ${changed.length} changed\n${changed.map((k) => `// ${k} ${bakeryColorHex(k)}`).join('\n')}\n`
-    : '// nothing changed yet\n';
-  return `${head}BAKERY_DEFAULTS = {\n${lines.join('\n')}\n}`;
-}
-
-/** The spec's five hours, as light. Its tint is the key light's colour. */
-export type BakeryHour = 'morning' | 'afternoon' | 'rain' | 'evening' | 'night';
-
-const BAKERY_LIGHT: Record<BakeryHour, LightPreset> = {
-  morning: {
-    time: 'morning', sunElev: 24, sunBearing: 95, sunColor: 0xfff1d6, key: 1.75,
-    ambient: 0.42, hemiSky: 0xffeedb, hemiGround: 0x5e4a42, hemi: 0.6,
-    fillColor: 0xd2e2ff, fill: 0.42, lantern: 0.3, exposure: 1.04,
-  },
-  afternoon: {
-    time: 'afternoon', sunElev: 48, sunBearing: 160, sunColor: 0xf3d4a7, key: 1.95,
-    ambient: 0.44, hemiSky: 0xffe8c8, hemiGround: 0x5a4840, hemi: 0.64,
-    fillColor: 0xcfe0ff, fill: 0.44, lantern: 0.22, exposure: 1.0,
-  },
-  rain: {
-    // Flat grey daylight: the key light barely does anything, so the lamps
-    // carry the room. It is the cosiest of the five on purpose.
-    time: 'afternoon', sunElev: 60, sunBearing: 200, sunColor: 0xccd9dc, key: 0.95,
-    ambient: 0.5, hemiSky: 0xd3dfe6, hemiGround: 0x4e4a4c, hemi: 0.6,
-    fillColor: 0xc4d2e0, fill: 0.4, lantern: 0.8, exposure: 1.1,
-  },
-  evening: {
-    time: 'golden', sunElev: 11, sunBearing: 268, sunColor: 0xe2bc9f, key: 1.3,
-    ambient: 0.4, hemiSky: 0xffd8b4, hemiGround: 0x4a3a44, hemi: 0.52,
-    fillColor: 0xb8b4ff, fill: 0.34, lantern: 1, exposure: 1.08,
-  },
-  night: {
-    time: 'night', sunElev: 54, sunBearing: 20, sunColor: 0x8f93ae, key: 0.5,
-    ambient: 0.42, hemiSky: 0x49548c, hemiGround: 0x262a3c, hemi: 0.5,
-    fillColor: 0x8fa2e2, fill: 0.28, lantern: 1, exposure: 1.16,
-  },
-};
-
-function bakeryTheme(
-  id: string,
-  name: string,
-  blurb: string,
-  hour: BakeryHour,
-  sky: number[],
-  fog: number,
-  outside: Theme['outside']
-): Theme {
-  return {
-    id, name, blurb,
-    layout: 'bakery',
-    look: 'storybook',
-    light: BAKERY_LIGHT[hour],
-    floor: BAKERY_PALETTE.grout,
-    rug: BAKERY_PALETTE.blush,
-    wall: BAKERY_PALETTE.vanilla,
-    wainscot: BAKERY_PALETTE.sage,
-    wood: BAKERY_PALETTE.oak,
-    wood2: BAKERY_PALETTE.cocoa,
-    sky, fog, outside,
-    accent: BAKERY_PALETTE.rose,
-  };
-}
-
-/** One theme per day, cycled by day number. Add a theme = add a new daily room. */
 export const THEMES: Theme[] = [
   {
     id: 'library',
@@ -783,24 +468,6 @@ export const THEMES: Theme[] = [
     wood: 0xa2744b, wood2: 0x6b4a30, sky: [0xffe6a8, 0xffc98a, 0xa8d8e8],
     fog: 0x3a2f2a, outside: 'morning', accent: 0xff8a4a,
   },
-  bakeryTheme(
-    'bakery-morning',
-    'Buttercup Bakery — Morning',
-    'First trays out of the oven, flour still in the air. Find a seat before the queue does.',
-    'morning',
-    [0xffe7c4, 0xffd9b0, 0xdceaf2],
-    0x3b2e2a,
-    'morning'
-  ),
-  bakeryTheme(
-    'bakery-afternoon',
-    'Buttercup Bakery — Afternoon',
-    'Warm bread, a cup going cold beside you, the good light on the long table.',
-    'afternoon',
-    [0xf6e2b8, 0xf0cfa0, 0xcfe3ef],
-    0x3a2d28,
-    'morning'
-  ),
   parkTheme(
     'park-morning',
     'Willow & Lantern Park — Morning',
@@ -873,41 +540,14 @@ export const THEMES: Theme[] = [
     wood: 0x7a5a42, wood2: 0x4a3426, sky: [0xff9a7a, 0xb06a9a, 0x4a3a7a],
     fog: 0x241f2a, outside: 'sunset', accent: 0xffa8d8,
   },
-  bakeryTheme(
-    'bakery-rain',
-    'Buttercup Bakery — Rainy Afternoon',
-    'Rain on the glass, lamps on at three in the afternoon, nobody going anywhere.',
-    'rain',
-    [0xc9d8de, 0xb4c6d0, 0x9fb2be],
-    0x33363a,
-    'rain'
-  ),
-  bakeryTheme(
-    'bakery-evening',
-    'Buttercup Bakery — Evening',
-    'Last of the pastries, the ovens off, every lamp in the place turned on.',
-    'evening',
-    [0xffb784, 0xe98f8f, 0x6d5a84],
-    0x2e2430,
-    'sunset'
-  ),
-  bakeryTheme(
-    'bakery-night',
-    'Buttercup Bakery — After Closing',
-    'Shutters down, one lamp per table, and the whole bakery to study in.',
-    'night',
-    [0x2a2b42, 0x33304e, 0x18172c],
-    0x1b1a26,
-    'night'
-  ),
   {
     id: 'train',
     name: 'The Slow Train — Rainy Coast',
     blurb:
       'A carriage converted to a study lounge. Rain on the glass, the coast going by, and nowhere to be until it stops.',
     layout: 'train',
-    // Shaded, not outlined. The park and the bakery are drawn as flat
-    // bands of colour inside a dark line, and on a cherry-and-brass
+    // Shaded, not outlined. The park is drawn as flat bands of colour
+    // inside a dark line, and on a cherry-and-brass
     // carriage that reads as a cartoon rather than as a train: the ink
     // turns every seat frame and window reveal into a thick black border.
     // This room wants falloff across a surface instead.
@@ -968,14 +608,6 @@ export const PARK_THEME_IDS = [
   'park-night',
 ] as const;
 
-/** The five bakery rooms, in the order they are posted. */
-export const BAKERY_THEME_IDS = [
-  'bakery-morning',
-  'bakery-afternoon',
-  'bakery-rain',
-  'bakery-evening',
-  'bakery-night',
-] as const;
 
 export function layoutForTheme(theme: Theme): Layout {
   return LAYOUTS[theme.layout];

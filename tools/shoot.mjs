@@ -11,7 +11,7 @@
  *   npm run build
  *   npm run shots                      # a representative four rooms
  *   npm run shots -- --all             # every room
- *   npm run shots -- --theme bakery-night --theme park-golden
+ *   npm run shots -- --theme train --theme park-golden
  *   npm run shots -- --headed          # watch it happen
  *
  * A room whose frame comes back `flat` never rendered. Read that before
@@ -37,11 +37,6 @@ export const ALL_THEMES = [
   'garden',
   'snow',
   'dusk',
-  'bakery-morning',
-  'bakery-afternoon',
-  'bakery-rain',
-  'bakery-evening',
-  'bakery-night',
   'park-morning',
   'park-afternoon',
   'park-golden',
@@ -50,7 +45,7 @@ export const ALL_THEMES = [
 ];
 
 /** One per layout and one night room: enough to catch most breakage fast. */
-const DEFAULT_THEMES = ['library', 'bakery-morning', 'park-golden', 'bakery-night'];
+const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train'];
 
 /**
  * Framed views, per room.
