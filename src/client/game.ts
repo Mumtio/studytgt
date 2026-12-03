@@ -1,0 +1,2057 @@
+import * as THREE from 'three';
+import type { Avatar, Bubble, LeaderRow, Mode, PresenceEntry, Profile, ShopItem } from '../shared/types';
+import { THEMES, THEME_BY_ID, layoutForTheme } from '../shared/rooms';
+import type { Layout } from '../shared/rooms';
+import type { Theme } from '../shared/rooms';
+import { disposeRoom, setTextureAnisotropy, type RoomBuild, type SeatProp } from './scene';
+import { buildWorld } from './world';
+import { animateAvatar, buildAvatar, type AvatarRig } from './avatar3d';
+import { Pomodoro, chime, loadSettings } from './pomodoro';
+import { setupTimerWindow } from './timerwin';
+import { cameraOffset, moveVector } from './move';
+import {
+  Sfx,
+  duckMusic,
+  initAudio,
+  isMusicOn,
+  isSfxOn,
+  setAmbience,
+  setListener,
+  setMusicOn,
+  setSfxOn,
+} from './audio';
+import { buildResidents, seatedLineFor, type Resident } from './residents';
+import { buildMinimap } from './minimap';
+import { buildPaintPanel, loadBakeryColors } from './paint';
+import { buildStudio } from './studio';
+import { matte } from './mats';
+import { Api, NetError, joinBreakChannel, joinRoomChannel, type RoomMessage } from './net';
+import { makeCreator, renderBoard, renderSeats, renderShop } from './ui';
+import { themeIdOf, usernameOf } from './ctx';
+import './style.css';
+
+/* ------------------------------- dom ---------------------------------- */
+
+const $ = <T extends HTMLElement>(id: string): T => {
+  const n = document.getElementById(id);
+  if (!n) throw new Error(`missing #${id}`);
+  return n as T;
+};
+
+const canvas = $<HTMLCanvasElement>('c');
+const elPhase = $('phase');
+const elClock = $('clock');
+const elMini = $('tmini');
+const elFill = $('fill');
+const elStatus = $('status');
+const elStats = $('stats');
+const elPrompt = $('prompt');
+/**
+ * Whether this is a touch device, which decides how every prompt is worded.
+ *
+ * A phone has no E and no F, so "Press E to sit" is an instruction you
+ * cannot follow. Both prompts are tappable already — this only changes what
+ * they say.
+ */
+const touchOnly = ((): boolean => {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches;
+  } catch {
+    return false;
+  }
+})();
+const elTalk = $('talkprompt');
+const elToast = $('toast');
+const elFade = $('fade');
+const elLockHint = $('lockhint');
+const elBubbles = $('bubbles');
+const elCoins = $('coins');
+const elStreak = $('streak');
+const elLoading = $('loading');
+const elLoadSub = $('loadSub');
+const elChatbar = $<HTMLDivElement>('chatbar');
+const elChatInput = $<HTMLInputElement>('chatInput');
+
+let toastTimer = 0;
+function toast(text: string): void {
+  elToast.textContent = text;
+  elToast.classList.add('on');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => elToast.classList.remove('on'), 2600);
+}
+
+/* ------------------------------ the camera ----------------------------- */
+
+/**
+ * The photo button at the bottom of the screen.
+ *
+ * The capture itself cannot happen here: a WebGL canvas is allowed to throw
+ * its back buffer away as soon as the frame is composited, so reading it
+ * outside the frame that drew it gives you a blank picture. So pressing the
+ * button only leaves a note, and the frame loop takes the shot and hands it
+ * over.
+ */
+let pendingShot: ((data: string) => void) | null = null;
+
+const studio = buildStudio({
+  canvas: $<HTMLCanvasElement>('shotCanvas'),
+  root: $('studio'),
+  frameRow: $('shotFrames'),
+  stickerRow: $('shotStickers'),
+  caption: $<HTMLInputElement>('shotCap'),
+  size: $<HTMLInputElement>('shotSize'),
+  toast,
+  onShare: async (jpeg, caption) => {
+    try {
+      const res = await Api.photo(jpeg, caption);
+      return res.ok ? { ok: true, ...(res.url ? { url: res.url } : {}) } : { ok: false, ...(res.reason ? { reason: res.reason } : {}) };
+    } catch (error) {
+      const reason = error instanceof NetError ? error.message : 'That did not post';
+      return { ok: false, reason };
+    }
+  },
+});
+
+$('bShot').addEventListener('click', () => {
+  if (studio.isOpen()) return;
+  pendingShot = (data) => studio.open(data);
+});
+
+/* ------------------------------ theme --------------------------------- */
+
+let theme: Theme = THEME_BY_ID[themeIdOf()] ?? THEMES[0]!;
+/** The room this theme is set in: its seats, its walls and its spawn. */
+let layout: Layout = layoutForTheme(theme);
+
+/* ---------------------------- renderer -------------------------------- */
+
+const renderer = (() => {
+  try {
+    // No antialiasing on purpose: the room is rendered small and blown up
+    // with nearest-neighbour, and smoothed edges fight that look.
+    return new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: 'high-performance',
+    });
+  } catch {
+    return null;
+  }
+})();
+
+if (!renderer) {
+  elLoading.innerHTML =
+    '<div class="big">This device cannot open the 3D room</div>' +
+    '<div class="sub">Your browser blocked WebGL. Try the Reddit app, or a different browser, and the library will load.</div>';
+  throw new Error('no webgl');
+}
+
+renderer.setClearColor(theme.fog);
+// Filmic tone mapping plus a slightly hot exposure is what gives the room
+// deep shadows and warm highlights instead of one flat mid-grey everywhere.
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = theme.light.exposure;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+/**
+ * Shadow mapping is off.
+ *
+ * It was a 2048px map stretched over a 32-unit park, which works out at
+ * about sixty pixels to the unit — fine for the shape of a table, far too
+ * coarse for a blocky animal lit at a shallow angle. What it actually drew
+ * was acne: a spiky stipple crawling over the fur and the tree trunks that
+ * looked like damage rather than shade. Raising the bias trades that for
+ * shadows detached from their objects, and a bigger map costs more than the
+ * whole rest of the frame on a phone.
+ *
+ * So there are none. The rooms are lit by a key, a hemisphere and a fill,
+ * and the flat banded shading carries the form on its own. Everything still
+ * sets castShadow and receiveShadow, which costs nothing while this is off
+ * and means turning it back on is this one line.
+ */
+renderer.shadowMap.enabled = false;
+setTextureAnisotropy(renderer.capabilities.getMaxAnisotropy());
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(theme.fog);
+scene.fog = new THREE.Fog(theme.fog, 34, 86);
+
+const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 110);
+
+/**
+ * How many screen pixels make up one rendered pixel. The room is drawn at a
+ * fraction of the window and scaled back up with nearest-neighbour, which is
+ * where the chunky pixel-art look comes from; 'S' is the finest grain and 'L'
+ * the chunkiest. Everything is still lit and shadowed at full quality, it is
+ * just resolved coarsely.
+ */
+// One render scale, the sharp one.
+//
+// There used to be three, and the two coarser ones were the problem rather
+// than a setting: at two or three screen pixels per rendered pixel the
+// park's detail landed on half a pixel each and mushed together. Everything
+// is still drawn as pixel art, it is just resolved at the size of the
+// screen. If a phone cannot keep up, the lever to pull is shadows, not this.
+const PIXEL_SIZE = 1;
+
+function resize(): void {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer!.setPixelRatio(1 / PIXEL_SIZE);
+  renderer!.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+/* ------------------------------ lights -------------------------------- */
+
+// Contrast comes from the gap between these. A flat 0.95 ambient, which is
+// what this used to be, washes every surface to the same value and no amount
+// of texture detail survives it.
+const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+scene.add(ambient);
+const hemi = new THREE.HemisphereLight(0xffe4bd, 0x3b2f40, 0.55);
+scene.add(hemi);
+
+// The key light: sun through the library's windows, or over the park.
+const sun = new THREE.DirectionalLight(0xffd9a8, 2.1);
+sun.castShadow = false;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -22;
+sun.shadow.camera.right = 22;
+sun.shadow.camera.top = 20;
+sun.shadow.camera.bottom = -20;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 60;
+sun.shadow.bias = -0.0012;
+sun.shadow.normalBias = 0.035;
+scene.add(sun);
+scene.add(sun.target);
+sun.target.position.set(-1, 0, 2);
+
+// Cool bounce from the opposite corner, otherwise the side of the room with
+// no lamps near it reads as a black mass. It casts nothing: a second shadow
+// set from a fill light looks wrong and costs twice as much.
+const fill = new THREE.DirectionalLight(0xbcd0ff, 0.5);
+scene.add(fill);
+
+/**
+ * Puts one time of day on the scene.
+ *
+ * Contrast comes from the gap between these. A flat 0.95 ambient, which is
+ * what this used to be, washes every surface to the same value and no amount
+ * of texture detail survives it — so each preset keeps key and ambient apart.
+ */
+function applyLight(t: Theme): void {
+  const L = t.light;
+  const el = (L.sunElev * Math.PI) / 180;
+  const az = (L.sunBearing * Math.PI) / 180;
+  const r = 20;
+  sun.position.set(
+    Math.sin(az) * Math.cos(el) * r,
+    Math.max(4, Math.sin(el) * r),
+    Math.cos(az) * Math.cos(el) * r
+  );
+  sun.color.set(L.sunColor);
+  sun.intensity = L.key;
+  ambient.intensity = L.ambient;
+  hemi.color.set(L.hemiSky);
+  hemi.groundColor.set(L.hemiGround);
+  hemi.intensity = L.hemi;
+  fill.color.set(L.fillColor);
+  fill.intensity = L.fill;
+  fill.position.set(-sun.position.x * 0.6, 8, -sun.position.z * 0.6);
+  renderer!.toneMappingExposure = L.exposure;
+}
+applyLight(theme);
+
+/* ------------------------------- room --------------------------------- */
+
+// Before the room is built, because the bakery's colours are read as it is
+// built: a palette picked in the colour panel is still there after a reload.
+const recoloured = loadBakeryColors();
+
+let room: RoomBuild = buildWorld(theme);
+scene.add(room.group);
+setAmbience({
+  room: layout.id,
+  night: theme.light.time === 'night',
+  rain: theme.outside === 'rain',
+});
+
+const seatById = new Map<string, SeatProp>();
+for (const s of room.seats) seatById.set(s.id, s);
+
+/**
+ * A plan of the room in the corner, drawn from the colliders the player is
+ * actually walking into. Five zones of a park look alike from two metres
+ * off the grass, which is the one thing a prettier park does not fix.
+ */
+const minimap = buildMinimap($<HTMLCanvasElement>('map'));
+minimap.setRoom(room, layout, layout.places);
+
+function rebuildRoom(next: Theme): void {
+  theme = next;
+  layout = layoutForTheme(theme);
+  scene.remove(room.group);
+  disposeRoom(room);
+  room = buildWorld(theme);
+  scene.add(room.group);
+  seatById.clear();
+  for (const s of room.seats) seatById.set(s.id, s);
+  minimap.setRoom(room, layout, layout.places);
+  buildShellPanels();
+  scene.background = new THREE.Color(theme.fog);
+  scene.fog = new THREE.Fog(theme.fog, 34, 86);
+  renderer!.setClearColor(theme.fog);
+  applyLight(theme);
+  setAmbience({
+    room: layout.id,
+    night: theme.light.time === 'night',
+    rain: theme.outside === 'rain',
+  });
+  residents.setRoom(layout.id);
+  // The two rooms are different shapes, so a spot that was fine in one can be
+  // inside a pond in the other. Start again at the door.
+  player.set(layout.spawn.x, 0, layout.spawn.z);
+  playerYaw = layout.spawn.yaw;
+  resolveCollision(player);
+}
+
+/**
+ * Rebuilds the room in place, for the colour panel.
+ *
+ * Everything `rebuildRoom` does except change rooms: the theme, the light
+ * and the residents are untouched, and you keep your position and your
+ * seat. Seats are looked up by id, so the map of them is rebuilt and
+ * somebody sitting down stays sitting down.
+ */
+function recolourRoom(): void {
+  scene.remove(room.group);
+  disposeRoom(room);
+  room = buildWorld(theme);
+  scene.add(room.group);
+  seatById.clear();
+  for (const s of room.seats) seatById.set(s.id, s);
+  minimap.setRoom(room, layout, layout.places);
+  buildShellPanels();
+  // The seat markers are repainted every frame anyway, so the new room's
+  // markers pick up their state on the next one.
+}
+
+/* ---------------------------- the regulars ---------------------------- */
+
+// Staff and locals: not players, not server presence, part of the room.
+const residents = buildResidents(scene, layout.id);
+
+/* ------------------------------ player -------------------------------- */
+
+let profile: Profile = {
+  username: usernameOf(),
+  avatar: { species: 'cat', body: '#e8a87c', accent: '#fff1d0', hat: '', face: '', neck: '' },
+  coins: 0,
+  owned: [],
+  totalFocusMin: 0,
+  streak: 0,
+  dayMinutes: 0,
+  onboarded: false,
+};
+let shop: ShopItem[] = [];
+let leaders: LeaderRow[] = [];
+let seats: Record<string, string> = {};
+
+let myRig: AvatarRig = buildAvatar(profile.avatar);
+scene.add(myRig.group);
+// Spawned facing the shelves, with enough room behind for the orbit camera to
+// stay inside the walls.
+const player = new THREE.Vector3(layout.spawn.x, 0, layout.spawn.z);
+// camYaw is always playerYaw + PI: the camera sits behind and looks the way
+// the character faces.
+let playerYaw = layout.spawn.yaw;
+let mySeat: string | null = null;
+let walking = false;
+let moveTarget: THREE.Vector3 | null = null;
+
+function rebuildMyAvatar(a: Avatar): void {
+  const pose = myRig.pose;
+  myRig.group.removeFromParent();
+  myRig = buildAvatar(a);
+  myRig.pose = pose;
+  scene.add(myRig.group);
+  buildPaws(a);
+}
+
+/**
+ * Your own front paws for the first-person view. They live in world space and
+ * are placed on the actual table surface in front of your seat, so they rest
+ * on the desk instead of hanging in the air. Only drawn in first person, where
+ * the rest of your body is hidden.
+ */
+let paws: THREE.Group | null = null;
+function buildPaws(a: Avatar): void {
+  paws?.removeFromParent();
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const limb = matte({ color: a.species === 'panda' ? '#2f2630' : a.body });
+  const pad = matte({ color: a.accent });
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Mesh(geo, limb);
+    arm.scale.set(0.095, 0.085, 0.34);
+    arm.position.set(0.27 * s, 0.004, -0.2);
+    const paw = new THREE.Mesh(geo, pad);
+    paw.scale.set(0.115, 0.075, 0.15);
+    paw.position.set(0.27 * s, -0.003, 0.01);
+    g.add(arm, paw);
+  }
+  g.visible = false;
+  scene.add(g);
+  paws = g;
+}
+
+/** How far in front of each kind of seat the table surface is. */
+const SURFACE: Record<string, { reach: number; y: number }> = {
+  desk: { reach: 1.26, y: 1.135 },
+  chair: { reach: 1.3, y: 1.165 },
+  stool: { reach: 0.88, y: 1.115 },
+};
+
+/* --------------------------- remote players --------------------------- */
+
+type Remote = {
+  rig: AvatarRig;
+  entry: PresenceEntry;
+  tag: HTMLDivElement;
+  tagName: HTMLSpanElement;
+  tagState: HTMLSpanElement;
+  bubble: HTMLDivElement | null;
+  bubbleUntil: number;
+  home: THREE.Vector3;
+  wander: number;
+};
+const remotes = new Map<string, Remote>();
+
+/** Break players are not position-synced, so they gather on the lounge rug. */
+function loungeSpot(username: string, index: number): THREE.Vector3 {
+  let h = 0;
+  for (let i = 0; i < username.length; i++) h = (h * 31 + username.charCodeAt(i)) % 997;
+  const a = ((h % 100) / 100) * Math.PI * 2 + index * 0.7;
+  const r = 1.9 + ((h % 7) / 7) * 1.2;
+  return new THREE.Vector3(-6.5 + Math.cos(a) * r, 0, 7 + Math.sin(a) * r);
+}
+
+/** Names come from the server, so they are set as text, never as markup. */
+function makeTag(entry: PresenceEntry): {
+  tag: HTMLDivElement;
+  name: HTMLSpanElement;
+  state: HTMLSpanElement;
+} {
+  const tag = document.createElement('div');
+  tag.className = entry.npc ? 'nametag npc' : 'nametag';
+  const name = document.createElement('span');
+  const state = document.createElement('span');
+  state.className = 'st';
+  tag.append(name, state);
+  elBubbles.append(tag);
+  return { tag, name, state };
+}
+
+function upsertRemote(entry: PresenceEntry, index: number): void {
+  if (entry.username === profile.username) return;
+  let r = remotes.get(entry.username);
+  if (!r) {
+    const rig = buildAvatar(entry.avatar);
+    scene.add(rig.group);
+    const tagParts = makeTag(entry);
+    r = {
+      rig,
+      entry,
+      tag: tagParts.tag,
+      tagName: tagParts.name,
+      tagState: tagParts.state,
+      bubble: null,
+      bubbleUntil: 0,
+      home: loungeSpot(entry.username, index),
+      wander: Math.random() * 6.28,
+    };
+    remotes.set(entry.username, r);
+  } else {
+    const changedLook = JSON.stringify(r.entry.avatar) !== JSON.stringify(entry.avatar);
+    r.entry = entry;
+    if (changedLook) {
+      r.rig.group.removeFromParent();
+      const rig = buildAvatar(entry.avatar);
+      scene.add(rig.group);
+      r.rig = rig;
+    }
+  }
+}
+
+function dropRemote(username: string): void {
+  const r = remotes.get(username);
+  if (!r) return;
+  r.rig.group.removeFromParent();
+  r.tag.remove();
+  r.bubble?.remove();
+  remotes.delete(username);
+}
+
+function syncPresence(list: PresenceEntry[]): void {
+  const seen = new Set<string>();
+  list.forEach((entry, i) => {
+    seen.add(entry.username);
+    upsertRemote(entry, i);
+  });
+  for (const name of [...remotes.keys()]) {
+    if (!seen.has(name)) dropRemote(name);
+  }
+}
+
+/* ------------------------------ pomodoro ------------------------------ */
+
+const pomo = new Pomodoro(loadSettings(), {
+  onPhaseEnd: (ended, next) => {
+    chime(next === 'focus');
+    if (ended === 'focus') {
+      toast(next === 'long' ? 'Long break. Go stretch.' : 'Break time. Say hi to the room.');
+    } else {
+      toast('Back to it. Focus round starting.');
+    }
+    if (next !== 'focus') enterBreak();
+    else leaveBreak();
+    void beat();
+  },
+});
+
+function currentMode(): Mode {
+  if (pomo.isBreak) return 'break';
+  if (mySeat && pomo.running) return 'studying';
+  return 'idle';
+}
+
+/* -------------------------------- chat -------------------------------- */
+
+let lastBubbleTs = 0;
+// The chat bar is always there now: Enter puts the cursor in it, focus round
+// or not. It used to appear only on a break, which in a quiet room meant
+// never.
+const chatOpen = true;
+elChatbar.style.display = 'flex';
+// The bar is centred but goes full width on a narrow screen, where it would
+// otherwise land on top of the map.
+$('map').classList.add('up');
+
+function enterBreak(): void {
+  void pullChat();
+}
+function leaveBreak(): void {
+  elChatInput.blur();
+}
+
+async function pullChat(): Promise<void> {
+  try {
+    const res = await Api.chatRecent(lastBubbleTs);
+    if (!res.ok) return;
+    for (const b of res.bubbles) showBubble(b);
+  } catch {
+    // Not worth a toast: the bubbles will come through on the next nudge.
+  }
+}
+
+function showBubble(b: Bubble): void {
+  lastBubbleTs = Math.max(lastBubbleTs, b.ts);
+  const target = b.username === profile.username ? null : remotes.get(b.username);
+  if (b.username === profile.username) {
+    spawnSelfBubble(b);
+    return;
+  }
+  if (!target) return;
+  target.bubble?.remove();
+  const node = document.createElement('div');
+  node.className = 'bubble';
+  const who = document.createElement('b');
+  who.textContent = b.username;
+  const text = document.createElement('span');
+  text.textContent = b.text;
+  node.append(who, text);
+  elBubbles.append(node);
+  target.bubble = node;
+  target.bubbleUntil = performance.now() + 7000;
+}
+
+/**
+ * Bubbles over the residents. They use the same projected-DOM trick as the
+ * player bubbles, but they are driven locally: nothing about talking to the
+ * staff touches the server.
+ */
+const npcBubbles = new Map<string, { node: HTMLDivElement; until: number; at: THREE.Object3D }>();
+
+function sayLocally(key: string, who: string, text: string, at: THREE.Object3D): void {
+  npcBubbles.get(key)?.node.remove();
+  const node = document.createElement('div');
+  node.className = 'bubble npc';
+  const name = document.createElement('b');
+  name.textContent = who;
+  const body = document.createElement('span');
+  body.textContent = text;
+  node.append(name, body);
+  elBubbles.append(node);
+  npcBubbles.set(key, { node, until: performance.now() + 6500, at });
+  Sfx.talk(0.9 + Math.random() * 0.3);
+}
+
+let selfBubble: HTMLDivElement | null = null;
+let selfBubbleUntil = 0;
+function spawnSelfBubble(b: Bubble): void {
+  selfBubble?.remove();
+  const node = document.createElement('div');
+  node.className = 'bubble';
+  const who = document.createElement('b');
+  who.textContent = 'you';
+  const text = document.createElement('span');
+  text.textContent = b.text;
+  node.append(who, text);
+  elBubbles.append(node);
+  selfBubble = node;
+  selfBubbleUntil = performance.now() + 7000;
+}
+
+async function sendChat(text: string): Promise<void> {
+  const clean = text.trim();
+  if (!clean) return;
+  try {
+    const res = await Api.chatSend(clean);
+    if (!res.ok) {
+      toast(res.reason ?? 'Could not send that.');
+      return;
+    }
+    for (const b of res.bubbles) showBubble(b);
+  } catch (err) {
+    toast(err instanceof NetError ? err.message : 'Could not send that.');
+  }
+}
+
+$('chatSend').addEventListener('click', () => {
+  void sendChat(elChatInput.value);
+  elChatInput.value = '';
+});
+elChatInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') {
+    void sendChat(elChatInput.value);
+    elChatInput.value = '';
+  }
+});
+for (const btn of document.querySelectorAll<HTMLButtonElement>('#emotes button')) {
+  btn.addEventListener('click', () => void sendChat(btn.dataset['emote'] ?? '👋'));
+}
+
+/* ------------------------------- input -------------------------------- */
+
+const keys = new Set<string>();
+let firstPerson = false;
+let camYaw = 0;
+let camPitch = -0.2;
+const camAnchor = new THREE.Vector3();
+const camProbe = new THREE.Vector3();
+
+/** Is there geometry, or the edge of the world, at this camera position? */
+function cameraBlocked(p: THREE.Vector3): boolean {
+  if (Math.abs(p.x) > layout.camBounds.x || Math.abs(p.z) > layout.camBounds.z) return true;
+  // A margin, so the lens stops before the leaves rather than inside them.
+  const pad = 0.18;
+  // Indoors the walls are not obstacles for the camera. Standing anywhere
+  // near one, the arm used to fold up against it and leave you looking at
+  // the back of your own head; now the camera goes outside and the wall in
+  // the way is faded out instead. Outdoors the boundary still holds, because
+  // there is nothing out there to look at.
+  const openShell = (room.shell?.length ?? 0) > 0;
+  for (const box of room.colliders) {
+    if (openShell && (box.max.x - box.min.x > 12 || box.max.z - box.min.z > 12)) continue;
+    // Lamp posts, fence posts, saplings: narrower than the camera's own
+    // margin. Walking past a line of them used to pull the camera in and
+    // let it back out once a second, which looks like the game zooming by
+    // itself. A post crossing the view for a moment is the lesser evil.
+    if (box.max.x - box.min.x < 0.62 && box.max.z - box.min.z < 0.62) continue;
+    if (
+      p.x > box.min.x - pad && p.x < box.max.x + pad &&
+      p.y > box.min.y - pad && p.y < box.max.y + pad &&
+      p.z > box.min.z - pad && p.z < box.max.z + pad
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* -------------------- seeing in through the walls --------------------- */
+
+/**
+ * The room's shell, grouped into five panels: four walls and the roof.
+ *
+ * Each panel fades out while it is between the lens and the player, so a
+ * camera outside the room looks straight into it, and one lifted over the
+ * player's head looks down through the ceiling. Whole panels, not single
+ * meshes: fading a wall and leaving its skirting, its window and the
+ * picture hung on it floating in the air is worse than not fading it.
+ */
+type ShellPanel = {
+  box: THREE.Box3;
+  parts: THREE.Mesh[];
+  mats: (THREE.Material & { opacity: number })[];
+  fade: number;
+};
+let shellPanels: ShellPanel[] = [];
+
+function buildShellPanels(): void {
+  shellPanels = [];
+  const pieces = room.shell;
+  if (!pieces || !pieces.length) return;
+  room.group.updateMatrixWorld(true);
+  const bySide = new Map<string, THREE.Mesh[]>();
+  for (const obj of pieces) {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) continue;
+    const box = new THREE.Box3().setFromObject(mesh);
+    // The slab under the floor is shell, and is never in anybody's way.
+    if (box.max.y < 0.4) continue;
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    const side =
+      box.min.y > 2.2
+        ? 'up'
+        : Math.abs(cx) / layout.bounds.x > Math.abs(cz) / layout.bounds.z
+          ? cx > 0
+            ? 'e'
+            : 'w'
+          : cz > 0
+            ? 's'
+            : 'n';
+    const list = bySide.get(side);
+    if (list) list.push(mesh);
+    else bySide.set(side, [mesh]);
+  }
+  for (const parts of bySide.values()) {
+    const box = new THREE.Box3();
+    const mats: (THREE.Material & { opacity: number })[] = [];
+    for (const mesh of parts) {
+      box.union(new THREE.Box3().setFromObject(mesh));
+      // Its own copy of the material: these are shared by colour, and one
+      // wall going transparent must not take a table with it.
+      const mat = (mesh.material as THREE.Material).clone() as THREE.Material & {
+        opacity: number;
+      };
+      mesh.material = mat;
+      mats.push(mat);
+    }
+    shellPanels.push({ box, parts, mats, fade: 1 });
+  }
+}
+
+/** Does the line from the camera to the player pass through this box? */
+function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): boolean {
+  let tmin = 0;
+  let tmax = 1;
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const d = b[axis] - a[axis];
+    const lo = box.min[axis];
+    const hi = box.max[axis];
+    if (Math.abs(d) < 1e-6) {
+      if (a[axis] < lo || a[axis] > hi) return false;
+      continue;
+    }
+    const t1 = (lo - a[axis]) / d;
+    const t2 = (hi - a[axis]) / d;
+    tmin = Math.max(tmin, Math.min(t1, t2));
+    tmax = Math.min(tmax, Math.max(t1, t2));
+    if (tmin > tmax) return false;
+  }
+  return true;
+}
+
+/**
+ * Fades whatever is in the way, and brings it back once it is not.
+ *
+ * Out fast and in slow, for the same reason the camera arm opens slowly: a
+ * wall that flickers back on for one frame as you turn is worse than a wall
+ * that takes a moment to come back.
+ */
+function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: boolean): void {
+  for (const panel of shellPanels) {
+    const want = !off && segmentHitsBox(from, to, panel.box) ? 0 : 1;
+    const rate = want < panel.fade ? 10 : 2.8;
+    panel.fade += (want - panel.fade) * Math.min(1, dt * rate);
+    if (Math.abs(panel.fade - want) < 0.01) panel.fade = want;
+    const solid = panel.fade > 0.995;
+    for (const mat of panel.mats) {
+      // Three.js compiles `transparent` into the shader program, so flipping
+      // it needs a recompile — but only on the frame it actually flips.
+      if (mat.transparent === solid) {
+        mat.transparent = !solid;
+        mat.needsUpdate = true;
+      }
+      mat.opacity = panel.fade;
+      mat.depthWrite = solid;
+    }
+    for (const mesh of panel.parts) mesh.visible = panel.fade > 0.02;
+  }
+}
+
+buildShellPanels();
+
+/**
+ * How much of the camera's arm is clear: 1 is the full distance, less means
+ * something is in the way that far along. Moving the camera along its own
+ * arm keeps the player in the middle of the screen; sliding it sideways
+ * does not.
+ */
+function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number {
+  const STEPS = 16;
+  for (let k = 1; k <= STEPS; k++) {
+    camProbe.lerpVectors(anchor, wanted, k / STEPS);
+    // Never all the way in: at nothing the camera would sit inside the avatar.
+    if (cameraBlocked(camProbe)) return Math.max(0.45, (k - 1) / STEPS);
+  }
+  return 1;
+}
+
+/**
+ * The fraction of the arm actually in use, which lags the measurement above.
+ *
+ * It closes the instant something gets in the way — a camera inside a tree
+ * is useless — and opens again slowly, over about a second and a half. Both
+ * directions at once is what made the view pump in and out while walking:
+ * the park is full of small obstacles, and the arm was snapping back to full
+ * length the moment each one passed.
+ */
+let camArm = 1;
+let camDist = 6.0;
+let pointerLocked = false;
+
+function typing(): boolean {
+  const node = document.activeElement;
+  return node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement;
+}
+
+window.addEventListener('keydown', (e) => {
+  if (typing()) return;
+  // The studio is a full-screen sheet: W and A in front of it are somebody
+  // reaching for the caption box, not somebody walking into a wall.
+  if (studio.isOpen()) return;
+  const k = e.key.toLowerCase();
+  keys.add(k);
+  initAudio();
+  if (k === 'v') toggleView();
+  if (k === 'e') void toggleSeat();
+  if (k === 't') tryToggleTimer();
+  if (k === 'f') talkToNearest();
+  if (k === 'm') toggleMenu();
+  if (k === 'n') setMap(!minimap.visible());
+  if (k === 'enter' && chatOpen) elChatInput.focus();
+  if (k === 'escape') {
+    for (const id of ['seats', 'shop', 'board', 'help', 'paint']) $(id).style.display = 'none';
+    $('menu').classList.remove('on');
+  }
+  if (['w', 'a', 's', 'd', ' '].includes(k)) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur', () => keys.clear());
+
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+let dragMoved = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  dragMoved = 0;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (pointerLocked) {
+    camYaw -= e.movementX * 0.0022;
+    camPitch = Math.max(-1.1, Math.min(0.8, camPitch - e.movementY * 0.0022));
+    return;
+  }
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  dragMoved += Math.abs(dx) + Math.abs(dy);
+  camYaw -= dx * 0.005;
+  camPitch = Math.max(-1.1, Math.min(0.8, camPitch - dy * 0.004));
+});
+canvas.addEventListener('pointerup', (e) => {
+  dragging = false;
+  if (dragMoved < 6) handleClick(e);
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  camDist = Math.max(2.0, Math.min(12, camDist + Math.sign(e.deltaY) * 0.6));
+}, { passive: false });
+
+document.addEventListener('pointerdown', () => initAudio(), { once: false });
+canvas.addEventListener('click', () => {
+  if (!firstPerson) return;
+  if (!pointerLocked && canvas.requestPointerLock) void canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  pointerLocked = document.pointerLockElement === canvas;
+  elLockHint.style.display = firstPerson && !pointerLocked ? 'block' : 'none';
+});
+
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+function handleClick(e: PointerEvent): void {
+  ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+  ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+
+  const markers = room.seats.map((s) => s.marker);
+  const hit = raycaster.intersectObjects(markers, false)[0];
+  if (hit) {
+    const seat = room.seats.find((s) => s.marker === hit.object);
+    if (seat) {
+      void requestSeat(seat.id);
+      return;
+    }
+  }
+  if (firstPerson) return;
+  const point = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(floorPlane, point)) {
+    // Clicking the ground while seated means getting up and going there.
+    // Standing up was `E` and the prompt and nothing else, which on a phone
+    // left no way out of a chair at all.
+    if (mySeat) {
+      const to = point.clone();
+      void standUp().then(() => {
+        moveTarget = to;
+      });
+      return;
+    }
+    moveTarget = point.clone();
+  }
+}
+
+function toggleView(): void {
+  firstPerson = !firstPerson;
+  canvas.classList.toggle('fp', firstPerson);
+  $('bView').textContent = firstPerson ? 'View: 1st' : 'View: 3rd';
+  elLockHint.style.display = firstPerson && !pointerLocked ? 'block' : 'none';
+  if (!firstPerson && document.pointerLockElement) document.exitPointerLock();
+}
+
+/* ------------------------------- talking ------------------------------ */
+
+/** Whoever you could strike up a conversation with from where you stand. */
+type TalkTarget =
+  | { kind: 'resident'; who: Resident }
+  | { kind: 'seated'; name: string; at: THREE.Object3D };
+
+function nearestTalkable(): TalkTarget | null {
+  if (firstPerson && mySeat) return null;
+  const px = mySeat ? seatById.get(mySeat)?.x ?? player.x : player.x;
+  const pz = mySeat ? seatById.get(mySeat)?.z ?? player.z : player.z;
+
+  const res = residents.nearest(px, pz, 2.9);
+  let bestD = res
+    ? Math.hypot(res.rig.group.position.x - px, res.rig.group.position.z - pz)
+    : Infinity;
+  let best: TalkTarget | null = res ? { kind: 'resident', who: res } : null;
+
+  // The study buddies the server seats in the room can be leaned over too.
+  for (const r of remotes.values()) {
+    if (!r.entry.npc) continue;
+    const d = Math.hypot(r.rig.group.position.x - px, r.rig.group.position.z - pz);
+    if (d < Math.min(2.9, bestD)) {
+      bestD = d;
+      best = { kind: 'seated', name: r.entry.username, at: r.rig.group };
+    }
+  }
+  return best;
+}
+
+function talkToNearest(): void {
+  const target = nearestTalkable();
+  if (!target) return;
+  initAudio();
+  if (target.kind === 'resident') {
+    sayLocally(target.who.id, target.who.name, residents.nextLine(target.who), target.who.rig.group);
+  } else {
+    sayLocally(target.name, target.name, seatedLineFor(target.name), target.at);
+  }
+}
+
+elTalk.addEventListener('click', talkToNearest);
+elPrompt.addEventListener('click', () => void toggleSeat());
+
+if (touchOnly) {
+  // The welcome panel is written for a keyboard. On a phone there is none.
+  $('howText').innerHTML =
+    '<b>1.</b> Tap the ground to walk there, and tap a pink seat marker to sit down. ' +
+    '<b>Seats</b> in the menu jumps you straight to a free one.<br /><br />' +
+    '<b>2.</b> Press <b>Start</b> to run your pomodoro. Every focused minute pays one coin. ' +
+    'Standing up pauses it.<br /><br />' +
+    '<b>3.</b> Tap the chat box at the bottom to say something to everyone in the room.<br /><br />' +
+    '<b>4.</b> Spend coins in the <b>Shop</b> on hats, glasses and scarves.<br /><br />' +
+    '<b>5.</b> Tap <b>&#128247; Photo</b> to take a picture of the room, add a frame, ' +
+    'stickers and a caption, and post it to the subreddit.';
+}
+
+/* ------------------------------- seats -------------------------------- */
+
+function nearestFreeSeat(): SeatProp | null {
+  let best: SeatProp | null = null;
+  let bestD = 1.6;
+  for (const s of room.seats) {
+    const holder = seats[s.id];
+    if (holder && holder !== profile.username) continue;
+    // Measured to the pink square you stand on, not to the chair, because the
+    // chair itself is behind a table you cannot walk into.
+    const d = Math.hypot(s.standX - player.x, s.standZ - player.z);
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  return best;
+}
+
+/**
+ * A short eased glide between standing and sitting. Without it you teleport,
+ * which reads as a glitch, and the legs snap into the seated pose mid-step.
+ */
+type Glide = {
+  t: number;
+  dur: number;
+  fromX: number;
+  fromZ: number;
+  toX: number;
+  toZ: number;
+  fromYaw: number;
+  toYaw: number;
+};
+let glide: Glide | null = null;
+
+/** Shortest way round the circle, so turning never takes the long way. */
+function angleDelta(from: number, to: number): number {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+function glideTo(toX: number, toZ: number, toYaw: number, dur = 0.42): void {
+  glide = {
+    t: 0,
+    dur,
+    fromX: player.x,
+    fromZ: player.z,
+    toX,
+    toZ,
+    fromYaw: playerYaw,
+    toYaw,
+  };
+}
+
+async function requestSeat(seatId: string): Promise<void> {
+  const seat = seatById.get(seatId);
+  if (!seat) return;
+  elFade.classList.add('on');
+  try {
+    const res = await Api.sit(seatId);
+    seats = res.seats;
+    if (!res.ok) {
+      toast(res.reason ?? 'That seat is taken.');
+    } else {
+      mySeat = seatId;
+      Sfx.sit();
+      glideTo(seat.x, seat.z, seat.ry);
+      camYaw = seat.ry + Math.PI;
+      moveTarget = null;
+      toast(`Seated: ${layout.seatById[seatId]?.label ?? seatId}`);
+    }
+    refreshSeatPanel();
+  } catch (err) {
+    toast(err instanceof NetError ? err.message : 'Could not take that seat.');
+  } finally {
+    window.setTimeout(() => elFade.classList.remove('on'), 180);
+  }
+  updateHud();
+  void beat();
+}
+
+async function standUp(): Promise<void> {
+  if (!mySeat) return;
+  const seat = seatById.get(mySeat);
+  mySeat = null;
+  Sfx.stand();
+  if (seat) {
+    // Back onto the pink square, facing away from the desk. The old code
+    // stepped a fixed 1.1 along +Z regardless of which way the chair faced,
+    // which dropped you inside the table and left you unable to move.
+    player.set(seat.standX, 0, seat.standZ);
+    glide = null;
+    playerYaw = seat.ry + Math.PI;
+    camYaw = seat.ry;
+  }
+  if (!pomo.isBreak && pomo.running) {
+    pomo.pause();
+    toast('Timer paused. Sit back down to keep earning.');
+  }
+  try {
+    const res = await Api.stand();
+    seats = res.seats;
+    refreshSeatPanel();
+  } catch {
+    // Presence expires on its own if this fails.
+  }
+  updateHud();
+  void beat();
+}
+
+async function toggleSeat(): Promise<void> {
+  if (mySeat) {
+    await standUp();
+    return;
+  }
+  const seat = nearestFreeSeat();
+  if (seat) await requestSeat(seat.id);
+  else toast('Walk onto a pink square first, then press E.');
+}
+
+function refreshSeatPanel(): void {
+  renderSeats(layout.seats, seats, profile.username, (seatId) => void requestSeat(seatId));
+}
+
+/* ------------------------------ movement ------------------------------ */
+
+const PLAYER_R = 0.42;
+
+/**
+ * Pushes the player out of anything they have ended up overlapping.
+ *
+ * This replaces a test that simply refused a move when the destination was
+ * inside something. That version could not recover: once you were inside a
+ * collider — which standing up from a seat reliably did — every direction was
+ * refused and you were stuck there for good. Resolving instead of refusing
+ * cannot trap anyone, and it slides along walls for free.
+ */
+function resolveCollision(pos: THREE.Vector3): void {
+  for (const box of room.colliders) {
+    if (box.max.y < 0.35) continue;
+    const cx = Math.max(box.min.x, Math.min(box.max.x, pos.x));
+    const cz = Math.max(box.min.z, Math.min(box.max.z, pos.z));
+    const dx = pos.x - cx;
+    const dz = pos.z - cz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= PLAYER_R * PLAYER_R) continue;
+    if (d2 > 1e-8) {
+      const d = Math.sqrt(d2);
+      pos.x = cx + (dx / d) * PLAYER_R;
+      pos.z = cz + (dz / d) * PLAYER_R;
+    } else {
+      // Dead centre inside the box: leave by whichever face is nearest.
+      const left = pos.x - box.min.x;
+      const right = box.max.x - pos.x;
+      const near = pos.z - box.min.z;
+      const far = box.max.z - pos.z;
+      const m = Math.min(left, right, near, far);
+      if (m === left) pos.x = box.min.x - PLAYER_R;
+      else if (m === right) pos.x = box.max.x + PLAYER_R;
+      else if (m === near) pos.z = box.min.z - PLAYER_R;
+      else pos.z = box.max.z + PLAYER_R;
+    }
+  }
+  pos.x = Math.max(-layout.bounds.x, Math.min(layout.bounds.x, pos.x));
+  pos.z = Math.max(-layout.bounds.z, Math.min(layout.bounds.z, pos.z));
+}
+
+function movePlayer(dt: number): void {
+  if (glide) {
+    glide.t += dt;
+    const k = Math.min(1, glide.t / glide.dur);
+    const e = k * k * (3 - 2 * k);
+    player.x = glide.fromX + (glide.toX - glide.fromX) * e;
+    player.z = glide.fromZ + (glide.toZ - glide.fromZ) * e;
+    playerYaw = glide.fromYaw + angleDelta(glide.fromYaw, glide.toYaw) * e;
+    walking = k < 1;
+    if (k >= 1) glide = null;
+    return;
+  }
+  if (mySeat) {
+    walking = false;
+    return;
+  }
+  const run = keys.has('shift') ? 1.9 : 1;
+  const speed = 3.8 * run * dt;
+
+  let ix = 0;
+  let iz = 0;
+  if (keys.has('w') || keys.has('arrowup')) iz -= 1;
+  if (keys.has('s') || keys.has('arrowdown')) iz += 1;
+  if (keys.has('a')) ix -= 1;
+  if (keys.has('d')) ix += 1;
+
+  if (ix !== 0 || iz !== 0) moveTarget = null;
+
+  if (ix === 0 && iz === 0 && moveTarget) {
+    const dx = moveTarget.x - player.x;
+    const dz = moveTarget.z - player.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.25) {
+      moveTarget = null;
+    } else {
+      ix = dx / d;
+      iz = dz / d;
+      // Walking to a tapped point steers in world space, not camera space.
+      player.x += ix * speed;
+      player.z += iz * speed;
+      resolveCollision(player);
+      turnTowards(Math.atan2(ix, iz), dt);
+      walking = true;
+      return;
+    }
+  }
+
+  if (ix === 0 && iz === 0) {
+    walking = false;
+    return;
+  }
+
+  const dir = moveVector(ix, iz, camYaw);
+  player.x += dir.x * speed;
+  player.z += dir.z * speed;
+  resolveCollision(player);
+  turnTowards(Math.atan2(dir.x, dir.z), dt);
+  walking = true;
+}
+
+/** Eases the body round to face the way it is going, rather than snapping. */
+function turnTowards(target: number, dt: number): void {
+  playerYaw += angleDelta(playerYaw, target) * (1 - Math.exp(-14 * dt));
+}
+
+/* -------------------------------- hud --------------------------------- */
+
+function updateHud(): void {
+  const clockText = pomo.clockText();
+  elPhase.textContent = pomo.label();
+  elClock.textContent = clockText;
+  elMini.textContent = clockText;
+  elClock.classList.toggle('break', pomo.isBreak);
+  elFill.classList.toggle('break', pomo.isBreak);
+  elFill.style.width = `${(pomo.progress() * 100).toFixed(1)}%`;
+
+  if (!mySeat && !pomo.isBreak) {
+    elStatus.textContent = pomo.running ? 'Standing — timer paused' : 'Find a seat to begin';
+  } else if (pomo.isBreak) {
+    elStatus.textContent = 'On a break — the lounge chat is open';
+  } else if (pomo.running) {
+    elStatus.textContent = 'Focusing · 1 coin per minute';
+  } else {
+    elStatus.textContent = 'Seated. Press Start when ready';
+  }
+
+  $('bStart').textContent = pomo.running ? 'Pause' : 'Start';
+  elStats.textContent = `${pomo.roundsDone} rounds done · ${pomo.minutesFocused} min this visit`;
+  elCoins.textContent = `${profile.coins} coins`;
+  elStreak.textContent = `${profile.streak} day streak`;
+}
+
+function tryToggleTimer(): void {
+  if (!pomo.isBreak && !mySeat) {
+    toast('Take a seat first, then start your timer.');
+    return;
+  }
+  pomo.toggle();
+  updateHud();
+  void beat();
+}
+
+$('bStart').addEventListener('click', tryToggleTimer);
+$('bSkip').addEventListener('click', () => {
+  pomo.skip();
+  updateHud();
+});
+$('bReset').addEventListener('click', () => {
+  pomo.reset();
+  leaveBreak();
+  updateHud();
+  void beat();
+});
+
+function toggleMenu(): void {
+  const node = $('menu');
+  const open = node.classList.toggle('on');
+  if (open) for (const id of ['seats', 'shop', 'board', 'help']) $(id).style.display = 'none';
+  Sfx.click();
+}
+$('bMenu').addEventListener('click', () => {
+  initAudio();
+  toggleMenu();
+});
+
+$('bMusic').addEventListener('click', () => {
+  initAudio();
+  setMusicOn(!isMusicOn());
+  $('bMusic').textContent = `Music: ${isMusicOn() ? 'on' : 'off'}`;
+});
+$('bMusic').textContent = `Music: ${isMusicOn() ? 'on' : 'off'}`;
+
+$('bSfx').addEventListener('click', () => {
+  initAudio();
+  setSfxOn(!isSfxOn());
+  $('bSfx').textContent = `Sound: ${isSfxOn() ? 'on' : 'off'}`;
+  Sfx.click();
+});
+$('bSfx').textContent = `Sound: ${isSfxOn() ? 'on' : 'off'}`;
+
+$('bView').addEventListener('click', toggleView);
+
+function setMap(on: boolean): void {
+  minimap.setVisible(on);
+  $('bMap').textContent = `Map: ${on ? 'on' : 'off'}`;
+  try {
+    localStorage.setItem('studytgt.map', on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+$('bMap').addEventListener('click', () => setMap(!minimap.visible()));
+setMap(((): boolean => {
+  try {
+    return localStorage.getItem('studytgt.map') === '1';
+  } catch {
+    return false;
+  }
+})());
+
+/**
+ * Which build this is, shown at the foot of the Controls panel.
+ *
+ * Bumped by hand with each upload. Without it there is no way to tell a
+ * change that did not work from a change that never reached the post — a
+ * cached webview looks exactly like a broken feature.
+ */
+const BUILD = 'build 16 · see-through walls';
+$('buildTag').textContent = BUILD;
+
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-close]')) {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset['close'];
+    if (target) $(target).style.display = 'none';
+  });
+}
+
+function toggleDrawer(id: string): void {
+  const node = $(id);
+  const open = node.style.display === 'block';
+  for (const other of ['seats', 'shop', 'board', 'help', 'paint']) $(other).style.display = 'none';
+  node.style.display = open ? 'none' : 'block';
+}
+$('bSeats').addEventListener('click', () => {
+  refreshSeatPanel();
+  toggleDrawer('seats');
+});
+$('bShop').addEventListener('click', () => {
+  refreshShopPanel();
+  toggleDrawer('shop');
+});
+$('bBoard').addEventListener('click', () => {
+  renderBoard(leaders, profile.username);
+  toggleDrawer('board');
+});
+$('bHelp').addEventListener('click', () => toggleDrawer('help'));
+
+/* ----------------------------- the colours ---------------------------- */
+
+/**
+ * The colour panel, in the bakery only.
+ *
+ * The bakery is the one room whose palette is a single named set of colours
+ * — the library and the park are drawn from their themes and from colours
+ * written into their furniture — so it is the one room that can be recoloured
+ * without a rebuild of the game. The button is hidden everywhere else rather
+ * than offered and then doing nothing.
+ */
+const paintable = layout.id === 'bakery';
+const bPaint = $('bPaint');
+bPaint.style.display = paintable ? '' : 'none';
+if (paintable) {
+  const paint = buildPaintPanel({
+    list: $('paintList'),
+    out: $<HTMLTextAreaElement>('paintOut'),
+    count: $('paintCount'),
+    onChange: recolourRoom,
+    toast,
+  });
+  bPaint.addEventListener('click', () => {
+    paint.refresh();
+    toggleDrawer('paint');
+  });
+  if (recoloured) toast('Your own colours are on. Colours in the menu.');
+}
+
+/* ------------------------------- shop --------------------------------- */
+
+function refreshShopPanel(): void {
+  renderShop(
+    shop,
+    profile,
+    (itemId) => void buyItem(itemId),
+    (slot, itemId) => {
+      profile = { ...profile, avatar: { ...profile.avatar, [slot]: itemId } };
+      rebuildMyAvatar(profile.avatar);
+      refreshShopPanel();
+      // Wearing something is a save too, so a failure here has to be said out
+      // loud rather than swallowed: otherwise the hat comes back off on the
+      // next visit and nobody knows why.
+      void Api.avatar(profile.avatar).catch((err: unknown) => {
+        toast(err instanceof NetError ? err.message : 'Could not save what you are wearing.');
+      });
+    }
+  );
+}
+
+async function buyItem(itemId: string): Promise<void> {
+  try {
+    const res = await Api.buy(itemId);
+    if (!res.ok) {
+      toast(res.reason ?? 'Could not buy that.');
+    } else {
+      toast('Bought. Put it on from the shop list.');
+    }
+    profile = { ...profile, coins: res.coins, owned: res.owned };
+    refreshShopPanel();
+    updateHud();
+  } catch (err) {
+    toast(err instanceof NetError ? err.message : 'Could not buy that.');
+  }
+}
+
+/* ----------------------------- creator -------------------------------- */
+
+const creator = makeCreator({
+  getShop: () => shop,
+  onPreview: (a) => rebuildMyAvatar(a),
+  onSave: (a) => {
+    profile = { ...profile, avatar: a, onboarded: true };
+    rebuildMyAvatar(a);
+    void (async () => {
+      try {
+        await Api.avatar(a);
+        toast('Looking good.');
+      } catch (err) {
+        // Say what actually went wrong instead of a blanket failure, and keep
+        // the look on screen so nothing they just picked is lost.
+        const why =
+          err instanceof NetError
+            ? err.status === 401
+              ? 'Sign in to Reddit to keep your character.'
+              : err.message
+            : 'The room did not answer. Your look is still on screen — press Save again.';
+        toast(why);
+      }
+    })();
+  },
+});
+$('bMe').addEventListener('click', () => creator.open(profile, false));
+
+/* --------------------------- timer settings --------------------------- */
+
+$('bSet').addEventListener('click', () => {
+  $<HTMLInputElement>('sF').value = String(pomo.settings.focusMin);
+  $<HTMLInputElement>('sS').value = String(pomo.settings.shortMin);
+  $<HTMLInputElement>('sL').value = String(pomo.settings.longMin);
+  $<HTMLInputElement>('sE').value = String(pomo.settings.roundsBeforeLong);
+  $('setModal').classList.add('on');
+});
+$('sCancel').addEventListener('click', () => $('setModal').classList.remove('on'));
+$('sOk').addEventListener('click', () => {
+  const num = (id: string, lo: number, hi: number, dflt: number): number => {
+    const v = Math.round(Number($<HTMLInputElement>(id).value));
+    return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt;
+  };
+  pomo.applySettings({
+    focusMin: num('sF', 1, 120, 25),
+    shortMin: num('sS', 1, 60, 5),
+    longMin: num('sL', 1, 90, 15),
+    roundsBeforeLong: num('sE', 2, 10, 4),
+  });
+  $('setModal').classList.remove('on');
+  updateHud();
+});
+$('howOk').addEventListener('click', () => $('howModal').classList.remove('on'));
+
+setupTimerWindow(pomo, updateHud);
+
+/* ------------------------------ networking ---------------------------- */
+
+let beating = false;
+async function beat(): Promise<void> {
+  if (beating) return;
+  beating = true;
+  try {
+    const res = await Api.beat(currentMode(), pomo.running && !pomo.isBreak);
+    seats = res.seats;
+    leaders = res.leaders;
+    syncPresence(res.presence);
+    if (res.credited > 0) {
+      profile = { ...profile, coins: res.coins, dayMinutes: res.dayMinutes };
+      updateHud();
+    } else if (res.capped) {
+      profile = { ...profile, coins: res.coins };
+    }
+    if (res.capped && pomo.running && !pomo.isBreak) {
+      toast('Daily coin cap reached. Keep studying, just no more coins today.');
+    }
+    if ($('seats').style.display === 'block') refreshSeatPanel();
+    if ($('board').style.display === 'block') renderBoard(leaders, profile.username);
+  } catch (err) {
+    if (err instanceof NetError && err.status === 401) {
+      toast('Sign in to Reddit to join the room.');
+    }
+  } finally {
+    beating = false;
+  }
+}
+
+async function boot(): Promise<void> {
+  elLoadSub.textContent = 'Asking who else is here';
+  try {
+    const init = await Api.init();
+    profile = init.profile;
+    shop = init.shop;
+    seats = init.seats;
+    leaders = init.leaders;
+    lastBubbleTs = init.serverTime - 60_000;
+
+    const t = THEME_BY_ID[init.room.themeId];
+    if (t && t.id !== theme.id) rebuildRoom(t);
+    // The room's name and today's focus total used to sit in a card in the
+    // top-left corner. It covered the view and said nothing you needed twice.
+
+    rebuildMyAvatar(profile.avatar);
+    syncPresence(init.presence);
+    refreshSeatPanel();
+
+    joinRoomChannel(init.channels.room, onRoomMessage);
+    joinBreakChannel(init.channels.brk, () => void pullChat());
+
+    elLoading.style.display = 'none';
+    if (!profile.onboarded) {
+      creator.open(profile, true);
+    } else {
+      $('howModal').classList.add('on');
+    }
+    updateHud();
+    void beat();
+  } catch (err) {
+    const msg = err instanceof NetError ? err.message : 'Something went wrong.';
+    if (msg === 'login-required') {
+      elLoading.innerHTML =
+        '<div class="big">Sign in to join the study room</div>' +
+        '<div class="sub">The room keeps your coins, your character and your streak, so it needs a Reddit account. Sign in and reopen this post.</div>';
+    } else {
+      elLoading.innerHTML =
+        `<div class="big">Could not open the room</div><div class="sub">${msg}</div>`;
+    }
+  }
+}
+
+function onRoomMessage(msg: RoomMessage): void {
+  // The room's running focus total is still broadcast and still counted on
+  // the server; there is just nothing on screen showing it any more.
+  if (msg.type === 'focus') return;
+  if (msg.type === 'presence') {
+    const entry = msg.entry;
+    if (entry.username === profile.username) return;
+    if (entry.gone) {
+      dropRemote(entry.username);
+      return;
+    }
+    upsertRemote(entry, remotes.size);
+    if (entry.seatId) seats[entry.seatId] = entry.username;
+    else {
+      for (const [sid, who] of Object.entries(seats)) {
+        if (who === entry.username) delete seats[sid];
+      }
+    }
+    if ($('seats').style.display === 'block') refreshSeatPanel();
+  }
+}
+
+window.addEventListener('pagehide', () => {
+  try {
+    void fetch('/api/leave', { method: 'POST', keepalive: true });
+  } catch {
+    /* best effort */
+  }
+});
+
+/* ------------------------------- sound -------------------------------- */
+
+/**
+ * The room's own noises. Footsteps follow the gait rather than a fixed timer,
+ * and the rest fire on randomised intervals so nothing lands on a beat you
+ * can predict, which is what makes a loop sound like a loop.
+ */
+let stepClock = 0;
+let pageAt = 10;
+let chatterAt = 6;
+let pourAt = 20;
+let ducked = false;
+
+function roomSound(dt: number, studying: boolean): void {
+  if (walking && !mySeat) {
+    stepClock -= dt;
+    if (stepClock <= 0) {
+      Sfx.step();
+      stepClock = keys.has('shift') ? 0.26 : 0.38;
+    }
+  } else {
+    stepClock = 0;
+  }
+
+  pageAt -= dt;
+  if (pageAt <= 0) {
+    // Somebody always turns a page sooner when the room is working.
+    if (studying || Math.random() < 0.5) Sfx.page();
+    pageAt = 6 + Math.random() * 11;
+  }
+
+  chatterAt -= dt;
+  if (chatterAt <= 0) {
+    Sfx.chatter();
+    chatterAt = 9 + Math.random() * 14;
+  }
+
+  pourAt -= dt;
+  if (pourAt <= 0) {
+    // One or the other: a cup being poured, or the machine making it.
+    if (Math.random() < 0.5) Sfx.pour();
+    else Sfx.brew();
+    pourAt = 18 + Math.random() * 22;
+  }
+
+  // Pull the music back while somebody is actually trying to concentrate.
+  if (studying !== ducked) {
+    ducked = studying;
+    duckMusic(studying);
+  }
+}
+
+/* ------------------------------- loop --------------------------------- */
+
+const camTarget = new THREE.Vector3();
+const camWanted = new THREE.Vector3();
+let last = performance.now();
+
+function placeAvatar(
+  rig: AvatarRig,
+  entry: PresenceEntry,
+  index: number,
+  t: number,
+  dt: number
+): void {
+  const seat = entry.seatId ? seatById.get(entry.seatId) : undefined;
+  const studying = entry.mode === 'studying' && Boolean(seat);
+  if (seat) {
+    // The rig's origin is the ground it stands on, so for a seated animal
+    // that is the seat surface itself. The folded legs stay above it.
+    rig.group.position.set(seat.x, seat.seatY, seat.z);
+    rig.group.rotation.y = seat.ry;
+    animateAvatar(rig, t, { seated: true, studying, walking: false, dt });
+  } else {
+    const r = remotes.get(entry.username);
+    const home = r?.home ?? loungeSpot(entry.username, index);
+    const sway = Math.sin(t * 0.5 + (r?.wander ?? 0)) * 0.45;
+    rig.group.position.set(home.x + sway, 0, home.z + Math.cos(t * 0.4 + (r?.wander ?? 0)) * 0.3);
+    rig.group.rotation.y = Math.atan2(-sway, 1) + Math.PI;
+    animateAvatar(rig, t, {
+      seated: false,
+      studying: false,
+      walking: Math.abs(sway) > 0.2,
+      dt,
+    });
+  }
+}
+
+const tagPos = new THREE.Vector3();
+function projectTag(node: HTMLElement, world: THREE.Vector3, yOffset: number): boolean {
+  tagPos.copy(world);
+  tagPos.y += yOffset;
+  tagPos.project(camera);
+  if (tagPos.z > 1 || tagPos.z < -1) {
+    node.style.display = 'none';
+    return false;
+  }
+  const x = (tagPos.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-tagPos.y * 0.5 + 0.5) * window.innerHeight;
+  if (x < -120 || x > window.innerWidth + 120 || y < -60 || y > window.innerHeight + 60) {
+    node.style.display = 'none';
+    return false;
+  }
+  node.style.display = 'block';
+  node.style.left = `${x}px`;
+  node.style.top = `${y}px`;
+  return true;
+}
+
+function frame(now: number): void {
+  // A frame delta of zero or less (clock skew, the first frame, a backgrounded
+  // tab) would make the camera smoothing factor negative and send the camera
+  // flying off, so the delta is clamped at both ends.
+  const dtMs = Math.max(0, Math.min(80, now - last));
+  last = now;
+  const dt = dtMs / 1000;
+  const t = now / 1000;
+
+  // timer
+  const wasBreak = pomo.isBreak;
+  if (pomo.running) {
+    if (!pomo.isBreak && !mySeat) {
+      pomo.pause();
+      toast('Timer paused. Sit back down to keep earning.');
+    } else {
+      pomo.tick(dtMs);
+    }
+  }
+  if (pomo.isBreak !== wasBreak) {
+    if (pomo.isBreak) enterBreak();
+    else leaveBreak();
+  }
+
+  movePlayer(dt);
+  residents.update(t, dt);
+  roomSound(dt, Boolean(mySeat) && pomo.running && !pomo.isBreak);
+
+  // my avatar
+  const seat = mySeat ? seatById.get(mySeat) : undefined;
+  // While gliding into a seat the body is still travelling, so it keeps its
+  // walking pose and ground height until it arrives.
+  const settled = Boolean(seat) && !glide;
+  if (seat && settled) {
+    myRig.group.position.set(seat.x, seat.seatY, seat.z);
+    myRig.group.rotation.y = seat.ry;
+    animateAvatar(myRig, t, {
+      seated: true,
+      studying: !pomo.isBreak && pomo.running,
+      walking: false,
+      dt,
+    });
+  } else {
+    myRig.group.position.set(player.x, 0, player.z);
+    myRig.group.rotation.y = playerYaw;
+    animateAvatar(myRig, t, { seated: false, studying: false, walking, dt });
+  }
+  myRig.group.visible = !firstPerson;
+
+  // Paws show in first person at seats that have something to lean on.
+  const seatKind = settled && mySeat ? layout.seatById[mySeat]?.kind : undefined;
+  const surface = seatKind ? SURFACE[seatKind] : undefined;
+  if (paws) {
+    paws.visible = firstPerson && settled && Boolean(seat) && Boolean(surface);
+    if (paws.visible && seat && surface) {
+      const busy = !pomo.isBreak && pomo.running ? Math.sin(t * 5) * 0.015 : 0;
+      paws.position.set(
+        seat.x + Math.sin(seat.ry) * surface.reach,
+        surface.y + busy,
+        seat.z + Math.cos(seat.ry) * surface.reach
+      );
+      paws.rotation.y = seat.ry;
+    }
+  }
+
+  // other players
+  let i = 0;
+  for (const r of remotes.values()) {
+    placeAvatar(r.rig, r.entry, i++, t, dt);
+  }
+
+  // camera
+  // The characters are knee high, so both the eye line and the orbit target
+  // sit much lower than they would for a person.
+  const eyeY = settled && seat ? seat.seatY + 0.76 : 1.0;
+  const headY = settled && seat ? seat.seatY + 0.66 : 0.78;
+  const anchorX = settled && seat ? seat.x : player.x;
+  const anchorZ = settled && seat ? seat.z : player.z;
+  if (firstPerson) {
+    const yaw = pointerLocked || dragging ? camYaw : (settled && seat ? seat.ry : playerYaw) + Math.PI;
+    camYaw = yaw;
+    // Nudged forward out of its own skull so the muzzle never clips the lens.
+    camera.position.set(
+      anchorX - Math.sin(camYaw) * 0.18,
+      eyeY,
+      anchorZ - Math.cos(camYaw) * 0.18
+    );
+    camTarget.set(
+      anchorX - Math.sin(camYaw) * 4,
+      eyeY + Math.tan(camPitch) * 4,
+      anchorZ - Math.cos(camYaw) * 4
+    );
+    camera.lookAt(camTarget);
+    fadeShell(dt, camera.position, camTarget, true);
+  } else {
+    const h = Math.max(0.6, camDist * 0.3 - camPitch * 4);
+    const off = cameraOffset(camYaw);
+    camWanted.set(anchorX + off.x * camDist, headY + h, anchorZ + off.z * camDist);
+    camWanted.y = Math.max(layout.camBounds.minY, Math.min(layout.camBounds.maxY, camWanted.y));
+    // Pull the camera in until nothing is between it and the player.
+    //
+    // It used to be clamped to the room instead. Indoors that is the same
+    // thing, because the walls are the clamp. Outdoors there are no walls:
+    // the clamp let the arm slide sideways along an invisible box at the
+    // fence, which swings the view while you are standing still, and it did
+    // nothing at all about the oak, the pergola or the kiosk, which the
+    // camera went straight through.
+    camAnchor.set(anchorX, headY + 0.3, anchorZ);
+    const want = clearArmFraction(camAnchor, camWanted);
+    camArm = want < camArm ? want : Math.min(want, camArm + dt * 0.7);
+    if (camArm < 1) camWanted.lerpVectors(camAnchor, camWanted, camArm);
+    const ease = Math.min(1, Math.max(0, 1 - Math.pow(0.0015, dt)));
+    if (!Number.isFinite(camera.position.x)) camera.position.copy(camWanted);
+    camera.position.lerp(camWanted, ease);
+    camTarget.set(anchorX, headY, anchorZ);
+    camera.lookAt(camTarget);
+    fadeShell(dt, camera.position, camTarget, false);
+  }
+
+  minimap.draw(player.x, player.z, playerYaw);
+
+  // arrow keys turn the camera too
+  if (keys.has('arrowleft')) camYaw += 1.6 * dt;
+  if (keys.has('arrowright')) camYaw -= 1.6 * dt;
+
+  // lamp shades fade when the camera is close so they never block the view
+  for (const shadeMesh of room.lampShades) {
+    const d = camera.position.distanceTo(shadeMesh.position);
+    const mat = shadeMesh.material as THREE.MeshStandardMaterial;
+    mat.opacity = Math.max(0, Math.min(1, (d - 2.2) / 2.6));
+    mat.visible = mat.opacity > 0.02;
+  }
+
+  // seat markers pulse; taken seats go grey
+  const pulse = 0.62 + Math.sin(t * 2.4) * 0.22;
+  for (let i = 0; i < room.seats.length; i++) {
+    const s = room.seats[i]!;
+    const holder = seats[s.id];
+    const mat = s.marker.material as THREE.MeshBasicMaterial;
+    if (holder && holder !== profile.username) {
+      // Taken: out of the way entirely rather than a grey square under
+      // somebody's feet.
+      s.marker.visible = false;
+      continue;
+    }
+    s.marker.visible = true;
+    if (holder === profile.username) {
+      mat.color.set(0x8fe8b4);
+      mat.opacity = pulse;
+    } else {
+      mat.color.set(0xff5fa2);
+      mat.opacity = pulse;
+    }
+    // The beacon over the seat, turning and bobbing so it catches the eye
+    // from standing height, where the pad itself is nearly edge-on.
+    const beacon = s.marker.children[0];
+    if (beacon) {
+      beacon.rotation.z = t * 1.4 + i;
+      beacon.position.z = 0.62 + Math.sin(t * 2 + i) * 0.06;
+    }
+  }
+
+  // Whatever the room animates for itself: rain on the bakery's windows.
+  room.tick?.(t, dt);
+
+  // dust drift
+  const pos = room.dust.geometry.getAttribute('position') as THREE.BufferAttribute;
+  // Dust rises to the library's ceiling. Outdoors there is no ceiling, so
+  // petals and fireflies turn over lower down, where they can still be seen.
+  const ceiling = layout.id === 'park' ? 3.4 : 5.8;
+  for (let k = 0; k < pos.count; k++) {
+    let y = pos.getY(k) + dt * 0.12;
+    if (y > ceiling) y = 0.4;
+    pos.setY(k, y);
+    pos.setX(k, pos.getX(k) + Math.sin(t * 0.3 + k) * dt * 0.05);
+  }
+  pos.needsUpdate = true;
+
+  // prompt for the seat under your feet
+  if (!mySeat) {
+    const near = nearestFreeSeat();
+    if (near) {
+      elPrompt.style.display = 'block';
+      const label = layout.seatById[near.id]?.label ?? 'Sit here';
+      elPrompt.innerHTML = touchOnly
+        ? `<kbd>Tap</kbd>${label}`
+        : `<kbd>E</kbd>${label}`;
+    } else {
+      elPrompt.style.display = 'none';
+    }
+  } else {
+    elPrompt.style.display = 'block';
+    elPrompt.innerHTML = touchOnly ? '<kbd>Tap</kbd>Stand up' : '<kbd>E</kbd>Stand up';
+  }
+
+  // Whoever is close enough to talk to.
+  const chat = nearestTalkable();
+  if (chat) {
+    const who = chat.kind === 'resident' ? chat.who.name : chat.name;
+    elTalk.style.display = 'block';
+    elTalk.replaceChildren();
+    const key = document.createElement('kbd');
+    key.textContent = touchOnly ? 'Tap' : 'F';
+    const label = document.createElement('span');
+    // Names can come from the server, so they are set as text, never markup.
+    label.textContent = `Talk to ${who}`;
+    elTalk.append(key, label);
+  } else {
+    elTalk.style.display = 'none';
+  }
+
+  // nametags and bubbles
+  for (const r of remotes.values()) {
+    const head = r.rig.group.position;
+    r.tagName.textContent = r.entry.username;
+    r.tagState.textContent = r.entry.mode === 'studying' ? ' · focusing' : '';
+    // A seated animal's origin is already up at the seat, so the label needs
+    // less clearance above it than a standing one does.
+    const lift = r.entry.seatId ? 1.15 : 1.6;
+    projectTag(r.tag, head, lift);
+    if (r.bubble) {
+      if (now > r.bubbleUntil) {
+        r.bubble.remove();
+        r.bubble = null;
+      } else {
+        projectTag(r.bubble, head, lift + 0.45);
+      }
+    }
+  }
+  for (const [key, b] of [...npcBubbles]) {
+    if (now > b.until) {
+      b.node.remove();
+      npcBubbles.delete(key);
+      continue;
+    }
+    projectTag(b.node, b.at.position, 1.95);
+  }
+
+  if (selfBubble) {
+    if (now > selfBubbleUntil) {
+      selfBubble.remove();
+      selfBubble = null;
+    } else {
+      projectTag(selfBubble, myRig.group.position, mySeat ? 1.6 : 2.05);
+    }
+  }
+
+  setListener(player.x, player.z);
+  updateHud();
+  renderer!.render(scene, camera);
+  takeShot();
+  requestAnimationFrame(frame);
+}
+
+/**
+ * The shot, taken in the same task as the render that drew it.
+ *
+ * The seat markers come off first. They are instructions — a pink square
+ * saying "sit here" — and a photo of the room with them in reads as a
+ * screenshot of a game rather than a picture of a place. One extra render
+ * with them hidden costs a frame nobody sees.
+ */
+function takeShot(): void {
+  if (!pendingShot) return;
+  const done = pendingShot;
+  pendingShot = null;
+  const hidden = room.seats.filter((s) => s.marker.visible);
+  for (const s of hidden) s.marker.visible = false;
+  renderer!.render(scene, camera);
+  let data = '';
+  try {
+    data = canvas.toDataURL('image/jpeg', 0.92);
+  } catch {
+    toast('This browser would not let the photo be taken');
+  }
+  for (const s of hidden) s.marker.visible = true;
+  if (data) done(data);
+}
+
+/* --------------------------- shot harness ----------------------------- */
+
+/**
+ * A camera the screenshot tool can aim, and a way to clear the UI off it.
+ *
+ * Behind `?shot=1`, so it does not exist in a real post: page 15 of the
+ * train's spec asks for optional features to stay behind flags, and this
+ * one would otherwise hand any player a free-camera.
+ *
+ * It is here because checking a room against its design spec means looking
+ * at the room, and the gameplay camera is not a camera for looking at
+ * rooms — it follows a player at a fixed orbit and cannot be pointed down
+ * a carriage or into a bay. `tools/shoot.mjs` drives this to take the same
+ * framed views every run, which is what makes two runs comparable.
+ */
+if (new URLSearchParams(location.search).has('shot')) {
+  type Pose = {
+    x?: number;
+    z?: number;
+    yaw?: number;
+    camYaw?: number;
+    camPitch?: number;
+    dist?: number;
+    first?: boolean;
+  };
+  (window as unknown as Record<string, unknown>)['__shot'] = {
+    pose(p: Pose): void {
+      if (p.x !== undefined) player.x = p.x;
+      if (p.z !== undefined) player.z = p.z;
+      if (p.yaw !== undefined) playerYaw = p.yaw;
+      if (p.camYaw !== undefined) camYaw = p.camYaw;
+      if (p.camPitch !== undefined) camPitch = p.camPitch;
+      if (p.dist !== undefined) camDist = p.dist;
+      if (p.first !== undefined) firstPerson = p.first;
+      resolveCollision(player);
+    },
+    /**
+  * The free-seat pads and their beacons: gameplay, not architecture.
+     *
+     * Taken out of the scene rather than hidden. Seat availability is
+     * re-synced while the shot tool waits for the room to settle, and that
+     * sync turns `visible` back on — detaching is the only version of this
+     * that survives to the shutter.
+     */
+    markers(on: boolean): void {
+      for (const s of room.seats) {
+        if (on) room.group.add(s.marker);
+        else s.marker.removeFromParent();
+      }
+    },
+    hideUi(): void {
+      const ids =
+        '#timer,#topright,#chatbar,#bShot,#map,#prompt,#talkprompt,#toast,#lockhint,#loading,#bubbles';
+      for (const el of document.querySelectorAll(ids)) {
+        (el as HTMLElement).style.display = 'none';
+      }
+      for (const el of document.querySelectorAll('.modal.on,.drawer.on')) {
+        el.classList.remove('on');
+      }
+    },
+  };
+}
+
+/* ------------------------------- start -------------------------------- */
+
+resize();
+// The spawn point is hand-picked, but the furniture moves with the theme, so
+// push out of anything it happens to land in rather than trusting it.
+resolveCollision(player);
+void boot();
+window.setInterval(() => void beat(), 20_000);
+requestAnimationFrame(frame);
+

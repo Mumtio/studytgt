@@ -1,0 +1,43 @@
+{
+  "private": true,
+  "name": "studytgt",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "type-check": "tsc --build",
+    "test": "npm run type-check && node src/client/move.test.mjs && node src/client/rooms.test.mjs && node src/client/studio.test.mjs",
+    "check": "npm test && vite build",
+    "dev": "devvit playtest",
+    "upload": "npm run type-check && vite build && devvit upload",
+    "login": "devvit login",
+    "preview": "node tools/preview-server.mjs",
+    "shots": "node tools/shoot.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "dependencies": {
+    "@devvit/start": "0.15.6",
+    "@devvit/web": "0.15.6",
+    "@hono/node-server": "2.1.6",
+    "devvit": "0.15.6",
+    "gsap": "^3.15.1",
+    "hono": "4.13.17",
+    "howler": "^2.2.4",
+    "postprocessing": "^6.39.6",
+    "three": "0.182.0",
+    "three-mesh-bvh": "^0.10.0",
+    "yuka": "^0.7.8"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/howler": "^2.2.13",
+    "@types/node": "^24.13.3",
+    "@types/three": "0.182.0",
+    "playwright": "^1.65.2",
+    "typescript": "5.9.3",
+    "vite": "8.3.7"
+  },
+  "license": "BSD-3-Clause"
+}

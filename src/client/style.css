@@ -1,0 +1,757 @@
+:root {
+  --ink: #2a1f2d;
+  --paper: #fff1d0;
+  --paper2: #f3dca6;
+  --pink: #ff5fa2;
+  --green: #8fb339;
+  --wood: #8a5a3b;
+  --wood2: #5a3a28;
+  --teal: #4aa6a0;
+  --gold: #ffcc4d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #181426;
+  font-family: ui-monospace, "Courier New", monospace;
+  color: var(--paper);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+canvas#c {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+  cursor: grab;
+}
+canvas#c.fp { cursor: crosshair; }
+
+.panel {
+  background: rgba(42, 31, 45, 0.88);
+  border: 3px solid var(--wood);
+  box-shadow: 0 4px 0 var(--wood2), 0 0 0 3px var(--ink);
+  border-radius: 4px;
+}
+button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--wood2);
+  transition: transform 0.05s;
+}
+button:hover { background: #fff; }
+button:active { transform: translateY(3px); box-shadow: none; }
+button[disabled] { opacity: 0.45; cursor: not-allowed; }
+button.pink { background: var(--pink); color: #fff; }
+button.green { background: var(--green); }
+button.gold { background: var(--gold); }
+button.ghost {
+  background: transparent;
+  color: var(--paper);
+  border-color: var(--paper2);
+  box-shadow: none;
+}
+
+/* ---- timer window -------------------------------------------------
+   A floating window: drag it by the grip, shrink it, grow it, or roll it
+   up into its own title bar. --tw drives every size in here so one class
+   on #timer resizes the lot.
+   ------------------------------------------------------------------- */
+#timer {
+  --tw: 1;
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0;
+  text-align: center;
+  width: calc(324px * var(--tw));
+  z-index: 12;
+  touch-action: none;
+}
+#timer.sz-s { --tw: 0.74; }
+#timer.sz-m { --tw: 1; }
+#timer.sz-l { --tw: 1.32; }
+/* Once dragged the window owns its own left/top, so the centring transform
+   has to go or it would sit half a window to the left of the drop point. */
+#timer.placed { transform: none; }
+
+#tbar {
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--tw));
+  padding: calc(4px * var(--tw)) calc(7px * var(--tw));
+  background: rgba(90, 58, 40, 0.75);
+  border-bottom: 2px solid var(--ink);
+  border-radius: 1px 1px 0 0;
+}
+#tgrip {
+  cursor: grab;
+  flex: 1;
+  text-align: left;
+  font-size: calc(13px * var(--tw));
+  color: var(--paper2);
+  letter-spacing: 0.2em;
+  line-height: 1;
+  padding: calc(3px * var(--tw)) 0;
+}
+#tgrip:active { cursor: grabbing; }
+#tmini {
+  display: none;
+  font-weight: 800;
+  font-size: calc(17px * var(--tw));
+  letter-spacing: 0.04em;
+}
+.tbtn {
+  padding: 0;
+  width: calc(21px * var(--tw));
+  height: calc(21px * var(--tw));
+  font-size: calc(13px * var(--tw));
+  line-height: 1;
+  border-width: 2px;
+  box-shadow: 0 2px 0 var(--wood2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+#tbody { padding: calc(8px * var(--tw)) calc(14px * var(--tw)) calc(11px * var(--tw)); }
+#timer.min #tbody { display: none; }
+#timer.min #tmini { display: block; }
+#timer.min { width: auto; }
+#timer.min #tgrip { flex: none; }
+
+#phase {
+  font-size: calc(12px * var(--tw));
+  letter-spacing: 0.12em;
+  color: var(--paper2);
+  text-transform: uppercase;
+}
+#clockwrap { position: relative; margin: calc(2px * var(--tw)) 0 calc(6px * var(--tw)); }
+#clock {
+  font-size: calc(46px * var(--tw));
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  font-family: inherit;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--paper);
+  padding: 0;
+  width: 100%;
+  cursor: text;
+}
+#clock:hover { background: none; color: #fff; }
+#clock:active { transform: none; }
+#clock.break { color: #9fe3b0; }
+#clockEdit {
+  display: none;
+  width: 100%;
+  font: inherit;
+  font-size: calc(40px * var(--tw));
+  font-weight: 800;
+  text-align: center;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  padding: 0;
+}
+#clockwrap.editing #clock { display: none; }
+#clockwrap.editing #clockEdit { display: block; }
+
+#bar {
+  height: calc(12px * var(--tw));
+  border: 3px solid var(--ink);
+  background: #150f17;
+  border-radius: 3px;
+  overflow: hidden;
+}
+#fill {
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(90deg, var(--pink) 0 8px, #e04a8c 8px 10px);
+  transition: width 0.25s steps(20);
+}
+#fill.break {
+  background: repeating-linear-gradient(90deg, var(--green) 0 8px, #74962c 8px 10px);
+}
+#status {
+  font-size: calc(12px * var(--tw));
+  margin: calc(8px * var(--tw)) 0;
+  min-height: calc(16px * var(--tw));
+  color: var(--paper2);
+}
+#btns { display: flex; gap: calc(7px * var(--tw)); justify-content: center; flex-wrap: wrap; }
+#btns button { font-size: calc(14px * var(--tw)); padding: calc(5px * var(--tw)) calc(9px * var(--tw)); }
+#stats { font-size: calc(11px * var(--tw)); margin-top: calc(8px * var(--tw)); color: #bda98a; }
+
+/* ---- top corners ---- */
+
+#topright {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+#topright .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ---- hamburger menu ----
+   Six buttons across the top corner were eating the view. They live in
+   here now and the corner keeps only the wallet and the handle. */
+#bMenu { display: flex; align-items: center; gap: 7px; }
+#bMenu span { font-size: 15px; line-height: 1; }
+#menu {
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  width: 172px;
+}
+#menu.on { display: flex; }
+#menu button { width: 100%; text-align: left; }
+#menu hr {
+  border: none;
+  border-top: 2px solid var(--wood);
+  margin: 2px 0;
+  width: 100%;
+}
+#wallet {
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#wallet .coin { color: var(--gold); }
+#wallet .streak { color: var(--pink); }
+
+/* The controls list, opened from the menu rather than always on screen. */
+#help { width: 286px; }
+.keys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.keys li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.09));
+  line-height: 1.45;
+}
+.keys li:last-child { border-bottom: 0; }
+.keys .k {
+  flex: 0 0 86px;
+  text-align: right;
+  color: #bda98a;
+  white-space: nowrap;
+}
+#help kbd {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0 5px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--wood2);
+}
+#prompt {
+  position: fixed;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  font-size: 14px;
+  display: none;
+  cursor: pointer;
+  text-align: center;
+}
+#prompt kbd {
+  background: var(--pink);
+  color: #fff;
+  border-radius: 3px;
+  padding: 1px 7px;
+  font-weight: 800;
+  margin-right: 6px;
+}
+#talkprompt {
+  position: fixed;
+  bottom: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  font-size: 13px;
+  display: none;
+  cursor: pointer;
+  text-align: center;
+}
+#talkprompt kbd {
+  background: var(--teal);
+  color: #fff;
+  border-radius: 3px;
+  padding: 1px 7px;
+  font-weight: 800;
+  margin-right: 6px;
+}
+.bubble.npc b { color: var(--teal); }
+
+/* ---- side drawers ---- */
+.drawer {
+  position: fixed;
+  right: 14px;
+  top: 150px;
+  width: 268px;
+  padding: 10px;
+  display: none;
+  max-height: calc(100% - 180px);
+  overflow: auto;
+}
+.drawer h3 {
+  /* Sticky, so the way out of a long list is always on screen: the shop
+     scrolls for pages and the close button used to scroll away with it. */
+  position: sticky;
+  top: -10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -10px -10px 8px;
+  padding: 10px 10px 6px;
+  background: rgba(42, 31, 45, 0.97);
+  font-size: 13px;
+  color: var(--paper2);
+  letter-spacing: 0.1em;
+}
+.drawer .x {
+  padding: 1px 9px 3px;
+  font-size: 16px;
+  line-height: 1;
+  background: var(--paper2);
+}
+.drawer .x:hover { background: var(--pink); color: var(--paper); }
+.drawer .hint { font-size: 11px; color: #bda98a; margin: -4px 0 8px; line-height: 1.5; }
+.seat {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 6px;
+  text-align: left;
+  font-size: 12px;
+  padding: 6px 8px;
+  gap: 6px;
+}
+.seat small { font-weight: 600; opacity: 0.75; white-space: nowrap; }
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 12px;
+  padding: 6px 8px;
+  text-align: left;
+  gap: 6px;
+}
+.item .price { font-weight: 800; color: var(--wood2); }
+.item.owned .price { color: #2e7a3a; }
+.row-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.row-list button { padding: 4px 8px; font-size: 11px; }
+.row-list button.on { background: var(--pink); color: #fff; }
+.swatch {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  padding: 0;
+  box-shadow: 0 2px 0 var(--wood2);
+}
+.swatch.on { outline: 3px solid var(--paper); outline-offset: 2px; }
+
+/* ---- character creator -------------------------------------------
+   Your buddy stands on the left and stays put while you work down the
+   list on the right, so you can see what every choice does without
+   scrolling it off the screen.
+   ------------------------------------------------------------------ */
+/* The buddy stays put on the left and only the list on the right moves,
+   so you can always see what a choice actually did. */
+#mkModal .box { display: flex; flex-direction: column; overflow: hidden; }
+#mkCols { display: flex; gap: 16px; align-items: stretch; min-height: 0; flex: 1; }
+#mkLeft { flex: 0 0 236px; display: flex; flex-direction: column; gap: 8px; }
+#mkRight {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  max-height: 58vh;
+  padding-right: 8px;
+}
+#mkRight label { display: block; margin: 0 0 4px; }
+#mkRight .row-list { margin-bottom: 10px; }
+
+#mkStage {
+  position: relative;
+  height: 236px;
+  flex: none;
+  border: 3px solid var(--ink);
+  border-radius: 5px;
+  background: radial-gradient(circle at 50% 36%, #5a4258 0%, #2b2030 62%, #1d1622 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 241, 208, 0.12);
+  overflow: hidden;
+  touch-action: none;
+}
+#mkView {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+#mkView:active { cursor: grabbing; }
+#mkSpin {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  font-size: 10px;
+  color: var(--paper2);
+  opacity: 0.62;
+  pointer-events: none;
+}
+#mkIntro { margin: 0; font-size: 11px; line-height: 1.5; }
+.lb { font-size: 12px; line-height: 1.8; }
+.lb div { display: flex; justify-content: space-between; gap: 8px; }
+.lb .me { color: var(--gold); font-weight: 700; }
+
+/* ---- modals ---- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 6, 12, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 20;
+}
+.modal.on { display: flex; }
+.modal .box { padding: 18px 22px; max-width: 420px; width: 100%; max-height: 92%; overflow: auto; }
+#mkModal .box { max-width: 680px; }
+.modal h3 { margin: 0 0 12px; }
+.modal label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 13px;
+  gap: 10px;
+}
+.modal input[type='number'] {
+  width: 76px;
+  font: inherit;
+  font-weight: 700;
+  padding: 4px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+}
+.modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.modal p { font-size: 12px; line-height: 1.6; color: var(--paper2); }
+
+#toast {
+  position: fixed;
+  top: 176px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  padding: 8px 14px;
+  font-size: 13px;
+  opacity: 0;
+  transition: 0.25s;
+  pointer-events: none;
+  text-align: center;
+  max-width: 80%;
+  z-index: 30;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#fade {
+  position: fixed;
+  inset: 0;
+  background: #120d14;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#fade.on { opacity: 1; }
+#lockhint {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--paper2);
+  display: none;
+}
+
+/* ---- the plan in the corner ---- */
+#map {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  width: 164px;
+  height: 148px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  /* It is drawn at device resolution but it is still a pixel-art map. */
+  image-rendering: pixelated;
+  transition: bottom 0.2s;
+}
+#map.up { bottom: 74px; }
+
+/* ---- break lounge chat ---- */
+#chatbar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  width: min(560px, calc(100% - 28px));
+}
+#chatbar input {
+  flex: 1;
+  font: inherit;
+  padding: 7px 9px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  min-width: 0;
+}
+#chatbar .note { font-size: 10px; color: var(--paper2); white-space: nowrap; }
+#emotes { display: flex; gap: 6px; }
+#emotes button { padding: 4px 7px; font-size: 13px; }
+
+/* speech bubbles are drawn as DOM over the canvas */
+#bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 220px;
+  box-shadow: 0 3px 0 var(--wood2);
+  line-height: 1.35;
+}
+.bubble b { display: block; font-size: 10px; color: var(--pink); }
+.nametag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--paper);
+  /* A one-pixel outline, not a shadow. The name still has to stay readable
+     over sunlit grass, but the offset drop shadow under floating text read
+     as a mistake — and an outline is not a shadow. */
+  text-shadow:
+    -1px 0 var(--ink),
+    1px 0 var(--ink),
+    0 -1px var(--ink),
+    0 1px var(--ink);
+  white-space: nowrap;
+}
+.nametag.npc { color: #bda98a; font-style: italic; }
+.nametag .st { color: var(--pink); }
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  background: #181426;
+  z-index: 40;
+  text-align: center;
+  padding: 20px;
+}
+#loadLogo {
+  width: min(360px, 72vw);
+  height: auto;
+  display: block;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.55));
+}
+#loading .big { font-size: 18px; font-weight: 800; }
+#loading .sub { font-size: 12px; color: var(--paper2); max-width: 320px; line-height: 1.6; }
+
+@media (max-width: 820px) {
+  /* It used to be pinned open in the corner, where it ate a phone screen, so
+     it was hidden here. It opens from the menu now, so it stays available —
+     just narrower, and the key column shrinks with it. */
+  #help { width: min(286px, calc(100vw - 28px)); }
+  .keys .k { flex-basis: 74px; }
+  #timer { --tw: 0.72; top: 8px; }
+  #timer.sz-s { --tw: 0.58; }
+  #timer.sz-m { --tw: 0.72; }
+  #timer.sz-l { --tw: 0.95; }
+  #mkCols { flex-direction: column; gap: 10px; }
+  #mkLeft { flex: none; width: 100%; }
+  #mkStage { height: 150px; }
+  #mkRight { max-height: 38vh; }
+  #menu { width: 150px; }
+  .drawer { top: 128px; width: calc(100% - 28px); max-width: 300px; }
+  #wallet { font-size: 11px; }
+  #topright { top: 8px; right: 8px; }
+  #topright button { padding: 5px 7px; font-size: 11px; }
+  #stats { display: none; }
+  /* Small enough to leave the thumb a screen, big enough to read. */
+  #map { width: 112px; height: 100px; left: 8px; bottom: 8px; }
+}
+
+/* ---- the camera, and the photo studio ---- */
+
+#bShot {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  font-size: 13px;
+  padding: 7px 11px;
+}
+#studio .box { max-width: 520px; }
+#studio canvas#shotCanvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: #1b1620;
+  /* So dragging a sticker on a phone moves the sticker, not the page. */
+  touch-action: none;
+  cursor: crosshair;
+}
+#studio .trow { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; }
+#studio .chip { font-size: 11px; padding: 4px 8px; }
+#studio .chip.on { background: var(--pink); color: var(--paper); }
+#studio .chip.sticker { padding: 2px 3px; line-height: 0; }
+#studio .chip.sticker canvas { width: 28px; height: 28px; }
+#studio .srow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--paper2);
+  margin: 10px 0 4px;
+}
+#studio .srow input { flex: 1; accent-color: var(--pink); }
+#studio #shotCap {
+  width: 100%;
+  font: inherit;
+  padding: 7px 9px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#studio .hint { font-size: 11px; color: #bda98a; margin: 8px 0 0; }
+#studio .actions { flex-wrap: wrap; }
+/* Over the studio, or a "posted" message lands behind the thing it is about. */
+#toast { z-index: 30; }
+
+@media (max-width: 560px) {
+  #bShot { right: 8px; bottom: 8px; padding: 6px 9px; font-size: 12px; }
+  #studio .chip.sticker canvas { width: 24px; height: 24px; }
+}
+
+/* ---- the colour panel ---- */
+
+#paint { width: min(300px, calc(100vw - 28px)); }
+.cgroup {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--paper2);
+  margin: 10px 0 5px;
+  padding-bottom: 3px;
+  border-bottom: 2px solid rgba(243, 220, 166, 0.25);
+}
+.cgroup:first-child { margin-top: 0; }
+.crow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.crow input[type='color'] {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+.crow .cname {
+  flex: 1 1 auto;
+  font-size: 11px;
+  color: var(--paper);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crow .chex {
+  flex: 0 0 76px;
+  font: inherit;
+  font-size: 11px;
+  text-align: center;
+  padding: 3px 2px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#paint .actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+#paint .actions button { font-size: 11px; padding: 5px 8px; }
+#paintOut {
+  display: none;
+  width: 100%;
+  margin-top: 8px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 6px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  resize: vertical;
+}

@@ -1,0 +1,206 @@
+:root {
+  --ink: #2a1f2d;
+  --paper: #fff1d0;
+  --paper2: #f3dca6;
+  --pink: #ff5fa2;
+  --wood: #8a5a3b;
+  --wood2: #5a3a28;
+  --gold: #ffcc4d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: ui-monospace, "Courier New", monospace;
+  color: var(--paper);
+  background: #181426;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The room runs live behind everything, with the text sitting on a dark
+   wash over the top so it stays readable whatever the theme is doing. */
+#card {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 18px;
+  overflow: hidden;
+}
+#card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px var(--wood);
+  pointer-events: none;
+}
+
+/* The real 3D room, rendered at the card's own resolution. Smooth on
+   purpose: at this size the game's pixel grain turned it to mush. */
+#art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#veil {
+  position: absolute;
+  inset: 0;
+  /* Enough wash to keep the text readable over any theme, but not so much
+     that the room behind it stops being the point of the card. The first
+     layer is a soft band across the middle, behind the title block: it runs
+     the full width so it reads as deliberate, where a pool sized to the text
+     box clipped to a visible rectangle at its edges. */
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(8, 5, 12, 0) 10%,
+      rgba(8, 5, 12, 0.5) 30%,
+      rgba(8, 5, 12, 0.66) 50%,
+      rgba(8, 5, 12, 0.5) 68%,
+      rgba(8, 5, 12, 0) 88%
+    ),
+    radial-gradient(ellipse at 50% 46%, rgba(10, 6, 14, 0.08) 0%, rgba(10, 6, 14, 0.42) 78%),
+    linear-gradient(rgba(16, 10, 20, 0.08), rgba(16, 10, 20, 0.26));
+}
+
+/* A soft pool of shade under the words only, so the text stays readable
+   without dimming the whole room behind it. It is painted on #copy itself:
+   a negative z-index pseudo-element lands underneath the canvas, which is
+   positioned, and disappears entirely. */
+#copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 780px;
+  width: 100%;
+  /* A flex item will not shrink below its content by default, and the
+     clamped single-line blurb reports its whole line as that minimum, which
+     pushed the text off the side of a narrow card. */
+  min-width: 0;
+  padding: 4px 26px 10px;
+}
+#copy > * { max-width: 100%; min-width: 0; }
+
+/* ---- the hierarchy ----
+   1. the logo: what the thing is called
+   2. the room name: what is different about today, so it is outlined rather
+      than merely shadowed, because it sits over a lit 3D room
+   3. the blurb, then the button, then the live counts
+   ------------------------------------------------------------------- */
+
+#logo {
+  /* Big enough that "A Cozy Study Together" on the banner stays readable.
+     No image-rendering: pixelated here — the art is 900px wide and this is
+     a downscale, where nearest-neighbour just chews the small lettering.
+     Smooth filtering is what keeps it crisp. */
+  width: min(580px, 72vw);
+  height: auto;
+  display: block;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.6));
+}
+
+#eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--paper2);
+  text-shadow:
+    -1px 0 var(--ink),
+    1px 0 var(--ink),
+    0 -1px var(--ink),
+    0 1px var(--ink);
+}
+
+/* An outline and nothing else. Over a room with lamps in it the letters
+   need separating from what is behind them, but the drop shadow that used
+   to sit under this made the title look embossed. */
+#room {
+  font-size: 25px;
+  line-height: 1.12;
+  color: #fff6de;
+  text-shadow:
+    -2px 0 var(--ink),
+    2px 0 var(--ink),
+    0 -2px var(--ink),
+    0 2px var(--ink),
+    -2px -2px var(--ink),
+    2px -2px var(--ink),
+    -2px 2px var(--ink),
+    2px 2px var(--ink);
+}
+#blurb {
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--paper2);
+  line-height: 1.5;
+  margin-top: 2px;
+  text-shadow:
+    -1px 0 var(--ink),
+    1px 0 var(--ink),
+    0 -1px var(--ink),
+    0 1px var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#live {
+  width: 100%;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold);
+  min-height: 14px;
+  text-shadow:
+    -1px 0 var(--ink),
+    1px 0 var(--ink),
+    0 -1px var(--ink),
+    0 1px var(--ink);
+}
+#live .sep { color: var(--paper2); margin: 0 6px; }
+
+button {
+  font: inherit;
+  font-weight: 800;
+  color: #fff;
+  background: var(--pink);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  padding: 11px 26px;
+  margin: 10px 0 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--wood2), 0 0 22px rgba(255, 95, 162, 0.35);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+button:hover { background: #ff7ab4; }
+button:active { transform: translateY(3px); box-shadow: none; }
+
+/* Feed cards come in every shape. Shed the least important thing first. */
+@media (max-height: 300px) {
+  #logo { width: min(420px, 62vw); }
+  #room { font-size: 21px; }
+  #copy { padding: 4px 30px 8px; }
+}
+@media (max-height: 215px) {
+  #blurb { display: none; }
+  #eyebrow { display: none; }
+  #logo { width: min(320px, 54vw); }
+  #room { font-size: 18px; }
+  button { padding: 8px 18px; font-size: 14px; margin: 6px 0 3px; }
+}
+@media (max-width: 460px) {
+  #logo { width: min(360px, 88vw); }
+  #room { font-size: 19px; }
+  #blurb { -webkit-line-clamp: 1; }
+  #copy { padding: 4px 18px 8px; }
+}

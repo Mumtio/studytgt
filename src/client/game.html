@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <title>Study Together</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="fade"></div>
+    <div id="bubbles"></div>
+
+    <div id="timer" class="panel sz-m">
+      <div id="tbar">
+        <span id="tgrip" title="Drag me anywhere">⣿</span>
+        <span id="tmini">25:00</span>
+        <button id="tSmaller" class="tbtn" title="Smaller">&minus;</button>
+        <button id="tBigger" class="tbtn" title="Bigger">+</button>
+        <button id="tMin" class="tbtn" title="Minimise">_</button>
+      </div>
+      <div id="tbody">
+        <div id="phase">Focus · round 1</div>
+        <div id="clockwrap">
+          <button id="clock" title="Click to change this round's length">25:00</button>
+          <input id="clockEdit" type="number" min="1" max="180" />
+        </div>
+        <div id="bar"><div id="fill"></div></div>
+        <div id="status">Find a seat to begin</div>
+        <div id="btns">
+          <button id="bStart" class="pink">Start</button>
+          <button id="bSkip">Skip</button>
+          <button id="bReset">Reset</button>
+          <button id="bSet" title="Timer settings">Set</button>
+        </div>
+        <div id="stats">0 rounds done · 0 min focused</div>
+      </div>
+    </div>
+
+    <div id="topright">
+      <div id="wallet" class="panel">
+        <span class="coin" id="coins">0 coins</span>
+        <span class="streak" id="streak">0 day streak</span>
+      </div>
+      <button id="bMenu" title="Menu (M)"><span>&#9776;</span> Menu</button>
+      <div id="menu" class="panel">
+        <button id="bView" class="green" title="Toggle view (V)">View: 3rd</button>
+        <button id="bSeats" title="Pick a seat">Seats</button>
+        <button id="bShop" class="gold" title="Spend your coins">Shop</button>
+        <button id="bMe" title="Edit your character">Me</button>
+        <button id="bBoard" title="Who focused most here">Board</button>
+        <button id="bHelp" title="Controls">Controls</button>
+        <button id="bMap" class="ghost" title="The plan in the corner (N)">Map: on</button>
+        <button id="bPaint" class="ghost" title="Recolour this room">Colours</button>
+        <hr />
+        <button id="bMusic" class="ghost" title="Background music">Music: on</button>
+        <button id="bSfx" class="ghost" title="Sound effects">Sound: on</button>
+      </div>
+    </div>
+
+    <div id="seats" class="drawer panel">
+      <h3>CHOOSE A SEAT<button class="x" data-close="seats" title="Close" aria-label="Close">&times;</button></h3>
+      <div class="hint">Walk onto a pink square and press E, or jump straight to a free seat.</div>
+      <div id="seatList"></div>
+    </div>
+
+    <div id="shop" class="drawer panel">
+      <h3>ACCESSORY SHOP<button class="x" data-close="shop" title="Close" aria-label="Close">&times;</button></h3>
+      <div class="hint">Coins come from focused minutes only. One coin per minute.</div>
+      <div id="shopList"></div>
+    </div>
+
+    <div id="board" class="drawer panel">
+      <h3>THIS ROOM TODAY<button class="x" data-close="board" title="Close" aria-label="Close">&times;</button></h3>
+      <div class="hint">Minutes focused in this room.</div>
+      <div id="boardList" class="lb"></div>
+    </div>
+
+    <div id="paint" class="drawer panel">
+      <h3>COLOURS<button class="x" data-close="paint" title="Close" aria-label="Close">&times;</button></h3>
+      <div class="hint">
+        Every colour the bakery is drawn with. Change one and the room is
+        rebuilt around you. Kept on this device until you reset it.
+      </div>
+      <div id="paintList"></div>
+      <div class="hint" id="paintCount"></div>
+      <div class="actions">
+        <button id="paintCopy" class="pink">Copy palette</button>
+        <button id="paintRandom" class="ghost">Shake</button>
+        <button id="paintReset" class="ghost">Reset</button>
+      </div>
+      <textarea id="paintOut" readonly rows="8" spellcheck="false"></textarea>
+    </div>
+
+    <div id="help" class="drawer panel">
+      <h3>CONTROLS<button class="x" data-close="help" title="Close" aria-label="Close">&times;</button></h3>
+      <ul class="keys">
+        <li><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move around</span></li>
+        <li><span class="k"><kbd>Shift</kbd></span><span>Run</span></li>
+        <li><span class="k"><kbd>E</kbd></span><span>Sit down or stand up</span></li>
+        <li><span class="k"><kbd>V</kbd></span><span>First or third person</span></li>
+        <li><span class="k">Drag <kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Look around</span></li>
+        <li><span class="k">Wheel</span><span>Zoom in and out</span></li>
+        <li><span class="k"><kbd>T</kbd></span><span>Start or pause the timer</span></li>
+        <li><span class="k"><kbd>F</kbd></span><span>Talk to whoever is near</span></li>
+        <li><span class="k"><kbd>Enter</kbd></span><span>Talk to the room</span></li>
+        <li><span class="k"><kbd>M</kbd></span><span>Open this menu</span></li>
+        <li><span class="k"><kbd>N</kbd></span><span>Show or hide the map</span></li>
+        <li><span class="k"><kbd>Esc</kbd></span><span>Close everything</span></li>
+        <li><span class="k">&#128247;</span><span>Take a photo, decorate it, post it to the subreddit</span></li>
+        <li><span class="k">Timer</span><span>Drag its handle to move it, click the clock to edit</span></li>
+      </ul>
+      <div class="hint" id="buildTag"></div>
+    </div>
+
+    <canvas id="map" title="Where you are. North is up."></canvas>
+
+    <div id="prompt" class="panel"></div>
+    <div id="talkprompt" class="panel"></div>
+    <div id="lockhint">Click to look around · Esc to release the mouse</div>
+    <div id="toast" class="panel"></div>
+
+    <button id="bShot" class="pink" title="Take a photo of the room">&#128247; Photo</button>
+
+    <div id="chatbar" class="panel">
+      <div id="emotes">
+        <button data-emote="👋">👋</button>
+        <button data-emote="☕">☕</button>
+        <button data-emote="💪">💪</button>
+        <button data-emote="😴">😴</button>
+      </div>
+      <input id="chatInput" maxlength="120" placeholder="Say something to the room…" />
+      <button id="chatSend" class="pink">Send</button>
+      <span class="note">everyone here</span>
+    </div>
+
+    <!-- character creator -->
+    <div id="mkModal" class="modal">
+      <div class="box panel">
+        <h3 id="mkTitle">Make your study buddy</h3>
+        <div id="mkCols">
+          <div id="mkLeft">
+            <div id="mkStage">
+              <canvas id="mkView"></canvas>
+              <span id="mkSpin">drag to turn</span>
+            </div>
+          </div>
+          <div id="mkRight">
+            <label>Animal</label>
+            <div class="row-list" id="mkSpecies"></div>
+            <label>Coat colour</label>
+            <div class="row-list" id="mkBody"></div>
+            <label>Patch colour</label>
+            <div class="row-list" id="mkAccent"></div>
+            <label>Hat</label>
+            <div class="row-list" id="mkHat"></div>
+            <label>Face</label>
+            <div class="row-list" id="mkFace"></div>
+            <label>Neck</label>
+            <div class="row-list" id="mkNeck"></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="mkCancel" class="ghost">Cancel</button>
+          <button id="mkSave" class="pink">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- pomodoro settings -->
+    <div id="setModal" class="modal">
+      <div class="box panel">
+        <h3>Your timer</h3>
+        <label>Focus (min)<input id="sF" type="number" min="1" max="120" /></label>
+        <label>Short break (min)<input id="sS" type="number" min="1" max="60" /></label>
+        <label>Long break (min)<input id="sL" type="number" min="1" max="90" /></label>
+        <label>Rounds before long break<input id="sE" type="number" min="2" max="10" /></label>
+        <p>
+          Coins are paid by the server, one per focused minute, while you are seated and the focus
+          clock is running. There is a daily cap so nobody can farm an idle tab.
+        </p>
+        <div class="actions">
+          <button id="sCancel" class="ghost">Cancel</button>
+          <button id="sOk" class="pink">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- first run -->
+    <div id="howModal" class="modal">
+      <div class="box panel">
+        <h3>Welcome to the study room</h3>
+        <p id="howText">
+          <b>1.</b> Walk to a seat with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and press
+          <kbd>E</kbd>, or press <b>Seats</b> to jump to one.<br /><br />
+          <b>2.</b> Press <b>Start</b> to run your pomodoro. Every focused minute pays one coin.
+          Standing up pauses it.<br /><br />
+          <b>3.</b> Press <kbd>Enter</kbd> any time to talk to everybody else in the room. On a
+          break you can get up and walk around too.<br /><br />
+          <b>4.</b> Spend coins in the <b>Shop</b> on hats, glasses and scarves.
+        </p>
+        <div class="actions"><button id="howOk" class="pink">Got it</button></div>
+      </div>
+    </div>
+
+
+    <!-- the photo studio -->
+    <div id="studio" class="modal">
+      <div class="box panel">
+        <h3>PHOTO<button class="x" id="shotX" title="Close" aria-label="Close">&times;</button></h3>
+        <canvas id="shotCanvas"></canvas>
+        <div class="trow" id="shotFrames"></div>
+        <div class="trow" id="shotStickers"></div>
+        <label class="srow">
+          Sticker size
+          <input id="shotSize" type="range" min="70" max="280" value="130" />
+        </label>
+        <input id="shotCap" maxlength="60" placeholder="Say something about it&hellip;" />
+        <p class="hint">Tap a sticker, then tap the photo to put it there. Drag to move it.</p>
+        <div class="actions">
+          <button id="shotUndo" class="ghost">Undo</button>
+          <button id="shotClear" class="ghost">Clear</button>
+          <button id="shotCancel" class="ghost">Cancel</button>
+          <button id="shotSave">Save</button>
+          <button id="shotPost" class="pink">Post it</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading">
+      <img id="loadLogo" src="./logo.png" alt="Study TGT" />
+      <div class="big">Opening the library…</div>
+      <div class="sub" id="loadSub">Lighting the lamps</div>
+    </div>
+
+    <script type="module" src="game.ts"></script>
+  </body>
+</html>
