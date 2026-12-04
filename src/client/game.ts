@@ -21,11 +21,13 @@ import {
   setSfxOn,
 } from './audio';
 import { buildResidents, seatedLineFor, type Resident } from './residents';
+import { buildTrays } from './tray';
+import { EMPTY_TRAY, formatTray, parseTray, type MenuKind, type Tray } from '../shared/menu';
 import { buildMinimap } from './minimap';
 import { buildStudio } from './studio';
 import { matte } from './mats';
 import { Api, NetError, joinBreakChannel, joinRoomChannel, type RoomMessage } from './net';
-import { makeCreator, renderBoard, renderSeats, renderShop } from './ui';
+import { makeCreator, renderBoard, renderSeats, renderShop, renderTray } from './ui';
 import { themeIdOf, usernameOf } from './ctx';
 import './style.css';
 
@@ -306,6 +308,9 @@ function rebuildRoom(next: Theme): void {
     rain: theme.outside === 'rain',
   });
   residents.setRoom(layout.id);
+  trays.setLayout(layout.id);
+  shown.clear();
+  myTray = { ...EMPTY_TRAY };
   // The two rooms are different shapes, so a spot that was fine in one can be
   // inside a pond in the other. Start again at the door.
   player.set(layout.spawn.x, 0, layout.spawn.z);
@@ -318,6 +323,49 @@ function rebuildRoom(next: Theme): void {
 
 // Staff and locals: not players, not server presence, part of the room.
 const residents = buildResidents(scene, layout.id);
+
+/* ------------------------------- page 09 ------------------------------ */
+
+/**
+ * What is on the tables. Presence carries it, so an order placed by
+ * anybody in the room appears in front of their seat for everybody.
+ *
+ * `shown` is the last tray string drawn at each seat. Without it every
+ * heartbeat would tear down and rebuild a mug that had not changed.
+ */
+const trays = buildTrays(scene);
+trays.setLayout(layout.id);
+const shown = new Map<string, string>();
+let myTray: Tray = { ...EMPTY_TRAY };
+
+function showTray(seatId: string, raw: string): void {
+  if (shown.get(seatId) === raw) return;
+  shown.set(seatId, raw);
+  trays.set(seatId, parseTray(raw));
+}
+
+function clearTray(seatId: string): void {
+  if (!shown.has(seatId)) return;
+  shown.delete(seatId);
+  trays.set(seatId, { ...EMPTY_TRAY });
+}
+
+/** Every seat's tray, from a full presence list. Seats nobody holds clear. */
+function syncTrays(list: PresenceEntry[]): void {
+  const held = new Set<string>();
+  for (const entry of list) {
+    if (!entry.seatId) continue;
+    held.add(entry.seatId);
+    showTray(entry.seatId, entry.tray ?? '');
+  }
+  if (mySeat) {
+    held.add(mySeat);
+    showTray(mySeat, formatTray(myTray));
+  }
+  for (const seatId of [...shown.keys()]) {
+    if (!held.has(seatId)) clearTray(seatId);
+  }
+}
 
 /* ------------------------------ player -------------------------------- */
 
@@ -388,6 +436,10 @@ const SURFACE: Record<string, { reach: number; y: number }> = {
   desk: { reach: 1.26, y: 1.135 },
   chair: { reach: 1.3, y: 1.165 },
   stool: { reach: 0.88, y: 1.115 },
+  // A train bay. The table is between two facing seats rather than in
+  // front of one, so the reach is short: any further and your paws would
+  // be in the lap of whoever is sitting opposite.
+  booth: { reach: 0.72, y: 1.11 },
 };
 
 /* --------------------------- remote players --------------------------- */
@@ -479,6 +531,7 @@ function syncPresence(list: PresenceEntry[]): void {
   for (const name of [...remotes.keys()]) {
     if (!seen.has(name)) dropRemote(name);
   }
+  syncTrays(list);
 }
 
 /* ------------------------------ pomodoro ------------------------------ */
@@ -628,9 +681,19 @@ let camYaw = 0;
 let camPitch = -0.2;
 const camAnchor = new THREE.Vector3();
 const camProbe = new THREE.Vector3();
+const worldProbe = new THREE.Vector3();
 
-/** Is there geometry, or the edge of the world, at this camera position? */
-function cameraBlocked(p: THREE.Vector3): boolean {
+/**
+ * Is there geometry, or the edge of the world, at this camera position?
+ *
+ * `from` is the player. Anything the player is standing or sitting
+ * inside is skipped, because it cannot be between the lens and them: a
+ * seated player is in their own chair, and once chairs had colliders
+ * that read as "blocked at step one" every frame. The arm collapsed to
+ * its hard minimum and stayed there, so the view was the inside of the
+ * avatar and the zoom did nothing.
+ */
+function cameraBlocked(p: THREE.Vector3, from?: THREE.Vector3): boolean {
   if (Math.abs(p.x) > layout.camBounds.x || Math.abs(p.z) > layout.camBounds.z) return true;
   // A margin, so the lens stops before the leaves rather than inside them.
   const pad = 0.18;
@@ -647,6 +710,14 @@ function cameraBlocked(p: THREE.Vector3): boolean {
     // let it back out once a second, which looks like the game zooming by
     // itself. A post crossing the view for a moment is the lesser evil.
     if (box.max.x - box.min.x < 0.62 && box.max.z - box.min.z < 0.62) continue;
+    // The thing the player is in is not in the way of the player.
+    if (
+      from &&
+      from.x > box.min.x - pad && from.x < box.max.x + pad &&
+      from.z > box.min.z - pad && from.z < box.max.z + pad
+    ) {
+      continue;
+    }
     if (
       p.x > box.min.x - pad && p.x < box.max.x + pad &&
       p.y > box.min.y - pad && p.y < box.max.y + pad &&
@@ -670,9 +741,13 @@ function cameraBlocked(p: THREE.Vector3): boolean {
  * picture hung on it floating in the air is worse than not fading it.
  */
 type ShellPanel = {
+  /** Which face of the room this is: n, s, e, w or up. */
+  side: string;
   box: THREE.Box3;
   parts: THREE.Mesh[];
   mats: (THREE.Material & { opacity: number })[];
+  /** Glazing in this panel, each with the opacity it was authored at. */
+  glaze: { mat: THREE.Material & { opacity: number }; base: number }[];
   fade: number;
 };
 let shellPanels: ShellPanel[] = [];
@@ -683,6 +758,7 @@ function buildShellPanels(): void {
   if (!pieces || !pieces.length) return;
   room.group.updateMatrixWorld(true);
   const bySide = new Map<string, THREE.Mesh[]>();
+  const ceiling = room.ceilingY ?? 2.2;
   for (const obj of pieces) {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) continue;
@@ -692,7 +768,7 @@ function buildShellPanels(): void {
     const cx = (box.min.x + box.max.x) / 2;
     const cz = (box.min.z + box.max.z) / 2;
     const side =
-      box.min.y > 2.2
+      box.min.y > ceiling
         ? 'up'
         : Math.abs(cx) / layout.bounds.x > Math.abs(cz) / layout.bounds.z
           ? cx > 0
@@ -705,7 +781,7 @@ function buildShellPanels(): void {
     if (list) list.push(mesh);
     else bySide.set(side, [mesh]);
   }
-  for (const parts of bySide.values()) {
+  for (const [side, parts] of bySide.entries()) {
     const box = new THREE.Box3();
     const mats: (THREE.Material & { opacity: number })[] = [];
     for (const mesh of parts) {
@@ -718,7 +794,68 @@ function buildShellPanels(): void {
       mesh.material = mat;
       mats.push(mat);
     }
-    shellPanels.push({ box, parts, mats, fade: 1 });
+    shellPanels.push({ side, box, parts, mats, glaze: [], fade: 1 });
+  }
+  assignGlaze();
+}
+
+/**
+ * Hands each pane to the wall it is set into.
+ *
+ * A glazed wall is two things: an opaque frame in `shell`, and tint, rain
+ * and condensation in `glaze`. Only the frame can be driven by opacity
+ * directly, so the glazing is matched to a panel here, by which panel's
+ * box encloses it, and then faded alongside it in fadeShell.
+ *
+ * Containment is the whole test, and it is enough because the panel boxes
+ * are thin slabs at the edges of the room. Anything outside all of them --
+ * the backdrop, the weather in the air beyond the glass, the water in the
+ * fountain -- matches nothing and is left alone, which is what should
+ * happen to all three.
+ */
+function assignGlaze(): void {
+  const panes = room.glaze;
+  if (!panes || !panes.length || !shellPanels.length) return;
+  const at = new THREE.Vector3();
+  for (const mesh of panes) {
+    if (!mesh.isMesh) continue;
+    /*
+     * A pane may name its own wall.
+     *
+     * The garden, the hedge and the tree line stand outside the glass,
+     * so no panel box encloses them -- but they are squarely between a
+     * camera that has gone outside and the room it is looking into, and
+     * left solid they hide everything the faded wall just revealed.
+     * They say which wall they belong to instead of being found by
+     * containment, and then fade with it.
+     */
+    const named = mesh.userData['glazeSide'];
+    if (typeof named === 'string') {
+      const panel = shellPanels.find((pp) => pp.side === named);
+      if (panel) {
+        const m = mesh.material as THREE.Material & { opacity: number };
+        panel.glaze.push({ mat: m, base: m.opacity });
+      }
+      continue;
+    }
+    at.setFromMatrixPosition(mesh.matrixWorld);
+    let best: ShellPanel | null = null;
+    let bestVol = Infinity;
+    for (const panel of shellPanels) {
+      // A pane sits a few centimetres proud of its own frame, so the box
+      // is given that much slack before it is asked the question.
+      if (!panel.box.containsPoint(at) && panel.box.distanceToPoint(at) > 0.35) continue;
+      const s = panel.box.getSize(new THREE.Vector3());
+      const vol = s.x * s.y * s.z;
+      // Walls meet at the corners. The smaller box is the better claim.
+      if (vol < bestVol) {
+        bestVol = vol;
+        best = panel;
+      }
+    }
+    if (!best) continue;
+    const mat = mesh.material as THREE.Material & { opacity: number };
+    best.glaze.push({ mat, base: mat.opacity });
   }
 }
 
@@ -768,6 +905,11 @@ function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: bool
       mat.depthWrite = solid;
     }
     for (const mesh of panel.parts) mesh.visible = panel.fade > 0.02;
+    // Glass keeps the opacity it was drawn at and is scaled by the fade,
+    // so a 20% pane goes 0.2 -> 0 rather than flashing to solid first.
+    // `visible` is deliberately left alone here: the greenhouse's rain
+    // sheets are glazing *and* weather, and the weather owns that flag.
+    for (const g of panel.glaze) g.mat.opacity = g.base * panel.fade;
   }
 }
 
@@ -781,12 +923,89 @@ buildShellPanels();
  */
 function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number {
   const STEPS = 16;
+  // In a room the camera may not leave, the box is a hard stop and the
+  // shortest the arm may get is a distance — enough to be out of the
+  // avatar, and no more. A fraction of the orbit will not do there: 45%
+  // of six metres is still outside a carriage four and a half across,
+  // which is how the camera ended up out in the rain. Everywhere else
+  // both of those stay as they were, because the park's gate spawn
+  // stands on its own boundary and a hard stop would jam the lens into
+  // the back of the player's head.
+  const inside = layout.camInside === true;
+  const len = anchor.distanceTo(wanted);
+  // How short the arm may get. A distance keeps the lens out of the
+  // player's head while letting it come all the way in past furniture;
+  // the 45% fallback is a fraction of an arm the room knows nothing
+  // about, and in a crowded room it strands the camera inside a table.
+  const minArm = inside ? 0.9 : layout.camMinArm;
+  const floor =
+    minArm !== undefined ? (len > 1e-4 ? Math.min(1, minArm / len) : 1) : 0.45;
+  const limit = inside ? boundsFraction(anchor, wanted) : 1;
+  /*
+   * The floor may not push the lens back into something solid.
+   *
+   * It exists so the camera never ends up inside the avatar, and in a
+   * carriage four metres across nothing else is ever within its 0.9 m. A
+   * sixteen-metre room is full of furniture: stand beside the lodge's sofa
+   * or in the mouth of its reading alcove and the nearest blocker is well
+   * inside 0.9, so the floor overrode the arm and planted the camera in
+   * the upholstery -- a screenful of timber with the player's back in it.
+   *
+   * So the floor is capped by the last clear step, and a second, much
+   * harder minimum keeps the lens out of the avatar itself. Where nothing
+   * is within 0.9 this is exactly the old behaviour.
+   */
+  const skin = len > 1e-4 ? Math.min(1, 0.85 / len) : 1;
   for (let k = 1; k <= STEPS; k++) {
     camProbe.lerpVectors(anchor, wanted, k / STEPS);
-    // Never all the way in: at nothing the camera would sit inside the avatar.
-    if (cameraBlocked(camProbe)) return Math.max(0.45, (k - 1) / STEPS);
+    /*
+     * Test the obstacle at the height the lens will actually be, not at
+     * the height this step happens to be passing through.
+     *
+     * The arm starts at the player's chest and rises, so its first steps
+     * are at knee and waist height -- inside the collider of any chair the
+     * player is standing beside. That read as "blocked at step one" and
+     * collapsed the arm onto the avatar, so rotating the camera next to
+     * furniture zoomed hard into the player's back. The lens ends up well
+     * above a chair; only something tall enough to reach it -- a wall, the
+     * chimney, an alcove partition -- should shorten the arm.
+     */
+    camProbe.y = wanted.y;
+    if (cameraBlocked(camProbe, anchor)) {
+      const clear = (k - 1) / STEPS;
+      return Math.min(limit, Math.max(skin, Math.min(floor, clear)));
+    }
   }
-  return 1;
+  return Math.min(limit, 1);
+}
+
+/**
+ * How much of the arm stays inside the room's camera box.
+ *
+ * For a `camInside` room only. The box used to be enforced by
+ * `cameraBlocked` alone, which stops the arm at the last clear step but
+ * never below its floor — so a short enough room pushed the lens through
+ * its own wall anyway. Clipping the arm against the box is the same
+ * containment taken along the arm itself: the camera comes in towards the
+ * player rather than sliding along an invisible pane, which is what
+ * swings the view while you stand still.
+ *
+ * The anchor is the player, who is always inside the box, so the ray
+ * leaves through exactly one face per axis and the nearest exit wins.
+ */
+function boundsFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number {
+  const b = layout.camBounds;
+  let f = 1;
+  const axis = (a: number, w: number, lo: number, hi: number): void => {
+    const d = w - a;
+    if (Math.abs(d) < 1e-6) return;
+    const t = d > 0 ? (hi - a) / d : (lo - a) / d;
+    if (t < f) f = Math.max(0, t);
+  };
+  axis(anchor.x, wanted.x, -b.x, b.x);
+  axis(anchor.y, wanted.y, b.minY, b.maxY);
+  axis(anchor.z, wanted.z, -b.z, b.z);
+  return f;
 }
 
 /**
@@ -1044,6 +1263,8 @@ async function requestSeat(seatId: string): Promise<void> {
       toast(res.reason ?? 'That seat is taken.');
     } else {
       mySeat = seatId;
+      myTray = { ...EMPTY_TRAY };
+      showTray(seatId, '');
       Sfx.sit();
       glideTo(seat.x, seat.z, seat.ry);
       camYaw = seat.ry + Math.PI;
@@ -1063,6 +1284,8 @@ async function requestSeat(seatId: string): Promise<void> {
 async function standUp(): Promise<void> {
   if (!mySeat) return;
   const seat = seatById.get(mySeat);
+  clearTray(mySeat);
+  myTray = { ...EMPTY_TRAY };
   mySeat = null;
   Sfx.stand();
   if (seat) {
@@ -1326,7 +1549,7 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-close]')) 
 function toggleDrawer(id: string): void {
   const node = $(id);
   const open = node.style.display === 'block';
-  for (const other of ['seats', 'shop', 'board', 'help']) $(other).style.display = 'none';
+  for (const other of ['seats', 'shop', 'board', 'help', 'tray']) $(other).style.display = 'none';
   node.style.display = open ? 'none' : 'block';
 }
 $('bSeats').addEventListener('click', () => {
@@ -1342,6 +1565,53 @@ $('bBoard').addEventListener('click', () => {
   toggleDrawer('board');
 });
 $('bHelp').addEventListener('click', () => toggleDrawer('help'));
+
+$('bTray').addEventListener('click', () => {
+  refreshTrayPanel();
+  toggleDrawer('tray');
+});
+
+/* ------------------------------- page 09 ------------------------------ */
+
+/**
+ * The Cocoa drawer. Only the lodge has anywhere to put a serving, so in
+ * every other room the hint says so rather than handing out a mug that
+ * would hang in the air.
+ */
+function refreshTrayPanel(): void {
+  const servable = Boolean(mySeat && layout.seatById[mySeat]?.rest);
+  renderTray(myTray, servable, (kind, id) => void order(kind, id));
+  const hint = $('tray').querySelector('.hint');
+  if (hint) {
+    hint.textContent = mySeat
+      ? servable
+        ? 'Free, and it never runs out. One drink and one snack.'
+        : 'There is nowhere to set a cup down at this seat.'
+      : 'Take a seat first. One drink and one snack, and both are free.';
+  }
+}
+
+async function order(kind: MenuKind, id: string): Promise<void> {
+  if (!mySeat) return;
+  const next: Tray = { ...myTray, [kind]: id };
+  // Drawn at once, so the mug lands with the click rather than with the
+  // round trip. The server's answer is authoritative and replaces it.
+  myTray = next;
+  showTray(mySeat, formatTray(myTray));
+  refreshTrayPanel();
+  try {
+    const res = await Api.tray(formatTray(next));
+    if (!res.ok) {
+      toast(res.reason ?? 'Could not order that.');
+      return;
+    }
+    myTray = parseTray(res.tray);
+    if (mySeat) showTray(mySeat, res.tray);
+    refreshTrayPanel();
+  } catch (err) {
+    toast(err instanceof NetError ? err.message : 'Could not order that.');
+  }
+}
 
 /* ------------------------------- shop --------------------------------- */
 
@@ -1522,10 +1792,15 @@ function onRoomMessage(msg: RoomMessage): void {
       return;
     }
     upsertRemote(entry, remotes.size);
-    if (entry.seatId) seats[entry.seatId] = entry.username;
-    else {
+    if (entry.seatId) {
+      seats[entry.seatId] = entry.username;
+      showTray(entry.seatId, entry.tray ?? '');
+    } else {
       for (const [sid, who] of Object.entries(seats)) {
-        if (who === entry.username) delete seats[sid];
+        if (who === entry.username) {
+          delete seats[sid];
+          clearTray(sid);
+        }
       }
     }
     if ($('seats').style.display === 'block') refreshSeatPanel();
@@ -1675,6 +1950,7 @@ function frame(now: number): void {
 
   movePlayer(dt);
   residents.update(t, dt);
+  trays.update(dt);
   roomSound(dt, Boolean(mySeat) && pomo.running && !pomo.isBreak);
 
   // my avatar
@@ -1776,7 +2052,10 @@ function frame(now: number): void {
 
   // lamp shades fade when the camera is close so they never block the view
   for (const shadeMesh of room.lampShades) {
-    const d = camera.position.distanceTo(shadeMesh.position);
+    // Its world place, not its own: a shade hanging inside a group that
+    // has been moved or scaled — the train's carriage is both — keeps a
+    // local position that has nothing to do with where the camera is.
+    const d = camera.position.distanceTo(shadeMesh.getWorldPosition(worldProbe));
     const mat = shadeMesh.material as THREE.MeshStandardMaterial;
     mat.opacity = Math.max(0, Math.min(1, (d - 2.2) / 2.6));
     mat.visible = mat.opacity > 0.02;

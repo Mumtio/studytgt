@@ -81,9 +81,33 @@ const SHOTS = {
     // converging, with the coast moving behind them. The camera swings
     // along the length rather than across, because 3.2 m of width has
     // nowhere to swing to.
-    target: new THREE.Vector3(2.0, 1.1, 0),
-    eye: { x: -7.6, z: 0.1, swingX: 2.6, swingZ: 0.25, y: 1.6 },
-    lap: { x: -2.0, z: 0, rx: 5.0, rz: 0.2 },
+    //
+    // In the carriage's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(3.0, 1.65, 0),
+    eye: { x: -11.4, z: 0.15, swingX: 3.9, swingZ: 0.37, y: 2.4 },
+    lap: { x: -3.0, z: 0, rx: 7.5, rz: 0.3 },
+  },
+  greenhouse: {
+    // Looking north up the room from just inside the south-west door:
+    // the fountain dead centre, the fern wall behind it, the glass roof
+    // closing overhead. That one view carries the whole conservatory,
+    // which a view along either wall does not.
+    //
+    // In the greenhouse's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(0, 1.5, -2.4),
+    eye: { x: -5.2, z: 10.5, swingX: 4.2, swingZ: 1.4, y: 3.0 },
+    lap: { x: -4.0, z: 5.6, rx: 3.0, rz: 2.0 },
+  },
+  lodge: {
+    // From the south-east, looking across the long table at the hearth:
+    // the fire, the beams, the window desks and the snow behind them in
+    // one frame. A view down the length of the room would be the quiet
+    // desks and a wall, which is not what the card is selling.
+    //
+    // In the lodge's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(-4.6, 1.5, -4.0),
+    eye: { x: 4.4, z: 8.4, swingX: 3.6, swingZ: 1.6, y: 3.4 },
+    lap: { x: -2.2, z: 3.0, rx: 3.4, rz: 1.8 },
   },
 } as const;
 
@@ -101,6 +125,12 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   // The train's cast is specified on page 10 but not built yet, so the
   // splash card shows the carriage itself. An empty cast is a quiet room.
   if (theme.layout === 'train') return [];
+  // The greenhouse's cast is specified on page 10 but not built yet, so
+  // the splash card shows the conservatory itself. An empty cast is a
+  // quiet room, not a crash.
+  if (theme.layout === 'greenhouse') return [];
+  // Nor the lodge's, for the same reason: the room is signed off first.
+  if (theme.layout === 'lodge') return [];
   return LIBRARY_CAST;
 }
 

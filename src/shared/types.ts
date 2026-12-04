@@ -37,6 +37,12 @@ export type PresenceEntry = {
   seatId: string | null;
   mode: Mode;
   npc?: boolean;
+  /**
+   * What is on the surface in front of this seat, as shared/menu.ts
+   * writes it: "M01|M06", "M01|", "|M06" or "". Absent means nothing,
+   * which is what every room but the lodge sends.
+   */
+  tray?: string;
 };
 
 export type RoomInfo = {
@@ -77,6 +83,9 @@ export type TickResponse = {
 };
 export type BuyResponse = { ok: boolean; reason?: string; coins: number; owned: string[] };
 export type ChatResponse = { ok: boolean; reason?: string; bubbles: Bubble[] };
+
+/** What came back from ordering, which is only ever a confirmed tray. */
+export type TrayResponse = { ok: boolean; reason?: string; tray: string };
 
 /** What came back from posting a decorated photo to the subreddit. */
 export type PhotoResponse = { ok: boolean; reason?: string; url?: string };

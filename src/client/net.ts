@@ -9,6 +9,7 @@ import type {
   PresenceEntry,
   SitResponse,
   TickResponse,
+  TrayResponse,
 } from '../shared/types';
 
 export class NetError extends Error {
@@ -59,6 +60,7 @@ export const Api = {
   buy: (itemId: string) => post<BuyResponse>('/api/buy', { itemId }),
   sit: (seatId: string) => post<SitResponse>('/api/sit', { seatId }),
   stand: () => post<SitResponse>('/api/stand'),
+  tray: (tray: string) => post<TrayResponse>('/api/tray', { tray }),
   leave: () => post<{ ok: boolean }>('/api/leave'),
   beat: (mode: Mode, focusRunning: boolean) =>
     post<BeatResult>('/api/beat', { mode, focusRunning }),

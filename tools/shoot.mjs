@@ -42,10 +42,12 @@ export const ALL_THEMES = [
   'park-golden',
   'park-night',
   'train',
+  'lodge',
+  'greenhouse',
 ];
 
 /** One per layout and one night room: enough to catch most breakage fast. */
-const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train'];
+const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge'];
 
 /**
  * Framed views, per room.
@@ -59,19 +61,97 @@ const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train'];
  *
  * A room with no entry here gets its spawn view, as before.
  */
+/** The train's scale factor, straight from TRAIN_SCALE in shared/rooms.ts. */
+const TS = (n) => n * 1.5;
+/** And the greenhouse's, from GREENHOUSE_SCALE. */
+const GS = (n) => n * 1.5;
+
+/** The lodge's scale factor, straight from LODGE_SCALE in shared/rooms.ts. */
+const LS = (n) => n * 1.45;
+
+const LODGE_POSES = [
+  // Across the long table at the hearth: the fire, the beams and the
+  // stone in one frame. The view the room is sold on.
+  { name: 'hearth', pose: { x: LS(-2.6), z: LS(2.4), yaw: -2.5, camYaw: -2.5, camPitch: -0.04, first: true } },
+  // Standing at the window desks, looking out into the snow.
+  { name: 'window', pose: { x: LS(4.6), z: LS(-3.6), yaw: 1.33, camYaw: 1.33, camPitch: -0.05, first: true } },
+  // The long study table from its north side, close enough to read a desk.
+  { name: 'table', pose: { x: LS(0.5), z: LS(-2.1), yaw: 0, camYaw: 0, camPitch: -0.14, first: true } },
+  // The reading alcove, from the mouth of the niche.
+  { name: 'alcove', pose: { x: LS(3.4), z: LS(1.4), yaw: 1.2, camYaw: 1.2, camPitch: -0.04, first: true } },
+  // The entry and the quiet desks, which is what a player walks into.
+  { name: 'entry', pose: { x: LS(-6.2), z: LS(4.4), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
+  // And one from outside the avatar, because how big a study buddy is
+  // against its own chair is only visible from behind it.
+  { name: 'third', pose: { x: LS(0.5), z: LS(0.95), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
+];
+
 const POSES = {
+  lodge: LODGE_POSES,
+  // The conservatory is laid out in its spec's metres multiplied through
+  // by GREENHOUSE_SCALE, so these views are written in the plan's own
+  // numbers and scaled the same way.
+  greenhouse: [
+    // Up the room from just inside the south-west door: the fountain
+    // dead centre, the fern wall behind it, glass closing overhead.
+    { name: 'room', pose: { x: GS(-6), z: GS(4.4), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.04, first: true } },
+    // The fountain close enough to see it running.
+    { name: 'fountain', pose: { x: 0, z: GS(2.9), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.06, first: true } },
+    // The west glazing: four desks, four lamps, the garden beyond.
+    { name: 'desks', pose: { x: GS(-5.6), z: GS(0.4), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.07, first: true } },
+    // The shared table, from the fountain side and off its axis.
+    //
+    // Square-on at eye height the camera was two metres from the long
+    // edge of a 1.125 m table top, so the frame was one block of
+    // timber and the harness reported it flat. Looking diagonally
+    // along the run puts three chairs, the table and the east glazing
+    // in the same shot.
+    { name: 'table', pose: { x: GS(2.4), z: GS(-1.6), yaw: 1.05, camYaw: 1.05, camPitch: -0.06, first: true } },
+    // The quiet benches and the flower nook, the two south zones.
+    { name: 'benches', pose: { x: GS(-0.2), z: GS(2.6), yaw: 0, camYaw: 0, camPitch: -0.08, first: true } },
+    { name: 'nook', pose: { x: GS(6.0), z: GS(3.2), yaw: 0, camYaw: 0, camPitch: -0.06, first: true } },
+    // The staff end: potting bench, tea counter, shade cloth, fern wall.
+    { name: 'potting', pose: { x: GS(-6.1), z: GS(-2.6), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
+    // Straight up at the glass roof, which is where the rain is.
+    { name: 'roof', pose: { x: 0, z: GS(3.4), yaw: Math.PI, camYaw: Math.PI, camPitch: 0.42, first: true } },
+    // And one from behind the buddy rather than through its eyes: how
+    // big it is against its own furniture is only visible from outside.
+    { name: 'third', pose: { x: GS(-4.2), z: GS(1.2), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.12, dist: 4.0, first: false } },
+    // The camera outside the room, looking back in through a wall.
+    //
+    // The arm is longer than the gap to the south glazing, so the lens
+    // ends up beyond it and the wall between it and the player has to
+    // fade -- frame *and* glass. This is the view that caught the glass
+    // staying behind after the frame went: a greenhouse has tint, two
+    // layers of rain and a bead sheet in every wall, so a panel that
+    // only fades its timber still reads as completely shut.
+    { name: 'outside', pose: { x: 0, z: GS(5.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.1, dist: 9.0, first: false } },
+    // Further out still, past the garden band, which used to be a
+    // painted wall of hedge once the glass behind it had faded.
+    { name: 'faroutside', pose: { x: 0, z: GS(4.6), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.16, dist: 14.0, first: false } },
+    // And the same question asked of the roof, from above the ridge.
+    { name: 'overhead', pose: { x: 0, z: GS(2.0), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.85, dist: 9.0, first: false } },
+  ],
+  // The carriage is laid out in the spec's metres multiplied through by
+  // TRAIN_SCALE, so these views are written in the plan's own numbers and
+  // scaled the same way.
   train: [
     // Down the aisle from vestibule A: six bays converging, twelve windows,
     // and the coast moving behind all of them.
-    { name: 'aisle', pose: { x: -7.4, z: 0, yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.03, first: true } },
+    { name: 'aisle', pose: { x: TS(-7.4), z: 0, yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.03, first: true } },
     // Standing in bay B, close enough to read a table.
-    { name: 'bay', pose: { x: 0.1, z: 0.42, yaw: Math.PI, camYaw: Math.PI, camPitch: -0.12, first: true } },
+    { name: 'bay', pose: { x: TS(0.1), z: TS(0.42), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.12, first: true } },
     // The service end: cabinet, trolley, staff perch, clock.
-    { name: 'service', pose: { x: 8.95, z: 0.62, yaw: -3.05, camYaw: -3.05, camPitch: -0.12, first: true } },
-    // Seated height at a window, which is where a player spends the hour.
-    // Dead ahead through the glass of bay A's forward window.
-    { name: 'window', pose: { x: -5.85, z: -0.2, yaw: Math.PI, camYaw: Math.PI, camPitch: 0.02, first: true } },
-    { name: 'seated', pose: { x: -5.0, z: 0.3, yaw: Math.PI, camYaw: 0, camPitch: -0.04, first: true } },
+    { name: 'service', pose: { x: TS(8.95), z: TS(0.62), yaw: -3.05, camYaw: -3.05, camPitch: -0.12, first: true } },
+    // Straight out of the glass, which is where a player spends the hour.
+    // Lined up on a window rather than on a bay, so the view is the coast
+    // and not the seat back between them; and tilted up, because the sill
+    // now sits above a study buddy's eye line.
+    { name: 'window', pose: { x: TS(-4.15), z: TS(0.3), yaw: 0, camYaw: 0, camPitch: 0.1, first: true } },
+    { name: 'seated', pose: { x: TS(-5.0), z: TS(0.3), yaw: Math.PI, camYaw: 0, camPitch: -0.04, first: true } },
+    // And one from behind the buddy rather than through its eyes, because
+    // how big it is against its own seat is only visible from outside it.
+    { name: 'third', pose: { x: TS(-3.2), z: 0, yaw: Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.1, dist: 3.4, first: false } },
   ],
 };
 
@@ -139,7 +219,13 @@ async function shoot(browser, theme, viewport, shot) {
     failedRequests.push(`${req.method()} ${req.url()} — ${req.failure()?.errorText ?? 'failed'}`)
   );
 
-  const url = `http://127.0.0.1:${PORT}/game.html?shot=1&theme=${encodeURIComponent(theme)}`;
+  // The greenhouse has two atmospheres rather than two rooms, so it is
+  // photographed in both: `--weather clear` swaps the whole weather
+  // layer without touching the shell, the furniture or the planting.
+  const weather = many('weather')[0];
+  const url =
+    `http://127.0.0.1:${PORT}/game.html?shot=1&theme=${encodeURIComponent(theme)}` +
+    (weather ? `&weather=${encodeURIComponent(weather)}` : '');
   await page.goto(url, { waitUntil: 'load', timeout: 45000 });
 
   // After the navigation, not before it — a style tag added to the blank
@@ -193,7 +279,12 @@ async function shoot(browser, theme, viewport, shot) {
     return { present: true, width: c.width, height: c.height, context: kind };
   });
 
-  const label = shot ? `${theme}-${shot.name}` : theme;
+  // A room with more than one atmosphere is photographed in each, and
+  // the two sets have to sit side by side rather than overwrite each
+  // other — comparing them is the only way to see that the switch
+  // actually changed something.
+  const suffix = many('weather')[0] ? `-${many('weather')[0]}` : '';
+  const label = (shot ? `${theme}-${shot.name}` : theme) + suffix;
   // Re-applied after the settle, not before it: the game re-syncs seat
   // availability while we wait, which turns the pads back on.
   await page.evaluate(() => {
@@ -223,7 +314,11 @@ async function shoot(browser, theme, viewport, shot) {
 }
 
 async function main() {
-  await rm(SHOTS, { recursive: true, force: true });
+  // `--keep` leaves what is already there, which is what lets a room
+  // with two atmospheres be shot twice and compared. Without it every
+  // run starts from an empty directory, so a stale PNG can never be
+  // mistaken for this run's.
+  if (!flag('keep')) await rm(SHOTS, { recursive: true, force: true });
   await mkdir(SHOTS, { recursive: true });
 
   const server = await startServer();

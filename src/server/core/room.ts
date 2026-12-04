@@ -10,6 +10,8 @@ type StoredPresence = {
   mode: Mode;
   avatar: Avatar;
   ts: number;
+  /** Page 09's tray, as shared/menu.ts writes it. Empty or absent is none. */
+  tray?: string;
 };
 
 const MODES: Mode[] = ['idle', 'studying', 'break'];
@@ -56,6 +58,7 @@ export async function readPresence(
       avatar: p.avatar,
       seatId: p.seatId,
       mode: p.mode,
+      ...(p.tray ? { tray: p.tray } : {}),
     });
     if (p.seatId) liveSeats[p.seatId] = username;
   }
@@ -78,6 +81,7 @@ export async function readPresence(
         seatId: npc.seatId,
         mode: 'studying',
         npc: true,
+        ...(npc.tray ? { tray: npc.tray } : {}),
       });
       liveSeats[npc.seatId] = npc.username;
     }

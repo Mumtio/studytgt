@@ -52,6 +52,20 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/train-create"
+      },
+      {
+        "label": "Study Together: open Fern & Bloom Greenhouse",
+        "description": "Post the conservatory: spring rain on the glass, or a clear morning",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/greenhouse-create"
+      },
+      {
+        "label": "Study Together: open Snowfall Lodge",
+        "description": "Post the alpine reading lodge, hearth lit and snow falling",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/lodge-create"
       }
     ]
   },

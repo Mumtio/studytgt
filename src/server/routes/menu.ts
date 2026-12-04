@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
-import { createParkPosts, createRoomPost, createTrainPost } from '../core/post';
+import {
+  createGreenhousePost,
+  createLodgePost,
+  createParkPosts,
+  createRoomPost,
+  createTrainPost,
+} from '../core/post';
 
 export const menu = new Hono();
 
@@ -52,5 +58,33 @@ menu.post('/train-create', async (c) => {
   } catch (error) {
     console.error('train-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the train post.' }, 400);
+  }
+});
+
+/** Fern & Bloom Greenhouse: one conservatory, one post. */
+menu.post('/greenhouse-create', async (c) => {
+  try {
+    const post = await createGreenhousePost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('greenhouse-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the greenhouse post.' }, 400);
+  }
+});
+
+/** Snowfall Lodge: one room, one post. */
+menu.post('/lodge-create', async (c) => {
+  try {
+    const post = await createLodgePost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('lodge-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the lodge post.' }, 400);
   }
 });

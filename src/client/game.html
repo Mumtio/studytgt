@@ -50,6 +50,7 @@
         <button id="bView" class="green" title="Toggle view (V)">View: 3rd</button>
         <button id="bSeats" title="Pick a seat">Seats</button>
         <button id="bShop" class="gold" title="Spend your coins">Shop</button>
+        <button id="bTray" title="Something hot to drink">Cocoa</button>
         <button id="bMe" title="Edit your character">Me</button>
         <button id="bBoard" title="Who focused most here">Board</button>
         <button id="bHelp" title="Controls">Controls</button>
@@ -66,6 +67,11 @@
       <div id="seatList"></div>
     </div>
 
+    <div id="tray" class="drawer panel">
+      <h3>FOOD AND DRINK<button class="x" data-close="tray" title="Close" aria-label="Close">&times;</button></h3>
+      <div class="hint">Free, and it never runs out. One drink and one snack, while you are in a seat.</div>
+      <div id="trayList"></div>
+    </div>
     <div id="shop" class="drawer panel">
       <h3>ACCESSORY SHOP<button class="x" data-close="shop" title="Close" aria-label="Close">&times;</button></h3>
       <div class="hint">Coins come from focused minutes only. One coin per minute.</div>

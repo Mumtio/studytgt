@@ -167,6 +167,39 @@ export type RoomBuild = {
    */
   shell?: THREE.Object3D[];
   /**
+   * The height, in world units, above which a shell piece is overhead
+   * structure rather than a wall.
+   *
+   * The camera groups the shell by which side of the room it is on so it can
+   * fade the side it is looking through, and anything above this line is
+   * grouped as the ceiling instead. The default of 2.2 suits a room whose
+   * walls are one piece from floor to plate. A room with a dado -- the lodge
+   * splits its walls at the wainscot -- needs its own line, or the upper
+   * band of every wall is swept into the ceiling group and the room loses
+   * its top half the moment the lens looks up.
+   */
+  ceilingY?: number;
+  /**
+   * Transparent members that fade with the wall they belong to.
+   *
+   * `shell` cannot hold them. The camera drives a shell piece by writing
+   * `material.opacity` and `depthWrite` directly, which forces a mesh to
+   * be fully opaque whenever its panel is not fading -- correct for a
+   * brick wall, fatal for glass, and it is what once rendered the
+   * greenhouse's sixteen metres of glazing as a solid green sheet.
+   *
+   * So a glazed room lists its panes, its rain and its condensation here
+   * instead. Each is matched to the shell panel whose box encloses it and
+   * then scaled by that panel's fade, keeping its own authored opacity:
+   * a pane at 0.2 fades 0.2 -> 0, never 1 -> 0. Without this the frame of
+   * a glass wall dissolves and the glass stays, so looking in from
+   * outside still means looking through tint, two layers of rain and a
+   * bead sheet -- which reads as the wall never having faded at all.
+   *
+   * A room that leaves this out is untouched by any of it.
+   */
+  glaze?: THREE.Mesh[];
+  /**
    * Anything in the room that animates itself, called once a frame.
    *
    * Only the train has one — the coast going past, and rain on the glass —
@@ -191,6 +224,8 @@ export const SEAT_HEIGHT: Record<string, number> = {
   armchair: 0.7,
   stool: 0.65,
   cushion: 0.2,
+  // The train's bays, in that carriage's own scaled metres.
+  booth: 0.705,
 };
 
 export function colliderAt(

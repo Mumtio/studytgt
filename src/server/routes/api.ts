@@ -8,6 +8,7 @@ import type {
   PhotoResponse,
   SitResponse,
   TickResponse,
+  TrayResponse,
 } from '../../shared/types';
 import {
   DAILY_MINUTE_CAP,
@@ -16,6 +17,7 @@ import {
   ROOM_GOAL_MINUTES,
 } from '../../shared/types';
 import { SHOP, SHOP_BY_ID } from '../../shared/shop';
+import { formatTray, parseTray } from '../../shared/menu';
 import type { LayoutId } from '../../shared/rooms';
 import { LAYOUTS, THEME_BY_ID, THEMES, dayKeyFor, themeForDay } from '../../shared/rooms';
 import {
@@ -166,7 +168,13 @@ api.post('/avatar', async (c) => {
     const p = await getPresence(postId, username);
     if (p) {
       await setPresence(postId, username, { ...p, avatar, ts: Date.now() });
-      await broadcastPresence(postId, { username, avatar, seatId: p.seatId, mode: p.mode });
+      await broadcastPresence(postId, {
+        username,
+        avatar,
+        seatId: p.seatId,
+        mode: p.mode,
+        ...(p.tray ? { tray: p.tray } : {}),
+      });
     }
   } catch (error) {
     console.error('avatar broadcast failed (saved anyway)', error);
@@ -303,6 +311,35 @@ api.post('/stand', async (c) => {
   return c.json<SitResponse>({ ok: true, seats: snapshot.seats }, 200);
 });
 
+/**
+ * Page 09's order. One drink and one snack at most, and nothing else
+ * changes: no coins move, no timer starts, and a tray is refused only
+ * when there is no seat to put it on.
+ *
+ * The tray belongs to the seat, so standing up clears it — which is
+ * page 10's N06 Pip Mouse "returns mugs", done by the rules rather than
+ * by the animation.
+ */
+api.post('/tray', async (c) => {
+  const ctx = await requireCtx();
+  if (isErr(ctx)) return c.json<ErrorResponse>(ctx, 401);
+  const { postId, username } = ctx;
+  const body = await c.req.json<{ tray?: unknown }>().catch(() => ({ tray: '' }));
+  const prev = await getPresence(postId, username);
+  if (!prev || !prev.seatId) {
+    return c.json<TrayResponse>({ ok: false, reason: 'Take a seat first.', tray: '' }, 200);
+  }
+  const tray = formatTray(parseTray(body.tray));
+  await setPresence(postId, username, { ...prev, tray, ts: Date.now() });
+  await broadcastPresence(postId, {
+    username,
+    avatar: prev.avatar,
+    seatId: prev.seatId,
+    mode: prev.mode,
+    ...(tray ? { tray } : {}),
+  });
+  return c.json<TrayResponse>({ ok: true, tray }, 200);
+});
 api.post('/leave', async (c) => {
   const ctx = await requireCtx();
   if (isErr(ctx)) return c.json<ErrorResponse>(ctx, 401);
@@ -338,14 +375,22 @@ api.post('/beat', async (c) => {
   const prev = await getPresence(postId, username);
   const seatId = prev?.seatId ?? null;
 
+  const tray = prev?.tray ?? '';
   await setPresence(postId, username, {
     seatId,
     mode,
     avatar: profile.avatar,
     ts: Date.now(),
+    tray,
   });
   if (!prev || prev.mode !== mode) {
-    await broadcastPresence(postId, { username, avatar: profile.avatar, seatId, mode });
+    await broadcastPresence(postId, {
+      username,
+      avatar: profile.avatar,
+      seatId,
+      mode,
+      ...(tray ? { tray } : {}),
+    });
   }
 
   let credited = 0;

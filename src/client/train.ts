@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Theme } from '../shared/rooms';
-import { LAYOUTS, TRAIN_PALETTE as P } from '../shared/rooms';
+import { LAYOUTS, TRAIN_PALETTE as P, TRAIN_SCALE } from '../shared/rooms';
 import { matte, surface } from './mats';
 import {
   applyShadows,
@@ -1337,16 +1337,47 @@ export function buildTrain(theme: Theme): RoomBuild {
     }
   }
 
-  /* ------------------------------ seats ------------------------------- */
-
-  const seats = placeSeats(group, colliders, LAYOUT, theme.accent);
-
   /* --------------------------- the air -------------------------------- */
 
   const motes = makeDust(44, { x: 19, y: 2.0, z: 2.8 }, P.textile2, 0.05, 0.26);
   group.add(motes);
 
-  applyShadows(group, new Set<THREE.Object3D>([motes, ...flat, ...seats.map((s) => s.marker)]));
+  /* ---------------------- into the game's units ----------------------- */
+
+  /**
+   * Everything above is drawn in the spec's metres. The carriage is set
+   * down in the game larger than that — see TRAIN_SCALE for why — and the
+   * seats in shared/rooms.ts are already written in the scaled units, so
+   * this is where the two meet.
+   */
+  const root = new THREE.Group();
+  group.scale.setScalar(TRAIN_SCALE);
+  root.add(group);
+
+  // Two things do not come along with a parent's scale and have to be
+  // taken by hand. Colliders are plain world-space boxes that never pass
+  // through a transform at all.
+  for (const c of colliders) {
+    c.min.multiplyScalar(TRAIN_SCALE);
+    c.max.multiplyScalar(TRAIN_SCALE);
+  }
+
+  // And a point light's reach is a distance in metres, not a transform:
+  // scaling moved the lamps apart but left each one lighting the same
+  // small sphere, so the carriage went dark between them. The intensity
+  // goes up with it, because that is the same falloff curve read at the
+  // new radius — anything less and widening the lamps would dim them.
+  for (const light of lights) {
+    const pl = light as THREE.PointLight;
+    pl.distance *= TRAIN_SCALE;
+    pl.intensity *= Math.pow(TRAIN_SCALE, pl.decay);
+  }
+
+  /* ------------------------------ seats ------------------------------- */
+
+  const seats = placeSeats(root, colliders, LAYOUT, theme.accent);
+
+  applyShadows(root, new Set<THREE.Object3D>([motes, ...flat, ...seats.map((s) => s.marker)]));
 
   /**
    * The carriage is steady; everything outside it is not.
@@ -1361,11 +1392,15 @@ export function buildTrain(theme: Theme): RoomBuild {
       if (s.axis === 'x') {
         s.tex.offset.x = (s.tex.offset.x + dt * s.speed) % 1;
       } else {
-        s.tex.offset.y = (s.tex.offset.y - dt * s.speed) % 1;
+        // Upwards, not down: a fragment samples `uv + offset`, so a
+        // feature of the texture sits at uv.y = v - offset.y and raising
+        // the offset walks it down the sheet. Subtracting ran the rain
+        // and the beads up the window.
+        s.tex.offset.y = (s.tex.offset.y + dt * s.speed) % 1;
         if (s.drift) s.tex.offset.x = (s.tex.offset.x + dt * s.drift) % 1;
       }
     }
   };
 
-  return { group, colliders, seats, lampShades, lights, dust: motes, shell, tick };
+  return { group: root, colliders, seats, lampShades, lights, dust: motes, shell, tick };
 }

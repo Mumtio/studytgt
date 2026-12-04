@@ -340,6 +340,74 @@ function startWind(level: number, cutoff = 420): void {
   wind = { src, gain };
 }
 
+/**
+ * The fountain: the conservatory's second continuous bed.
+ *
+ * Page 01 of the greenhouse spec says the fountain always circulates —
+ * in both atmospheres, and page 13 keeps the water audible even after
+ * the music is muted. It cannot be the same generator as `wind`,
+ * because in spring rain the room is two beds at once: rain on glass
+ * at -22 dBFS above it, and this underneath at -30.
+ *
+ * Water is a narrow resonant band, not a hiss: a bandpass around
+ * 700 Hz with a second, higher one dribbling over it, both gently
+ * modulated so the spout never sounds like a stuck tap.
+ */
+let water: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+
+function startFountain(level: number): void {
+  if (!ctx || !sfxBus) return;
+  stopFountain();
+  const c = ctx;
+  const gain = c.createGain();
+  gain.gain.value = level;
+
+  const src = c.createBufferSource();
+  src.buffer = noiseBuffer(4);
+  src.loop = true;
+  const body = c.createBiquadFilter();
+  body.type = 'bandpass';
+  body.frequency.value = 680;
+  body.Q.value = 1.1;
+  const splash = c.createBiquadFilter();
+  splash.type = 'bandpass';
+  splash.frequency.value = 2300;
+  splash.Q.value = 0.9;
+  const splashGain = c.createGain();
+  splashGain.gain.value = 0.45;
+
+  src.connect(body).connect(gain);
+  src.connect(splash).connect(splashGain).connect(gain);
+
+  // Two slow modulators at unrelated rates, so the loop never lines up
+  // with itself over the thirty minutes page 16 asks it to survive.
+  for (const [rate, depth] of [
+    [0.13, 0.22],
+    [0.31, 0.12],
+  ] as const) {
+    const lfo = c.createOscillator();
+    const lfoGain = c.createGain();
+    lfo.frequency.value = rate;
+    lfoGain.gain.value = level * depth;
+    lfo.connect(lfoGain).connect(gain.gain);
+    lfo.start();
+  }
+
+  gain.connect(sfxBus);
+  src.start();
+  water = { src, gain };
+}
+
+function stopFountain(): void {
+  if (!water) return;
+  try {
+    water.src.stop();
+  } catch {
+    /* already stopped */
+  }
+  water = null;
+}
+
 function stopWind(): void {
   if (!wind) return;
   try {
@@ -348,6 +416,83 @@ function stopWind(): void {
     /* already stopped */
   }
   wind = null;
+}
+
+/**
+ * The hearth: the lodge's own continuous bed.
+ *
+ * Page 13 of its spec puts the fireplace at -23 dBFS, the loudest thing
+ * in the lodge by six decibels, with winter wind at -29 under it. It
+ * cannot be the same generator as `wind`, which is one lowpassed hiss:
+ * a fire is two things at once, a low roar you feel in the chest and a
+ * fine sizzle above it, and the ear only believes it when both are
+ * there. So it is its own bed and the two run together, the same way the
+ * carriage's roll runs under its rain.
+ */
+let hearth: { low: AudioBufferSourceNode; hiss: AudioBufferSourceNode } | null = null;
+
+function startHearth(level: number): void {
+  if (!ctx || !sfxBus) return;
+  stopHearth();
+  const c = ctx;
+
+  const gain = c.createGain();
+  gain.gain.value = level;
+  gain.connect(sfxBus);
+
+  // The roar: noise under a low lowpass with a resonant peak where a
+  // fire in a stone box actually sits.
+  const low = c.createBufferSource();
+  low.buffer = noiseBuffer(4);
+  low.loop = true;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 320;
+  lp.Q.value = 1.1;
+  const peak = c.createBiquadFilter();
+  peak.type = 'peaking';
+  peak.frequency.value = 165;
+  peak.gain.value = 6;
+  peak.Q.value = 1.0;
+  low.connect(lp).connect(peak).connect(gain);
+
+  // The sizzle: quiet, far higher, and what stops the bed reading as a
+  // distant motorway.
+  const hiss = c.createBufferSource();
+  hiss.buffer = noiseBuffer(4);
+  hiss.loop = true;
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 2800;
+  bp.Q.value = 0.55;
+  const hissGain = c.createGain();
+  hissGain.gain.value = 0.2;
+  hiss.connect(bp).connect(hissGain).connect(gain);
+
+  // A fire breathes: slower and deeper than the wind's swell, so the two
+  // beds never pulse together and give the room a tremolo.
+  const lfo = c.createOscillator();
+  const lfoGain = c.createGain();
+  lfo.frequency.value = 0.09;
+  lfoGain.gain.value = level * 0.3;
+  lfo.connect(lfoGain).connect(gain.gain);
+  lfo.start();
+
+  low.start();
+  hiss.start();
+  hearth = { low, hiss };
+}
+
+function stopHearth(): void {
+  if (!hearth) return;
+  for (const node of [hearth.low, hearth.hiss]) {
+    try {
+      node.stop();
+    } catch {
+      /* already stopped */
+    }
+  }
+  hearth = null;
 }
 
 /**
@@ -474,6 +619,19 @@ const Amb = {
     tone(90, t, 0.18, 0.05 * level, 'sine', 0.6);
     noise(t + 0.05, 1.1, 0.016 * level, 'lowpass', 520, 1.1, 260);
   },
+  /**
+   * A frond moving on an indoor draft.
+   *
+   * Page 13 of the greenhouse spec puts leaves at -39 dBFS, below
+   * everything but the gutter — so this is barely there on purpose. Two
+   * short bandpassed brushes rather than one, because a single burst of
+   * noise is a sigh and a leaf is always two surfaces touching.
+   */
+  leaf(level: number): void {
+    const t = now();
+    noise(t, 0.3 + Math.random() * 0.25, 0.012 * level, 'bandpass', 2200, 1.4, 3400);
+    noise(t + 0.16, 0.22, 0.008 * level, 'bandpass', 3000, 2.0);
+  },
   /** One drip off a window frame, for the rainy hour. */
   drip(level: number): void {
     const t = now();
@@ -502,6 +660,44 @@ const Amb = {
       noise(t + at, 0.035, 0.03 * level * amt, 'bandpass', 320, 2.4);
       tone(120, t + at, 0.05, 0.022 * level * amt, 'sine', 0.55);
     }
+  },
+
+  /**
+   * A pop in the fire: the randomized 6-14 s event page 11 asks for.
+   *
+   * A low knock and a scatter of sparks above it, because a log giving
+   * way is both — the thump is the wood, the crackle is the sap. A
+   * single filtered click reads as a mouse button.
+   */
+  firePop(level: number): void {
+    const t = now();
+    tone(104 + Math.random() * 40, t, 0.1, 0.05 * level, 'sine', 0.55);
+    noise(t, 0.07, 0.022 * level, 'lowpass', 600, 1.2, 240);
+    const n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      noise(t + 0.02 + i * (0.02 + Math.random() * 0.05), 0.018, 0.016 * level, 'bandpass', 2600 + Math.random() * 2400, 7);
+    }
+  },
+
+  /** A log settling on the grate: muted, wooden, never a crash. */
+  logShift(level: number): void {
+    const t = now();
+    tone(150, t, 0.1, 0.03 * level, 'triangle', 0.6);
+    noise(t + 0.01, 0.12, 0.018 * level, 'lowpass', 900, 1.4, 420);
+    tone(118, t + 0.09, 0.12, 0.018 * level, 'triangle', 0.7);
+  },
+
+  /**
+   * Winter wind finding the eaves.
+   *
+   * Page 13 asks for muffled wind and is explicit that a blizzard must
+   * not bring "sudden loud gusts", so this swells and falls over two
+   * seconds and never peaks above the bed it sits on.
+   */
+  gust(level: number): void {
+    const t = now();
+    noise(t, 2.2, 0.016 * level, 'bandpass', 480, 0.8, 190);
+    noise(t + 0.3, 1.5, 0.008 * level, 'highpass', 1400, 0.6, 2600);
   },
 
   /** Suspension working under the floor: slow, low, and barely there. */
@@ -533,6 +729,67 @@ function trainTick(due: (meanSeconds: number) => boolean): void {
   if (due(70)) Amb.clink(0.4);
 }
 
+/**
+ * One second of conservatory, rolled against page 13's mix.
+ *
+ * The order here is the order of that table: rain on the glass is the
+ * loudest thing in the room at -22 dBFS and is a continuous bed rather
+ * than an event; what is left to schedule is the gutter at -38, the
+ * leaves at -39, and the paper and keyboards of fifteen other people
+ * studying at -35. In clear mode page 13 swaps the rain for birds at
+ * -35 and a soft breeze at -40, and the water stays exactly where it
+ * was — the fountain never stops.
+ */
+function greenhouseTick(due: (meanSeconds: number) => boolean): void {
+  const wet = !!ambience?.rain;
+  if (wet) {
+    // Gutter: water finding the downpipe, under everything.
+    if (due(7)) Amb.drip(0.45 + Math.random() * 0.2);
+  } else {
+    // Clear morning: birds in the garden beyond the glass.
+    if (due(13)) Amb.bird(0.6 + Math.random() * 0.3);
+  }
+  // A03: the basin, close enough to hear individual water.
+  if (due(17)) Amb.ripple(0.75);
+  // A04: fronds on the draft, at page 11's 25-50 second intervals.
+  if (due(34)) Amb.leaf(0.8 + Math.random() * 0.3);
+  // Fifteen other people studying, at -35.
+  if (due(21)) Amb.page(0.62);
+  if (due(29)) Amb.keys(0.55);
+  // The tea station, once in a while.
+  if (due(64)) Amb.clink(0.4);
+  if (due(96)) Amb.pour(0.38);
+}
+
+/**
+ * One second of lodge, rolled against page 13's mix.
+ *
+ * The fireplace is the loudest thing in the room and the only one that
+ * never stops, so the bed carries it and this adds the events: a pop
+ * every 6-14 s as page 11 asks, a log settling now and then, the
+ * occasional gust in the eaves, and the quiet evidence of nineteen other
+ * people reading.
+ */
+function lodgeTick(due: (meanSeconds: number) => boolean): void {
+  // A02's pops, at the spec's own rate.
+  if (due(9)) Amb.firePop(0.9 + Math.random() * 0.2);
+  // Smaller crackles between them, under the bed rather than on it.
+  if (due(3.2)) Amb.firePop(0.34);
+  // A08: a log shifting on the grate. Rare, because the keeper only
+  // visits the hearth every five to eight minutes.
+  if (due(150)) Amb.logShift(0.7);
+  // Winter wind outside, at -29: present, never in front.
+  if (due(34)) Amb.gust(0.9);
+  // Timber settling in the cold, which is the room tone at -39.
+  if (due(48)) Amb.creak(0.8);
+  // Nineteen other people studying, at -37.
+  if (due(26)) Amb.page(0.65);
+  if (due(38)) Amb.keys(0.55);
+  // The cocoa station, at -34: a mug set down, a pour, the kettle.
+  if (due(64)) Amb.clink(0.5);
+  if (due(96)) Amb.pour(0.55);
+}
+
 /** One second of park, rolled against the bible's timings. */
 function ambienceTick(): void {
   if (!ctx || !sfxOn || !ambience) return;
@@ -541,6 +798,14 @@ function ambienceTick(): void {
 
   if (ambience.room === 'train') {
     trainTick(due);
+    return;
+  }
+  if (ambience.room === 'lodge') {
+    lodgeTick(due);
+    return;
+  }
+  if (ambience.room === 'greenhouse') {
+    greenhouseTick(due);
     return;
   }
   if (ambience.room !== 'park') return;
@@ -583,6 +848,8 @@ export function setAmbience(next: AmbienceSpec | null): void {
   ambienceTimer = 0;
   stopWind();
   stopRoll();
+  stopFountain();
+  stopHearth();
   // Each room gets its own score as well as its own bed. Doing it here is
   // what guarantees the two never disagree: there is one place the room
   // changes, and both halves of the change happen in it.
@@ -599,6 +866,29 @@ export function setAmbience(next: AmbienceSpec | null): void {
     ambienceTimer = window.setInterval(ambienceTick, 1000);
   } else if (next.room === 'park') {
     startWind(next.night ? 0.016 : 0.022);
+    ambienceTimer = window.setInterval(ambienceTick, 1000);
+  } else if (next.room === 'greenhouse') {
+    /**
+     * Page 13's mix, in order of loudness: glass rain at -22 dBFS, then
+     * the fountain at -30, then everything else underneath. The water
+     * runs in both atmospheres because page 01 says the fountain always
+     * circulates; only the rain comes and goes.
+     *
+     * The rain bed is brighter than the train's. Rain on a glass roof
+     * over your head is a patter you hear the top of; rain on a
+     * carriage window beside you is muffled by the body of the train.
+     */
+    startFountain(0.03);
+    if (next.rain) startWind(0.05, 2600);
+    else startWind(0.012, 700);
+    ambienceTimer = window.setInterval(ambienceTick, 1000);
+  } else if (next.room === 'lodge') {
+    // Page 13's mix, in order of loudness: fireplace -23, winter wind
+    // -29, room tone -39. The fire never goes out — page 01 says so in
+    // as many words — so the hearth bed runs from entry to exit, and the
+    // wind is heavily lowpassed because it is outside a timber wall.
+    startHearth(0.062);
+    startWind(0.026, 300);
     ambienceTimer = window.setInterval(ambienceTick, 1000);
   }
 }
@@ -714,10 +1004,74 @@ const TRAIN_SCORE: Score = {
   phrase: 0.3,
 };
 
+/**
+ * The greenhouse: the warmest and the most open of the five.
+ *
+ * Six bars in A rather than four or eight, so it does not line up with
+ * the rain and never quite closes — which is what a long wet afternoon
+ * under glass sounds like. The voicings are maj9, add13 and sus, stacked
+ * in fourths and seconds: open, humid chords with no leading tone
+ * pushing anywhere, because nothing in this room is in a hurry.
+ *
+ * No vinyl at all. Page 13 puts glass rain at -22 dBFS, the loudest stem
+ * in the conservatory by eight decibels, and crackle underneath that is
+ * just two hisses in the same band. The kit is well back for the same
+ * reason: the rain on the roof is already the rhythm section, and a
+ * brushed backbeat over it made the room sound like a cafe in a storm.
+ */
+const GREENHOUSE_SCORE: Score = {
+  bpm: 66,
+  chords: [
+    [329.63, 415.3, 493.88, 554.37], // Amaj9    E G# B C#
+    [329.63, 440.0, 493.88, 554.37], // F#m11    E A B C#
+    [369.99, 440.0, 554.37, 659.25], // Dmaj9    F# A C# E
+    [293.66, 369.99, 440.0, 493.88], // Bm7      D F# A B
+    [440.0, 493.88, 587.33, 659.25], // E7sus4   A B D E
+    [329.63, 415.3, 493.88, 587.33], // Amaj7/13 E G# B D
+  ],
+  bass: [55.0, 46.25, 73.42, 61.74, 41.2, 55.0],
+  melody: [440.0, 493.88, 554.37, 659.25, 739.99, 880.0],
+  crackle: 0,
+  kit: 0.4,
+  phrase: 0.5,
+};
+
+/**
+ * The lodge: the warmest of the set, and the one that sits still.
+ *
+ * Five bars rather than four or eight, in G minor through B flat, so the
+ * loop never lines up with the bar you are counting and the room stops
+ * sounding like a loop. Slowest tempo in the game at 60, because
+ * everything else about this place is slow.
+ *
+ * It keeps a little vinyl, which the park and the train both refuse:
+ * crackle is an indoor sound, and under a timber roof with a fire going
+ * it reads as the fire rather than as rain. The kit is pulled back to
+ * brushes and the odd rim — the hearth is the rhythm section here, and a
+ * backbeat over it turned the lodge into a bar.
+ */
+const LODGE_SCORE: Score = {
+  bpm: 60,
+  chords: [
+    [349.23, 466.16, 523.25, 587.33], // Gm9      F Bb C D
+    [311.13, 349.23, 466.16, 523.25], // Cm11     Eb F Bb C
+    [311.13, 392.0, 466.16, 587.33], // Ebmaj9    Eb G Bb D
+    [311.13, 349.23, 440.0, 523.25], // F7sus     Eb F A C
+    [349.23, 440.0, 523.25, 587.33], // Bbmaj9    F A C D
+  ],
+  bass: [49.0, 65.41, 77.78, 87.31, 58.27],
+  melody: [349.23, 392.0, 466.16, 523.25, 587.33, 698.46],
+  crackle: 0.08,
+  kit: 0.4,
+  phrase: 0.34,
+};
+
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
   train: TRAIN_SCORE,
+  greenhouse: GREENHOUSE_SCORE,
+  lodge: LODGE_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;
@@ -1003,6 +1357,8 @@ export function stopAudio(): void {
   if (ambienceTimer) window.clearInterval(ambienceTimer);
   ambienceTimer = 0;
   stopWind();
+  stopRoll();
+  stopHearth();
   crackle?.stop();
   crackle = null;
 }

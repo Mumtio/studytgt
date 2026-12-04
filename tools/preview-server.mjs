@@ -73,21 +73,73 @@ const PROFILE = {
   onboarded: true,
 };
 
+/**
+ * A theme's layout, read from the game rather than restated here.
+ *
+ * This was a hand-maintained ternary — park, train, else library — so every
+ * room added after the train resolved to the library layout and the preview
+ * opened on "Could not open the room". The greenhouse and the lodge were
+ * both broken by it, silently, because the screenshot harness never clicks
+ * anything and so never noticed. Read the real table, and the next room
+ * works here the day it is written.
+ */
+let LAYOUTS_BY_THEME = null;
+let NPCS_FOR = null;
+function layoutFor(theme) {
+  if (LAYOUTS_BY_THEME) return LAYOUTS_BY_THEME[theme] ?? 'library';
+  return theme.startsWith('park') ? 'park' : 'library';
+}
+
+async function loadLayouts() {
+  try {
+    const rooms = await import('../dist/types/shared/rooms.js');
+    LAYOUTS_BY_THEME = Object.fromEntries(rooms.THEMES.map((t) => [t.id, t.layout]));
+  } catch {
+    // Types not built yet: the fallback above still serves the old rooms.
+  }
+  try {
+    const npc = await import('../dist/types/server/core/npc.js');
+    NPCS_FOR = npc.npcsFor;
+  } catch {
+    // Same: an empty room is a worse preview, not a broken one.
+  }
+}
+/**
+ * The room's ambient study buddies, exactly as the real server fills
+ * them in. Without them a screenshot of a seating area is a screenshot
+ * of empty chairs, and page 09's trays — which ride on presence — never
+ * appear in a shot at all.
+ */
+function npcPresence(theme) {
+  if (!NPCS_FOR) return { presence: [], seats: {} };
+  const presence = NPCS_FOR(layoutFor(theme)).map((n) => ({
+    username: n.username,
+    avatar: n.avatar,
+    seatId: n.seatId,
+    mode: 'studying',
+    npc: true,
+    ...(n.tray ? { tray: n.tray } : {}),
+  }));
+  const seats = Object.fromEntries(presence.map((p) => [p.seatId, p.username]));
+  return { presence, seats };
+}
+
 function initPayload(theme) {
+  const live = npcPresence(theme);
   return {
     type: 'init',
     room: {
       postId: 't3_preview',
       themeId: theme,
       themeName: theme,
-      layout: theme.startsWith('park') ? 'park' : theme === 'train' ? 'train' : 'library',
+      layout: layoutFor(theme),
       dayKey: new Date().toISOString().slice(0, 10),
       focusMinutesToday: 125,
       goal: 600,
     },
     profile: PROFILE,
-    seats: {},
-    presence: [],
+    seats: live.seats,
+    presence: live.presence,
     shop: [],
     leaders: [
       { username: 'preview', minutes: 125 },
@@ -99,14 +151,27 @@ function initPayload(theme) {
 }
 
 /** Every /api route the client can call, answered with a harmless default. */
-function apiReply(pathname, theme) {
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+  } catch {
+    return {};
+  }
+}
+function apiReply(pathname, theme, sent) {
   switch (pathname) {
     case '/api/init':
       return initPayload(theme);
     case '/api/avatar':
       return { ok: true };
     case '/api/sit':
-      return { ok: true, seats: {} };
+      return { ok: true, seats: npcPresence(theme).seats };
+    case '/api/stand':
+      return { ok: true, seats: npcPresence(theme).seats };
+    case '/api/tray':
+      return { ok: true, tray: typeof sent?.tray === 'string' ? sent.tray : '' };
     case '/api/buy':
       return { ok: true, coins: PROFILE.coins, owned: PROFILE.owned };
     case '/api/chat':
@@ -122,8 +187,8 @@ function apiReply(pathname, theme) {
         dayMinutes: PROFILE.dayMinutes,
         capped: false,
         focusMinutesToday: 125,
-        presence: [],
-        seats: {},
+        presence: npcPresence(theme).presence,
+        seats: npcPresence(theme).seats,
         leaders: [],
         streak: PROFILE.streak,
       };
@@ -160,7 +225,10 @@ const server = createServer(async (req, res) => {
   const theme = themeFor(req, url);
 
   if (url.pathname.startsWith('/api/')) {
-    const body = JSON.stringify(apiReply(url.pathname, theme));
+    // Only /api/tray needs to know what was asked for, and it needs it so
+    // the order you placed is the order that comes back.
+    const sent = url.pathname === '/api/tray' ? await readBody(req) : null;
+    const body = JSON.stringify(apiReply(url.pathname, theme, sent));
     res.writeHead(200, {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
@@ -202,6 +270,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(404).end(`not found: ${rel}`);
   }
 });
+
+await loadLayouts();
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`preview ready: http://127.0.0.1:${PORT}/game.html?theme=${THEME}`);

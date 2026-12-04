@@ -1,5 +1,7 @@
 import type { Avatar, LeaderRow, Profile, ShopItem, Slot, Species } from '../shared/types';
 import type { Seat } from '../shared/rooms';
+import type { MenuKind, Tray } from '../shared/menu';
+import { MENU } from '../shared/menu';
 import { makeAvatarPreview } from './preview';
 
 export const BODY_COLORS = [
@@ -91,6 +93,54 @@ export function renderShop(
         btn.disabled = profile.coins < item.price;
         btn.addEventListener('click', () => onBuy(item.id));
       }
+      list.append(btn);
+    }
+  }
+}
+
+/* ------------------------------- page 09 ------------------------------- */
+
+/**
+ * The lodge's food and drink list.
+ *
+ * Built out of the shop's own `.item` / `.owned` / `.price` classes, so
+ * it introduces no colour and no spacing that DESIGN.md does not
+ * already carry. Ordering is a toggle: pressing the thing you already
+ * have takes it away, which is page 09's "keep the visual item until
+ * removed or swapped".
+ */
+export function renderTray(
+  tray: Tray,
+  seated: boolean,
+  onPick: (kind: MenuKind, id: string) => void
+): void {
+  const list = el('trayList');
+  list.replaceChildren();
+
+  const groups: [string, MenuKind][] = [
+    ['Something to drink', 'drink'],
+    ['Something to eat', 'snack'],
+  ];
+
+  for (const [title, kind] of groups) {
+    const head = document.createElement('h3');
+    head.textContent = title;
+    head.style.marginTop = '10px';
+    list.append(head);
+
+    for (const item of MENU.filter((i) => i.kind === kind)) {
+      const on = (kind === 'drink' ? tray.drink : tray.snack) === item.id;
+      const btn = document.createElement('button');
+      btn.className = on ? 'item owned' : 'item';
+      btn.disabled = !seated;
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      const state = document.createElement('span');
+      state.className = 'price';
+      state.textContent = on ? 'on the table' : seated ? 'order' : 'sit first';
+      btn.append(name, state);
+      btn.title = item.note;
+      btn.addEventListener('click', () => onPick(kind, on ? '' : item.id));
       list.append(btn);
     }
   }

@@ -7,7 +7,7 @@
  * The design bible's checklist asks for walkable approaches, no blocked
  * paths, no water entry and no seat you cannot get out of. None of that is
  * visible in a screenshot and all of it is arithmetic, so it is checked here:
- * both rooms are built for real, and then every seat is flood-filled back to
+ * every room is built for real, and then every seat is flood-filled back to
  * the spawn across the actual collider set.
  *
  * The rooms are built out of browser canvases, so there is a small DOM stub
@@ -29,6 +29,7 @@ const ctx2d = new Proxy(
     fillStyle: '',
     imageSmoothingEnabled: false,
     createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
   },
   {
     get(target, prop) {
@@ -54,6 +55,9 @@ const {
   LAYOUTS,
   THEMES,
   THEME_BY_ID,
+  TRAIN_SCALE,
+  GREENHOUSE_SCALE,
+  LODGE_SCALE,
 } = await import('../../dist/types/shared/rooms.js');
 const { buildWorld } = await import('../../dist/types/client/world.js');
 const { SEAT_CLEARANCE } = await import('../../dist/types/client/voxel.js');
@@ -258,13 +262,16 @@ const TB = LAYOUTS.train.bounds;
 // The aisle is the whole of the carriage's walkable floor, and page 03 asks
 // for a continuous metre of it. If a table, a seat base or the trolley has
 // crept into it, the room is a corridor with furniture in the way.
-for (let x = -7.2; x <= 7.2; x += 0.3) {
+// The spec's metres are multiplied through by TRAIN_SCALE, so the checks
+// below are written in the plan's own numbers and scaled the same way.
+const TS = (n) => n * TRAIN_SCALE;
+for (let x = TS(-7.2); x <= TS(7.2); x += TS(0.3)) {
   ok(!blocked(train.colliders, x, 0, TB), `train: the aisle is blocked at x=${x.toFixed(1)}`);
 }
 
 // Both vestibule doorways are 1.0 m and must stay walkable: they are the way
 // in and the way to the service end.
-for (const x of [-8, 8]) {
+for (const x of [TS(-8), TS(8)]) {
   ok(!blocked(train.colliders, x, 0, TB), `train: the vestibule doorway at x=${x} is blocked`);
 }
 
@@ -277,11 +284,11 @@ ok(
 for (const seat of train.seats) {
   const near = train.colliders.some(
     (c) =>
-      seat.x > c.min.x - 0.4 &&
-      seat.x < c.max.x + 0.4 &&
-      seat.z > c.min.z - 0.4 &&
-      seat.z < c.max.z + 0.4 &&
-      c.max.y > 0.3
+      seat.x > c.min.x - TS(0.4) &&
+      seat.x < c.max.x + TS(0.4) &&
+      seat.z > c.min.z - TS(0.4) &&
+      seat.z < c.max.z + TS(0.4) &&
+      c.max.y > TS(0.3)
   );
   ok(near, `train/${seat.id}: there is no seat under this anchor`);
 }
@@ -296,7 +303,31 @@ for (const seat of train.seats) {
 }
 
 // The carriage is a carriage: twenty metres of it, and barely three across.
-ok(TB.x * 2 > 15 && TB.z * 2 < 1.5, `train: the floor is ${TB.x * 2} x ${TB.z * 2}, not a carriage`);
+ok(
+  TB.x * 2 > TS(15) && TB.z * 2 < TS(1.5),
+  `train: the floor is ${TB.x * 2} x ${TB.z * 2}, not a carriage`
+);
+
+// The camera is kept inside the shell here, unlike every other room. A box
+// that reaches past the walls is how it ended up out over the sea.
+const TC = LAYOUTS.train.camBounds;
+ok(LAYOUTS.train.camInside === true, 'train: the camera is not held inside the carriage');
+ok(TC.x < TS(10) && TC.z < TS(1.6), `train: the camera box reaches past the shell at ${TC.x}, ${TC.z}`);
+ok(TC.maxY < TS(2.6), `train: the camera box reaches through the roof at ${TC.maxY}`);
+// And the other rooms keep the old advisory box: holding the camera inside
+// one would pin it to the back of a player standing on the boundary.
+for (const id of ['library', 'park']) {
+  ok(!LAYOUTS[id].camInside, `${id}: the camera is now trapped in the room`);
+}
+
+// Seats and the table have to stay a pair: a buddy dropped on the cushion
+// should have the table top somewhere near its chest, not its chin.
+for (const seat of train.seats) {
+  ok(
+    Math.abs(seat.seatY - TS(0.47)) < 0.01,
+    `train/${seat.id}: the cushion is at ${seat.seatY}, not the scaled 0.47`
+  );
+}
 
 /* ----------------------- the coast keeps moving ----------------------- */
 
@@ -350,6 +381,185 @@ ok(TB.x * 2 > 15 && TB.z * 2 < 1.5, `train: the floor is ${TB.x * 2} x ${TB.z * 
   const carriages = THEMES.filter((t) => t.layout === 'train');
   ok(carriages.length === 1, `expected one carriage, found ${carriages.length}`);
   ok(carriages[0].outside === 'rain', 'the carriage is not on the rainy coast');
+}
+
+/* -------------------------- the greenhouse --------------------------- */
+
+const greenhouse = checkRoom('greenhouse', 16);
+const GB = LAYOUTS.greenhouse.bounds;
+/** The spec's metres, scaled the way the room is built. */
+const GS = (n) => n * GREENHOUSE_SCALE;
+
+// Page 03 fixes the counts zone by zone: window desks 4, shared table 6,
+// quiet benches 4, flower nook 2, and nothing else is a seat.
+ok(
+  greenhouse.seats.map((s) => s.id).join(',') ===
+    'W01,W02,W03,W04,S01,S02,S03,S04,S05,S06,Q01,Q02,Q03,Q04,N01,N02',
+  `greenhouse: the seat tags are ${greenhouse.seats.map((s) => s.id).join(',')}`
+);
+
+// The conservatory is the plan's 16 x 12 m, scaled.
+ok(
+  Math.abs(GB.x * 2 - GS(16) + 1.4) < 1.0 && Math.abs(GB.z * 2 - GS(12) + 1.4) < 1.0,
+  `greenhouse: the floor is ${(GB.x * 2).toFixed(1)} x ${(GB.z * 2).toFixed(1)}, not a 16 x 12 room`
+);
+
+// ARCH-06: you cannot stand in the water, and page 03's 0.8 m clearance
+// around it is real on every approach.
+ok(blocked(greenhouse.colliders, 0, 0, GB), 'greenhouse: the fountain is walkable');
+for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  const r = GS(1.05 + 0.8) + 0.5;
+  ok(
+    !blocked(greenhouse.colliders, dx * r, dz * r, GB),
+    `greenhouse: the clearance around the water is blocked at ${dx},${dz}`
+  );
+}
+
+// Page 03's circulation: up the west aisle from the door, around the
+// fountain either side, and across the room south of it. These are the
+// 1.2 m paths, and furniture creeping into one is the bug.
+for (let z = GS(-3); z <= GS(4.4); z += GS(0.4)) {
+  ok(
+    !blocked(greenhouse.colliders, GS(-5.7), z, GB),
+    `greenhouse: the west aisle is blocked at z=${z.toFixed(1)}`
+  );
+}
+for (let x = GS(-5.0); x <= GS(6.4); x += GS(0.4)) {
+  ok(
+    !blocked(greenhouse.colliders, x, GS(3.0), GB),
+    `greenhouse: the south cross path is blocked at x=${x.toFixed(1)}`
+  );
+}
+// Both ways round the water, which page 03 asks for by name.
+for (const side of [-1, 1]) {
+  for (let x = GS(-2.6); x <= GS(2.6); x += GS(0.4)) {
+    ok(
+      !blocked(greenhouse.colliders, x, side * GS(2.6), GB),
+      `greenhouse: the route ${side < 0 ? 'north' : 'south'} of the fountain is blocked at x=${x.toFixed(1)}`
+    );
+  }
+}
+
+// Seat heights come off page 05's furniture, not off a guess: a buddy
+// dropped on one of these should have the desk at its chest.
+for (const seat of greenhouse.seats) {
+  ok(
+    seat.seatY > GS(0.4) && seat.seatY < GS(0.48),
+    `greenhouse/${seat.id}: the cushion is at ${seat.seatY}, which is not a chair in this room`
+  );
+}
+// The quiet benches face the south glazing, backs to the room, which is
+// what gives them page 03's independent approach.
+for (const id of ['Q01', 'Q02', 'Q03', 'Q04']) {
+  ok(
+    Math.abs(LAYOUTS.greenhouse.seatById[id].ry) < 1e-6,
+    `greenhouse/${id}: a quiet bench is not facing the glass`
+  );
+}
+
+/* ------------- the conservatory never stops moving ------------------- */
+
+// Page 11's continuous motion contract, and page 16's loop-endurance
+// check: rain, fountain and leaves run from entry to exit, and no offset
+// walks off into a number too coarse to hold a fraction.
+{
+  ok(typeof greenhouse.tick === 'function', 'the greenhouse has nothing to animate');
+  const sheets = [];
+  greenhouse.group.traverse((obj) => {
+    const map = obj.material && obj.material.map;
+    if (map && map.offset) sheets.push(map);
+  });
+  ok(sheets.length >= 12, `only ${sheets.length} mapped surfaces of weather and water`);
+  const before = sheets.map((m) => [m.offset.x, m.offset.y]);
+  greenhouse.tick(1, 0.1);
+  const moved = sheets.filter(
+    (m, i) => m.offset.x !== before[i][0] || m.offset.y !== before[i][1]
+  ).length;
+  ok(moved >= 10, `only ${moved} weather surfaces moved`);
+  // Half an hour at ten frames a second.
+  for (let i = 0; i < 1800; i++) greenhouse.tick(i * 0.1, 0.1);
+  for (const m of sheets) {
+    ok(
+      Math.abs(m.offset.y) <= 1 && Math.abs(m.offset.x) <= 1,
+      `greenhouse: an offset ran away to ${m.offset.x}, ${m.offset.y}`
+    );
+  }
+}
+
+/* --------------------- the two atmospheres --------------------------- */
+
+/**
+ * Page 13: "Never combine clear blue sky with heavy roof rain." The two
+ * states are one switch, so this checks they actually swap together and
+ * that neither leaves anything of the other on screen.
+ */
+{
+  const { setGreenhouseWeather, greenhouseWeather } = await import(
+    '../../dist/types/client/greenhouse.js'
+  );
+  ok(greenhouseWeather(greenhouse) === 'rain', 'the greenhouse does not open on the spec default');
+
+  /** Everything hidden, and everything shown, right now. */
+  const census = () => {
+    let shown = 0;
+    let hidden = 0;
+    greenhouse.group.traverse((o) => {
+      if (o.visible) shown += 1;
+      else hidden += 1;
+    });
+    return { shown, hidden };
+  };
+  const wet = census();
+  setGreenhouseWeather(greenhouse, 'clear');
+  ok(greenhouseWeather(greenhouse) === 'clear', 'the greenhouse would not switch to clear');
+  const dry = census();
+  ok(
+    dry.hidden > 0 && wet.hidden > 0,
+    'one of the two atmospheres hides nothing, so they are not actually different'
+  );
+  ok(
+    dry.shown !== wet.shown,
+    'the clear morning and the spring rain draw exactly the same objects'
+  );
+  // A05: the vents are shut in rain and open in clear, and page 11 gives
+  // them two seconds to get there rather than a snap.
+  const ventAngle = () => {
+    let most = 0;
+    greenhouse.group.traverse((o) => {
+      most = Math.max(most, Math.abs(o.rotation.x), Math.abs(o.rotation.z));
+    });
+    return most;
+  };
+  for (let i = 0; i < 40; i++) greenhouse.tick(i * 0.05, 0.05);
+  const open = ventAngle();
+  setGreenhouseWeather(greenhouse, 'rain');
+  for (let i = 0; i < 60; i++) greenhouse.tick(i * 0.05, 0.05);
+  ok(open > 0.2, `greenhouse: the vents only reached ${open.toFixed(2)} rad in clear mode`);
+  ok(greenhouseWeather(greenhouse) === 'rain', 'the greenhouse would not switch back to rain');
+}
+
+// Page 13's lamps: cream, few, and bright enough to light something. A
+// light's colour multiplies its intensity, so a lamp coloured by reading
+// a surface token off the palette is a lamp that is nearly black.
+{
+  for (const light of greenhouse.lights) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    light.color.getHSL(hsl);
+    ok(hsl.l >= 0.67, `greenhouse: a lamp's colour is only ${hsl.l.toFixed(2)} bright`);
+    ok(light.intensity > 0, 'greenhouse: a lamp with no intensity');
+  }
+  ok(
+    greenhouse.lights.length > 0 && greenhouse.lights.length <= 10,
+    `greenhouse: ${greenhouse.lights.length} real lights, which is more than a phone should compile`
+  );
+}
+
+// One room, two atmospheres — not two rooms. Page 01 makes spring rain
+// the default and the clear morning something you select.
+{
+  const houses = THEMES.filter((t) => t.layout === 'greenhouse');
+  ok(houses.length === 1, `expected one conservatory, found ${houses.length}`);
+  ok(houses[0].outside === 'rain', 'the conservatory does not open in spring rain');
 }
 
 /* ------------------ the residents stand somewhere real ---------------- */
@@ -418,7 +628,7 @@ function insideSolid(boxes, x, z, stationary, feet = 0) {
 
 // The train is not here yet: page 10 names six for the carriage and they
 // arrive with the gameplay pass, so it has no cast to stand anywhere.
-for (const id of ['library', 'park']) {
+for (const id of ['library', 'park', 'greenhouse']) {
   const theme = THEMES.find((t) => t.layout === id);
   const built = buildWorld(theme);
   const solids = solidsOf(built.group);
@@ -454,7 +664,7 @@ const { npcsFor } = await import('../../dist/types/server/core/npc.js').catch(()
   npcsFor: null,
 }));
 if (npcsFor) {
-  for (const id of ['library', 'park', 'train']) {
+  for (const id of ['library', 'park', 'train', 'greenhouse']) {
     for (const npc of npcsFor(id)) {
       ok(
         LAYOUTS[id].seatById[npc.seatId],
@@ -492,7 +702,7 @@ if (npcsFor) {
   const realCreate = globalThis.document.createElement;
   globalThis.window = { devicePixelRatio: 1 };
 
-  for (const id of ['library', 'park', 'train']) {
+  for (const id of ['library', 'park', 'train', 'greenhouse']) {
     const layout = LAYOUTS[id];
     const built = buildWorld(THEMES.find((t) => t.layout === id));
     const still = recorder();
@@ -541,5 +751,286 @@ if (npcsFor) {
   }
 }
 
-console.log(`rooms ok: ${checks} checks across all three rooms`);
+/* -------------------------- Snowfall Lodge --------------------------- */
+
+/**
+ * Page 16's acceptance checks, as arithmetic.
+ *
+ * Seat integrity ("exactly 20 usable anchors... walk from entry to each
+ * seat without crossing furniture") is what checkRoom already does. What
+ * is added here is the three distances page 03 and page 04 state and a
+ * screenshot cannot show: the 0.9 m hearth buffer, the 1.2 m aisle, and
+ * the mudroom's clear exit.
+ */
+const lodge = checkRoom('lodge', 20);
+const LB = LAYOUTS.lodge.bounds;
+/** The lodge is drawn in the spec's metres and scaled; so are these. */
+const L = (n) => n * LODGE_SCALE;
+
+// Page 03: "0.9 m hearth buffer" and ARCH-08's "no seats inside fire
+// buffer". The buffer is the stone apron plus 0.9 m, across the width of
+// the chimney, and nothing a player sits on may be inside it.
+const BUFFER_Z = L(-6 + 0.07 + 0.55 * 2 + 0.9);
+for (const seat of lodge.seats) {
+  const nearChimney = Math.abs(seat.x - L(-5.5)) < L(1.2);
+  ok(
+    !(nearChimney && seat.z < BUFFER_Z),
+    `lodge/${seat.id}: seat is inside the 0.9 m hearth buffer`
+  );
+}
+// And the guard itself is solid, so nobody walks into the fire.
+ok(
+  blocked(lodge.colliders, L(-5.5), L(-5.4), LB),
+  'lodge: the hearth guard is walkable, so avatars can stand in the fire'
+);
+// The floor just outside the buffer is not, because the lounge is there.
+ok(
+  !blocked(lodge.colliders, L(-5.5), BUFFER_Z + 0.2, LB),
+  'lodge: the floor in front of the hearth buffer is blocked'
+);
+
+// Page 03: "Walk via x=5 to main table, then along x=11 to windows and
+// quiet desks", on a grid whose origin is top-left — so world x -3 and
+// +3 — and "keep 1.2 m aisle". Both runs stay clear over their length.
+for (let z = -3.5; z <= 4.5; z += 0.5) {
+  ok(
+    !blocked(lodge.colliders, L(-3), L(z), LB),
+    `lodge: the lounge-to-table walkway is blocked at z=${z}`
+  );
+}
+for (let z = -1.5; z <= 3.5; z += 0.5) {
+  ok(
+    !blocked(lodge.colliders, L(3), L(z), LB),
+    `lodge: the table-to-windows walkway is blocked at z=${z}`
+  );
+}
+// A 1.2 m aisle is 0.6 m clear either side of its centre line, which is
+// more than the player's own radius — so both edges are walkable too.
+for (const dx of [-0.6, 0.6]) {
+  ok(
+    !blocked(lodge.colliders, L(-3 + dx), L(1), LB),
+    `lodge: the lounge walkway is under 1.2 m wide at x=${-3 + dx}`
+  );
+}
+
+// ARCH-06: "1.2 m clear exit". The run from the door into the lounge is
+// the route every player takes on arrival, so it is walkable end to end.
+for (let z = 3.6; z <= 5.4; z += 0.3) {
+  ok(
+    !blocked(lodge.colliders, L(-6.2), L(z), LB),
+    `lodge: the mudroom exit is blocked at z=${z}`
+  );
+}
+
+// The shell is closed: the snow is outside, and so is everything else.
+// A point beyond the east wall must not be reachable from the spawn.
+ok(
+  blocked(lodge.colliders, L(8.2), 0, LB),
+  'lodge: the east wall is not solid, so the player can walk out into the snow'
+);
+ok(
+  blocked(lodge.colliders, 0, L(-6.2), LB),
+  'lodge: the north wall is not solid'
+);
+
+// Page 16, preset consistency: the lodge is lit by its own numbers and
+// not by another room's. If these ever match the library's, the theme is
+// not being applied.
+{
+  const lit = THEME_BY_ID['lodge'].light;
+  ok(lit.key < 0.5, `lodge: key light ${lit.key} is not the spec's 0.42 dusk`);
+  ok(lit.ambient < 0.32, `lodge: ceiling ambient ${lit.ambient} is above the spec's 0.28`);
+  ok(
+    THEME_BY_ID['lodge'].outside === 'snow',
+    'lodge: the exterior is not snow, so A01 will never run'
+  );
+}
+
+/**
+ * The camera has to be able to look into a glass room.
+ *
+ * game.ts fades the wall between the lens and the player by writing
+ * material.opacity straight onto every `shell` member -- which also
+ * forces them opaque the rest of the time. Glass cannot survive that, so
+ * the greenhouse's panes, rain and beads travel in `glaze` instead and
+ * are faded by the panel that encloses them.
+ *
+ * Two ways that breaks, both checked here: a pane slipping back into
+ * `shell` (it goes solid, and the room becomes a green box), or a pane
+ * matching no panel at all (the frame fades, the glass stays, and from
+ * outside the wall looks like it never moved).
+ */
+{
+  const glaze = greenhouse.glaze ?? [];
+  ok(glaze.length > 0, 'greenhouse: no glazing is registered to fade with the walls');
+
+  const shellSet = new Set(greenhouse.shell ?? []);
+  for (const mesh of glaze) {
+    ok(
+      !shellSet.has(mesh),
+      'greenhouse: a pane is in `shell` too, which forces glass opaque'
+    );
+    ok(
+      mesh.material.transparent === true && mesh.material.depthWrite === false,
+      'greenhouse: a pane is not transparent, so it will never fade'
+    );
+    // A backdrop sheet is fully opaque by design -- it is a painted
+    // garden, not a window. Only the glazing proper has to be see-through.
+    if (mesh.userData.glazeSide === undefined) {
+      ok(
+        mesh.material.opacity > 0 && mesh.material.opacity < 1,
+        `greenhouse: a pane at opacity ${mesh.material.opacity} is not glass`
+      );
+    }
+  }
+
+  // The same grouping game.ts does, so a pane that matches nothing here
+  // matches nothing there either.
+  const layout = LAYOUTS.greenhouse;
+  const ceiling = greenhouse.ceilingY ?? 2.2;
+  greenhouse.group.updateMatrixWorld(true);
+  const bySide = new Map();
+  for (const mesh of greenhouse.shell ?? []) {
+    if (!mesh.isMesh) continue;
+    const box = new THREE.Box3().setFromObject(mesh);
+    if (box.max.y < 0.4) continue;
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    const side =
+      box.min.y > ceiling
+        ? 'up'
+        : Math.abs(cx) / layout.bounds.x > Math.abs(cz) / layout.bounds.z
+          ? cx > 0 ? 'e' : 'w'
+          : cz > 0 ? 's' : 'n';
+    const seen = bySide.get(side);
+    if (seen) seen.union(box);
+    else bySide.set(side, box.clone());
+  }
+  ok(bySide.has('up'), 'greenhouse: the roof is not grouped as overhead structure');
+  for (const side of ['n', 's', 'e', 'w']) {
+    ok(bySide.has(side), `greenhouse: the ${side} wall is not a fadeable panel`);
+  }
+
+  const at = new THREE.Vector3();
+  for (const mesh of glaze) {
+    // The backdrop names its wall rather than standing inside one.
+    if (mesh.userData.glazeSide !== undefined) continue;
+    at.setFromMatrixPosition(mesh.matrixWorld);
+    let matched = false;
+    for (const box of bySide.values()) {
+      if (box.containsPoint(at) || box.distanceToPoint(at) <= 0.35) {
+        matched = true;
+        break;
+      }
+    }
+    ok(matched, `greenhouse: a pane at ${at.x.toFixed(1)}, ${at.y.toFixed(1)}, ${at.z.toFixed(1)} belongs to no wall, so it will never fade`);
+  }
+
+  // The backdrop fades with the wall it stands behind.
+  //
+  // It is outside every panel box, so it cannot be matched by position;
+  // it names its wall instead. Left solid it would hide the room from
+  // the one camera angle the fade exists to serve -- outside, looking
+  // in -- so each band and each sheet of outdoor rain has to carry a
+  // side, and that side has to be a wall that exists.
+  const sides = new Set(['n', 's', 'e', 'w']);
+  let named = 0;
+  for (const mesh of glaze) {
+    const side = mesh.userData.glazeSide;
+    if (side === undefined) continue;
+    named += 1;
+    ok(sides.has(side), `greenhouse: glazing names side "${side}", which is not a wall`);
+    ok(
+      mesh.material.transparent === true,
+      'greenhouse: a backdrop sheet is opaque, so naming a wall will not fade it'
+    );
+    ok(
+      mesh.renderOrder < 0,
+      'greenhouse: a backdrop sheet has no renderOrder, so it can sort over the room'
+    );
+  }
+  // Three bands and the outdoor rain, on four walls each.
+  ok(named === 16, `greenhouse: ${named} backdrop sheets are tied to a wall, expected 16`);
+}
+
+/**
+ * And no other room pays for any of it. `glaze` is opt-in; a room that
+ * leaves it out must still leave it out, or its walls start fading
+ * things that were never glass.
+ */
+for (const theme of THEMES) {
+  if (theme.layout === 'greenhouse') continue;
+  const built = buildWorld(theme);
+  ok(
+    built.glaze === undefined,
+    `${theme.layout}: has picked up a glaze list it never asked for`
+  );
+}
+
+/**
+ * Furniture you cannot walk through.
+ *
+ * Every chair in the room had geometry and no collider, so the player,
+ * the residents and the camera all passed straight through the seating.
+ * A chair is solid: there has to be a collider over each one, tall
+ * enough that `blocked()` counts it (it ignores anything under 0.35).
+ */
+{
+  const solidAt = (x, z) =>
+    greenhouse.colliders.some(
+      (c) =>
+        c.max.y >= 0.35 &&
+        x >= c.min.x - 0.02 &&
+        x <= c.max.x + 0.02 &&
+        z >= c.min.z - 0.02 &&
+        z <= c.max.z + 0.02
+    );
+  for (const seat of LAYOUTS.greenhouse.seats) {
+    // The bench seats are one long collider already; the chairs are the
+    // ones that were missing, and a seat marks exactly where one stands.
+    ok(solidAt(seat.x, seat.z), `greenhouse/${seat.id}: nothing solid where the seat is`);
+  }
+  // And the camera agrees. cameraBlocked deliberately waves through
+  // anything under 0.62 on both axes -- fence posts and saplings, which
+  // would otherwise pull the lens in and let it out once a second. A
+  // seat is not one of those, so every collider standing on a seat has
+  // to be bigger than that margin on at least one axis.
+  for (const seat of LAYOUTS.greenhouse.seats) {
+    const under = greenhouse.colliders.filter(
+      (c) =>
+        c.max.y >= 0.35 &&
+        seat.x >= c.min.x - 0.02 &&
+        seat.x <= c.max.x + 0.02 &&
+        seat.z >= c.min.z - 0.02 &&
+        seat.z <= c.max.z + 0.02
+    );
+    ok(
+      under.some((c) => c.max.x - c.min.x >= 0.62 || c.max.z - c.min.z >= 0.62),
+      `greenhouse/${seat.id}: the camera ignores everything at this seat and will fly into it`
+    );
+  }
+}
+
+/**
+ * The camera arm may come all the way in, and only here.
+ *
+ * Without this the floor is 45% of an arm the room knows nothing about,
+ * which at a four-unit orbit leaves the lens 1.8 units out -- still
+ * inside the desk it was trying to clear.
+ */
+{
+  ok(
+    LAYOUTS.greenhouse.camMinArm === 0.9,
+    `greenhouse: camMinArm is ${LAYOUTS.greenhouse.camMinArm}, so the arm cannot clear its own furniture`
+  );
+  for (const [id, layout] of Object.entries(LAYOUTS)) {
+    if (id === 'greenhouse') continue;
+    ok(
+      layout.camMinArm === undefined,
+      `${id}: has picked up a camMinArm it never asked for`
+    );
+  }
+}
+
+console.log(`rooms ok: ${checks} checks across ${Object.keys(LAYOUTS).length} layouts`);
 void fileURLToPath;

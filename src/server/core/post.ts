@@ -86,6 +86,24 @@ export async function createParkPosts(): Promise<RoomSet> {
  * and the others optional — so posting it four times over would be four
  * copies of the same room.
  */
+/**
+ * Fern & Bloom Greenhouse, as one post.
+ *
+ * One room, not two. Page 01 of its spec makes SPRING RAIN the default
+ * and the clear morning something the player selects, so the two
+ * atmospheres are a switch inside the conservatory rather than two
+ * posts of the same geometry — which is the opposite of the park,
+ * where four lighting presets really are four rooms to walk into.
+ */
+export async function createGreenhousePost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'greenhouse' });
+}
+
 export async function createTrainPost(): Promise<{
   id: string;
   url: string;
@@ -93,6 +111,22 @@ export async function createTrainPost(): Promise<{
   reused: boolean;
 }> {
   return createRoomPost({ themeId: 'train' });
+}
+
+/**
+ * Snowfall Lodge, as one post.
+ *
+ * One room, not four: page 01 of its spec makes SNOWFALL DUSK the
+ * default and calls clear morning and blizzard options rather than
+ * rooms, so four posts would be four copies of the same lodge.
+ */
+export async function createLodgePost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'lodge' });
 }
 
 type RoomSet = {

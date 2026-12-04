@@ -40,6 +40,30 @@ export type Resident = {
   legT: number;
   pause: number;
   speed: number;
+  /** A08: the errand away from the anchor, if they run one. */
+  errand?: Errand;
+  /** 0 at the anchor, 1 walking out, 2 there, 3 walking back. */
+  errandPhase: number;
+  /** Seconds left in the current phase, for 0 and 2. */
+  errandT: number;
+  /** How far into the lean they are, 0..1, eased over 0.7 s. */
+  lean: number;
+};
+/**
+ * A08: a staff errand. The keeper leaves the counter every few minutes,
+ * walks to a point, leans for a moment and comes back. The point is a
+ * safe standing spot the room's own geometry defines — outside the fire
+ * buffer, for the lodge — so this type carries no notion of a hearth.
+ */
+export type Errand = {
+  /** Where they go, in world metres. */
+  at: [number, number];
+  /** Which way they face once there. */
+  yaw: number;
+  /** Seconds between trips, low and high; picked fresh after each one. */
+  every: [number, number];
+  /** Seconds spent there once they arrive. */
+  dwell: number;
 };
 
 type Spec = {
@@ -57,12 +81,21 @@ type Spec = {
   y?: number;
   /** Built by hand instead of from the player rig. */
   shape?: 'duck';
+  /** A08: a periodic trip away from `at` and back. */
+  errand?: Errand;
 };
 
 type RoomCast = {
   specs: Spec[];
   /** Where a wisp of steam rises: the coffee machine, wherever it is. */
   steam: [number, number, number];
+  /**
+   * A05: when the steam runs, for a room whose spec says it should not
+   * run all the time. `on` seconds of wisps, then a gap picked between
+   * the two bounds. Left out, the steam is continuous, which is what
+   * every room before the lodge did.
+   */
+  steamDuty?: { on: number; gap: [number, number] };
 };
 
 /* ----------------------------- the library ----------------------------- */
@@ -507,6 +540,189 @@ function shadeHex(color: string, amt: number): string {
   return `#${c.getHexString()}`;
 }
 
+/**
+ * Fern & Bloom's staff three, off page 10 of its spec.
+ *
+ * Page 10 gives six characters and says staff "have separate non-study
+ * anchors" — so the three who study take seats (server/core/npc.ts) and
+ * these three do not. Jun Deer works the potting bench and the beds,
+ * Leif Fox trims along the north planting, Clover Mouse keeps the tea
+ * station. Their routines are page 10's, their outfit colours are page
+ * 10's verbatim, and their positions are in the greenhouse's own scaled
+ * metres.
+ *
+ * The species are approximations, as in npc.ts: this game's rig builds
+ * a cat, a dog, a panda and a bunny, so the deer and the mouse are the
+ * nearest shapes it has. The names and the colours are exact.
+ */
+const GREENHOUSE_SPECS: Spec[] = [
+  {
+    // N01 Jun Deer, horticulturist. Tan fur, sage apron, cream shirt.
+    id: 'jun',
+    name: 'Jun',
+    kind: 'crafter',
+    look: {
+      species: 'dog',
+      body: '#bc9368',
+      accent: '#729d82',
+      hat: '',
+      face: '',
+      neck: '',
+    },
+    // In front of the potting bench, clear of its footprint.
+    at: [-9.45, -5.6],
+    yaw: 0,
+    lines: [
+      'Fern and Bloom. Sixteen seats, and every pink square is one of them.',
+      'Window desks down the west glass, the long table east, benches and the flower nook at the back.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'The fountain never stops. Nor does the rain, most days — it is that kind of spring.',
+      'I water one plant every few minutes and check the labels. It is not a job, it is a hobby with an apron.',
+    ],
+  },
+  {
+    // N04 Leif Fox, gardener. Rust fur, green overalls, cream scarf.
+    id: 'leif',
+    name: 'Leif',
+    kind: 'crafter',
+    look: {
+      species: 'dog',
+      body: '#bd8053',
+      accent: '#426b57',
+      hat: '',
+      face: '',
+      neck: 'neck_scarf',
+    },
+    at: [-3.6, -7.3],
+    yaw: Math.PI,
+    speed: 0.5,
+    // Up and down in front of the fern wall, which is where page 10
+    // puts him: the north beds, and never anybody's desk.
+    path: [
+      [-4.2, -7.3],
+      [2.4, -7.3],
+      [2.4, -6.6],
+      [-4.2, -6.6],
+    ],
+    lines: [
+      'Trimming. There is always something with a brown tip in here.',
+      'Twelve ferns, three monstera, eight hanging baskets. I know them all by name, which is on the little cream stakes.',
+      'I never water near a desk. Wet notebooks are how you lose a regular.',
+      'If the vents are shut it is raining. If they are open, go and look at the butterflies.',
+    ],
+  },
+  {
+    // N06 Clover Mouse, tea keeper. Warm brown fur, pale green apron.
+    id: 'clover',
+    name: 'Clover',
+    kind: 'barista',
+    look: {
+      species: 'bunny',
+      body: '#b58e63',
+      accent: '#aec9b2',
+      hat: '',
+      face: '',
+      neck: '',
+    },
+    // Behind the tea counter, in the gap between it and the north bed.
+    // On the near side she would be standing in the walkway; on the
+    // floor behind it she is invisible, because the counter top is at
+    // 1.38 and a standing animal is about a metre.
+    at: [6.75, -7.60],
+    y: 0.2,
+    yaw: 0,
+    lines: [
+      'Tea station. Mint, jasmine, hibiscus, iced matcha. None of it costs anything.',
+      'Hot drinks steam, cold ones sweat. I am quite proud of that.',
+      'There is a shade cloth over my head for the mornings it is not raining.',
+      'Take a cup to a seat if you like. It stays where you put it.',
+    ],
+  },
+];
+
+/**
+ * Snowfall Lodge's staff two, off page 10 of its spec.
+ *
+ * Page 10 gives six characters and says staff "have separate non-study
+ * anchors", so the four who study take seats (server/core/npc.ts) and
+ * these two do not. N01 Alder Bear keeps the cocoa station and checks
+ * the hearth every 5-8 minutes; N06 Pip Mouse prepares drinks, returns
+ * mugs and wipes the counter every 4-6 minutes. Their routines are page
+ * 10's, their outfit colours are page 10's verbatim.
+ *
+ * The positions are world metres, which for this room is the spec's
+ * metres times the lodge's 1.45 scale. The counter's front face is at
+ * z = -7.57, so both of them stand at -7.05: clear of it, and clear of
+ * the walkway behind the long table at z = -1.4.
+ *
+ * Alder's errand point, (-7.98, -5.48), is the one page 10 asks for:
+ * "stays outside fire guard". The fire buffer ends at z = -5.70 in
+ * world metres, the three floor cushions start at -4.64, and -5.48 is
+ * the gap between them.
+ *
+ * The species are approximations, as in npc.ts. A bear is the panda rig
+ * and a mouse is the bunny rig, which is what the greenhouse's own
+ * mouse uses. The names and the colours are exact.
+ */
+const LODGE_SPECS: Spec[] = [
+  {
+    // N01 Alder Bear, lodge keeper. Brown fur, navy flannel, cream apron.
+    id: 'alder',
+    name: 'Alder',
+    kind: 'barista',
+    look: {
+      species: 'panda',
+      body: '#927253',
+      accent: '#344c68',
+      hat: '',
+      face: '',
+      neck: '',
+    },
+    at: [-1.35, -7.05],
+    yaw: Math.PI,
+    // A08: to the hearth and back, every five to eight minutes.
+    errand: { at: [-7.98, -5.48], yaw: Math.PI, every: [6, 9], dwell: 5 },
+    lines: [
+      'Snowfall Lodge. Eighteen seats, and the fire does not go out.',
+      'Sofa and two armchairs at the hearth, four at the window, six at the long table, two in the alcove, four at the quiet desk.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'I put a log on every few minutes. Behind the guard, always — that mesh is not decoration.',
+      'Cocoa, cider, ginger tea, coffee, warm milk. None of it costs anything and none of it runs out.',
+      'It is minus eleven out there and the pines have not moved all week. Stay as long as you like.',
+    ],
+  },
+  {
+    // N06 Pip Mouse, helper. Grey fur, navy apron, cream hat.
+    id: 'pip',
+    name: 'Pip',
+    kind: 'barista',
+    look: {
+      species: 'bunny',
+      body: '#b3b8ba',
+      accent: '#344c68',
+      hat: 'hat_beanie',
+      face: '',
+      neck: '',
+    },
+    at: [0.2, -7.05],
+    yaw: Math.PI,
+    speed: 0.45,
+    // Up and down the east half of the counter, wiping it: page 10's
+    // "wipes counter every 4-6 min", as a slow patrol rather than a
+    // timer, because a mouse standing still for five minutes reads as
+    // a bug.
+    path: [
+      [0.2, -7.05],
+      [1.65, -7.05],
+    ],
+    lines: [
+      'Kettle is on. It is always on. That is the whole job.',
+      'I take the mugs back when you are done. You will not see me do it.',
+      'Hot drinks steam, dry snacks do not. Alder is very firm about that.',
+      'Marshmallows in the cocoa unless you say otherwise.',
+    ],
+  },
+];
 const CASTS: Record<LayoutId, RoomCast> = {
   library: { specs: LIBRARY_SPECS, steam: [2.8, 1.5, 6.4] },
   park: { specs: PARK_SPECS, steam: [-11.4, 1.7, 6.5] },
@@ -518,6 +734,14 @@ const CASTS: Record<LayoutId, RoomCast> = {
    * which is where it will belong once there is an attendant to pour one.
    */
   train: { specs: [], steam: [8.9, 1.2, -1.4] },
+  /**
+   * The steam marker stands over the cocoa station's kettle. Page 11's
+   * A05 says that kettle steams "when preparing drink... 6 s", not all
+   * day, so the lodge is the first room to run its steam on a duty
+   * cycle: six seconds of wisps, then a minute or two of nothing.
+   */
+  lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
+  greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.6] },
 };
 
 export type ResidentWorld = {
@@ -554,12 +778,25 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
   );
   scene.add(steam);
   let steamAt: [number, number, number] = CASTS.library.steam;
+  let steamDuty: RoomCast['steamDuty'];
+  /** How much of the duty cycle is left, and whether it is the on half. */
+  let steamTimer = 0;
+  let steamRunning = true;
+  /** Eased 0..1, so the wisps fade rather than blink out. */
+  let steamLevel = 1;
+  const STEAM_OPACITY = 0.3;
 
   function populate(id: LayoutId): void {
     for (const r of all) disposeAvatar(r.rig);
     all = [];
     const cast = CASTS[id];
     steamAt = cast.steam;
+    steamDuty = cast.steamDuty;
+    steamRunning = !steamDuty;
+    steamLevel = steamDuty ? 0 : 1;
+    steamTimer = steamDuty ? steamDuty.gap[0] * Math.random() : 0;
+    steam.material.opacity = STEAM_OPACITY * steamLevel;
+    steam.visible = steamLevel > 0.01;
     for (const spec of cast.specs) {
       const rig =
         spec.shape === 'duck'
@@ -584,6 +821,14 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
         legT: Math.random(),
         pause: 0,
         speed: spec.speed ?? 1.15,
+        errand: spec.errand,
+        errandPhase: 0,
+        // Staggered, so a room with two of them does not send them both
+        // off on the same second the player walks in.
+        errandT: spec.errand
+          ? spec.errand.every[0] * (0.25 + Math.random() * 0.75)
+          : 0,
+        lean: 0,
       });
     }
     const sp = steam.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -655,8 +900,83 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
     animateAvatar(r.rig, t, { seated: false, studying: false, walking: r.moving, dt });
   }
 
+  /** Ease a resident's facing toward `yaw` rather than snapping to it. */
+  function face(r: Resident, yaw: number, dt: number): void {
+    const cur = r.rig.group.rotation.y;
+    let d = (yaw - cur) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    r.rig.group.rotation.y = cur + d * (1 - Math.exp(-6 * dt));
+  }
+  /** Walk one frame toward a point. True once they are standing on it. */
+  function stepTo(r: Resident, tx: number, tz: number, dt: number): boolean {
+    const pos = r.rig.group.position;
+    const dx = tx - pos.x;
+    const dz = tz - pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.06) {
+      pos.set(tx, r.home.y, tz);
+      return true;
+    }
+    const step = Math.min(dist, r.speed * dt);
+    pos.set(pos.x + (dx / dist) * step, r.home.y, pos.z + (dz / dist) * step);
+    face(r, Math.atan2(dx, dz), dt);
+    return false;
+  }
+  /**
+   * A08: the keeper's trip away from the counter.
+   *
+   * Four phases — waiting, walking out, leaning there, walking back —
+   * and the lean is the 0.7 s page 12 asks for, eased in and out of a
+   * forward tilt rather than played as a clip, because these rigs have
+   * no clips. Returns true if the errand took the frame, so the caller
+   * leaves the idle business alone.
+   */
+  function errand(r: Resident, t: number, dt: number): boolean {
+    const e = r.errand!;
+    const LEAN = 0.26;
+    if (r.errandPhase === 0) {
+      r.errandT -= dt;
+      r.lean = Math.max(0, r.lean - dt / 0.7);
+      r.rig.group.rotation.x = r.lean * LEAN;
+      if (r.errandT > 0) return false;
+      r.errandPhase = 1;
+      return false;
+    }
+    if (r.errandPhase === 1) {
+      if (stepTo(r, e.at[0], e.at[1], dt)) {
+        r.errandPhase = 2;
+        r.errandT = e.dwell;
+      }
+      r.moving = r.errandPhase === 1;
+      animateAvatar(r.rig, t, { seated: false, studying: false, walking: r.moving, dt });
+      return true;
+    }
+    if (r.errandPhase === 2) {
+      r.errandT -= dt;
+      face(r, e.yaw, dt);
+      // In over 0.7 s, held, then out over the last 0.7 s.
+      const into = Math.min(1, (e.dwell - r.errandT) / 0.7);
+      const outOf = Math.min(1, r.errandT / 0.7);
+      r.lean = Math.min(into, outOf);
+      r.rig.group.rotation.x = r.lean * LEAN;
+      animateAvatar(r.rig, t, { seated: false, studying: false, walking: false, dt });
+      if (r.errandT <= 0) r.errandPhase = 3;
+      return true;
+    }
+    if (stepTo(r, r.home.x, r.home.z, dt)) {
+      r.errandPhase = 0;
+      r.errandT = e.every[0] + Math.random() * (e.every[1] - e.every[0]);
+      r.rig.group.rotation.x = 0;
+      r.lean = 0;
+    }
+    r.moving = r.errandPhase === 3;
+    animateAvatar(r.rig, t, { seated: false, studying: false, walking: r.moving, dt });
+    return true;
+  }
   function update(t: number, dt: number): void {
     for (const r of all) {
+      if (r.errand && errand(r, t, dt)) continue;
       if (r.path) {
         walk(r, t, dt);
         continue;
@@ -684,6 +1004,23 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
       });
     }
 
+    // A05: in a room with a duty cycle, the kettle only steams while a
+    // drink is being made. The wisps keep travelling either way — they
+    // fade, they do not freeze — so the cycle moves the opacity, not
+    // the simulation.
+    if (steamDuty) {
+      steamTimer -= dt;
+      if (steamTimer <= 0) {
+        steamRunning = !steamRunning;
+        steamTimer = steamRunning
+          ? steamDuty.on
+          : steamDuty.gap[0] + Math.random() * (steamDuty.gap[1] - steamDuty.gap[0]);
+      }
+      const want = steamRunning ? 1 : 0;
+      steamLevel += (want - steamLevel) * (1 - Math.exp(-2.2 * dt));
+      steam.material.opacity = STEAM_OPACITY * steamLevel;
+      steam.visible = steamLevel > 0.01;
+    }
     const sp = steam.geometry.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < sp.count; i++) {
       let y = sp.getY(i) + dt * 0.22;

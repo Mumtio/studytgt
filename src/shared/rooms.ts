@@ -1,4 +1,11 @@
-export type SeatKind = 'desk' | 'chair' | 'bench' | 'armchair' | 'stool' | 'cushion';
+export type SeatKind =
+  | 'desk'
+  | 'chair'
+  | 'bench'
+  | 'armchair'
+  | 'stool'
+  | 'cushion'
+  | 'booth';
 
 export type Seat = {
   id: string;
@@ -12,6 +19,19 @@ export type Seat = {
    * kind. The park's ground cushions sit lower than the library's.
    */
   seatY?: number;
+  /**
+   * Where page 09's refreshments rest: the two world points on the
+   * surface this seat eats off, and that surface's height.
+   *
+   * Both points are written out rather than derived from the seat's
+   * yaw, because the surfaces are all different sizes and all already
+   * have a lamp, a notebook or a book stack on them. A rule that put a
+   * mug 0.15 m to the sitter's right would put four of them inside
+   * something. These are the gaps that are actually free.
+   *
+   * Only the lodge fills this in. A seat without it takes no tray.
+   */
+  rest?: { y: number; drink: [number, number]; snack: [number, number] };
 };
 
 /**
@@ -111,9 +131,25 @@ export const PARK_SEATS: Seat[] = [
  * centres: grid x 5, 10 and 15, which is world x -5, 0 and +5.
  * ------------------------------------------------------------------ */
 
+/**
+ * The carriage is drawn in the spec's metres and then set down this much
+ * larger.
+ *
+ * Page 03 describes a real carriage: a 0.47 m seat, a 0.74 m table, a
+ * 2.6 m roof. The study buddies are not people. They are knee-high
+ * animals living in rooms whose desks already stand at 1.14 m, and in a
+ * carriage at true human size they towered over the seats they were
+ * supposed to be sitting in. So every length the spec gives is kept and
+ * multiplied by this one number: the proportions are exactly the plan's,
+ * and only the unit changes.
+ */
+export const TRAIN_SCALE = 1.5;
+/** Short, because every number in this section is written through it. */
+const SC = TRAIN_SCALE;
+
 /** Half the carriage's length and width: the inner faces of the shell. */
-export const TRAIN_HALF_X = 10;
-export const TRAIN_HALF_Z = 1.6;
+export const TRAIN_HALF_X = 10 * SC;
+export const TRAIN_HALF_Z = 1.6 * SC;
 /** Where a seated person's centre line sits, each side of the aisle. */
 const BAY_Z = 1.2;
 /** Half the gap between two facing seats: table 0.55 plus a seat's depth. */
@@ -128,21 +164,21 @@ function bay(
   return [
     {
       id: `${tag}1`,
-      kind: 'chair',
+      kind: 'booth',
       label: `${name}, facing forward`,
-      x: cx - BAY_DX,
-      z: cz,
+      x: (cx - BAY_DX) * SC,
+      z: cz * SC,
       ry: E,
-      seatY: 0.47,
+      seatY: 0.47 * SC,
     },
     {
       id: `${tag}2`,
-      kind: 'chair',
+      kind: 'booth',
       label: `${name}, facing back`,
-      x: cx + BAY_DX,
-      z: cz,
+      x: (cx + BAY_DX) * SC,
+      z: cz * SC,
       ry: W,
-      seatY: 0.47,
+      seatY: 0.47 * SC,
     },
   ];
 }
@@ -160,7 +196,176 @@ export const TRAIN_SEATS: Seat[] = [
   ...bay('F', 'Bay F, south window', 5, BAY_Z),
 ];
 
-export type LayoutId = 'library' | 'park' | 'train';
+/* ------------------------------------------------------------------ *
+ * Fern & Bloom Greenhouse.
+ *
+ * A 16 x 12 m conservatory from its environment spec: glass roof on sage
+ * iron, pale limestone paving, raised planting beds, a circulating
+ * fountain in the middle and sixteen study seats around it.
+ *
+ * The plan on page 03 is given on a 16 x 12 grid with its origin at the
+ * top-left of the north wall. This is that grid resolved into metres and
+ * recentred on the room, so grid (gx, gz) is world (gx - 8, gz - 6):
+ * north is -Z, south (the camera side, and the door) is +Z.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The greenhouse is drawn in the spec's metres and then set down this
+ * much larger, for the same reason the carriage is — see TRAIN_SCALE.
+ *
+ * Page 05 is a room of real furniture: a 0.75 m desk, a 0.86 m chair
+ * whose seat pad is about 0.45 m off the floor. The study buddies are
+ * knee-high animals who sit at 0.66 in the library, under a table top at
+ * 1.12 — a 0.46 m drop from top to cushion. At 1.5x the greenhouse gives
+ * 1.125 and 0.675, the same 0.45 drop, so a buddy dropped into one of
+ * these chairs has the desk at its chest exactly as it does next door.
+ * Every length on every page is kept and multiplied by this one number:
+ * the proportions are the spec's and only the unit changes.
+ */
+export const GREENHOUSE_SCALE = 1.5;
+/** Short, because every number in this section is written through it. */
+const GH = GREENHOUSE_SCALE;
+
+/** Half the conservatory, inner faces: 16 m by 12 m. */
+export const GH_HALF_X = 8 * GH;
+export const GH_HALF_Z = 6 * GH;
+
+/**
+ * Seat anchors, zone by zone, in the plan's own metres before scaling.
+ *
+ * Page 03 fixes the counts: window desks 4, shared table 6, quiet benches
+ * 4, flower nook 2 — sixteen usable seats and no others. Each is a
+ * cushion centre, not a standing spot; voxel.ts works the approach out
+ * from the colliders once the furniture is built.
+ */
+export const GREENHOUSE_SEATS: Seat[] = [
+  // 04 Window desks, zone (0,4) 4x5: four desks down the west glazing,
+  // each sitter facing out into the garden beds.
+  { id: 'W01', kind: 'desk', label: 'Window desk, north end', x: -7.0 * GH, z: -1.4 * GH, ry: W, seatY: 0.66 },
+  { id: 'W02', kind: 'desk', label: 'Window desk, second', x: -7.0 * GH, z: -0.2 * GH, ry: W, seatY: 0.66 },
+  { id: 'W03', kind: 'desk', label: 'Window desk, third', x: -7.0 * GH, z: 1.0 * GH, ry: W, seatY: 0.66 },
+  { id: 'W04', kind: 'desk', label: 'Window desk, south end', x: -7.0 * GH, z: 2.2 * GH, ry: W, seatY: 0.66 },
+  // 06 Shared table, zone (11,4) 5x5: 3.3 m of pale timber with three
+  // chairs a side, the long axis north-south so everyone at it can see
+  // the fountain.
+  { id: 'S01', kind: 'chair', label: 'Shared table, west side north', x: 4.35 * GH, z: -0.6 * GH, ry: E, seatY: 0.675 },
+  { id: 'S02', kind: 'chair', label: 'Shared table, west side middle', x: 4.35 * GH, z: 0.5 * GH, ry: E, seatY: 0.675 },
+  { id: 'S03', kind: 'chair', label: 'Shared table, west side south', x: 4.35 * GH, z: 1.6 * GH, ry: E, seatY: 0.675 },
+  { id: 'S04', kind: 'chair', label: 'Shared table, east side north', x: 6.05 * GH, z: -0.6 * GH, ry: W, seatY: 0.675 },
+  { id: 'S05', kind: 'chair', label: 'Shared table, east side middle', x: 6.05 * GH, z: 0.5 * GH, ry: W, seatY: 0.675 },
+  { id: 'S06', kind: 'chair', label: 'Shared table, east side south', x: 6.05 * GH, z: 1.6 * GH, ry: W, seatY: 0.675 },
+  // 08 Quiet benches, zone (5,9) 6x3: two benches of two, backs to the
+  // room and desks against the south glazing. Page 03 asks for an
+  // independent approach, and facing out is what gives them one — you
+  // walk up behind the bench instead of across anybody's desk.
+  { id: 'Q01', kind: 'bench', label: 'Quiet bench, west pair left', x: -1.98 * GH, z: 4.6 * GH, ry: S, seatY: 0.675 },
+  { id: 'Q02', kind: 'bench', label: 'Quiet bench, west pair right', x: -1.22 * GH, z: 4.6 * GH, ry: S, seatY: 0.675 },
+  { id: 'Q03', kind: 'bench', label: 'Quiet bench, east pair left', x: 1.22 * GH, z: 4.6 * GH, ry: S, seatY: 0.675 },
+  { id: 'Q04', kind: 'bench', label: 'Quiet bench, east pair right', x: 1.98 * GH, z: 4.6 * GH, ry: S, seatY: 0.675 },
+  // 09 Flower nook, zone (12,10) 4x2: two wicker chairs either side of
+  // the glazed side table, both looking back up the room.
+  { id: 'N01', kind: 'armchair', label: 'Flower nook, west chair', x: 5.25 * GH, z: 5.3 * GH, ry: N, seatY: 0.63 },
+  { id: 'N02', kind: 'armchair', label: 'Flower nook, east chair', x: 6.95 * GH, z: 5.3 * GH, ry: N, seatY: 0.63 },
+];
+
+/* ------------------------------------------------------------------ *
+ * Snowfall Lodge.
+ *
+ * A 16 x 12 m alpine reading lodge, from its environment spec. Page 03
+ * gives the plan on a 16 x 12 grid with the origin at the top-left,
+ * north at the back and east on the right; this is that grid resolved
+ * into world coordinates, where x = gridX - 8 and z = gridY - 6. So the
+ * room runs x -8..8 and z -6..6 in the spec's own metres, with north at
+ * -Z and east at +X, which is where the hearth and the picture windows
+ * land.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The lodge is drawn in the spec's metres and then set down this much
+ * larger, for the same reason the carriage is.
+ *
+ * Page 05 gives a 0.9 m study chair, which is a chair with its seat at
+ * about 0.45 m. The study buddies are knee-high animals who sit at 0.65
+ * in every other room in this game, and dropped onto a true-scale chair
+ * they hang twenty centimetres over the cushion. So every length the
+ * spec gives is kept and multiplied by this one number: 0.45 x 1.45 is
+ * 0.65, the proportions stay exactly the plan's, and only the unit
+ * changes.
+ */
+export const LODGE_SCALE = 1.45;
+/** Short, because every number in this section is written through it. */
+const LS = LODGE_SCALE;
+
+/** Half the lodge: 16 m east-west, 12 m north-south, inner faces. */
+export const LODGE_HALF_X = 8 * LS;
+export const LODGE_HALF_Z = 6 * LS;
+
+/**
+ * Seat heights, in the spec's metres, read off the furniture page rather
+ * than guessed: a 0.9 m chair seats at 0.45, a 0.85 m sofa at 0.42.
+ */
+/*
+ * Measured off what client/lodge.ts actually builds, not assumed.
+ *
+ * Every one of these was a guess at the spec's nominal seat height, and
+ * every piece of furniture in the room builds a cushion stack on top of
+ * its frame -- so the player was seated below the surface they were
+ * sitting on, worst of all in the alcove at a tenth of a metre under. A
+ * padded chair genuinely sits higher than a bare one, so the two get
+ * their own constant rather than being forced to agree.
+ */
+const SEAT_SOFA = 0.437 * LS;
+const SEAT_ARM = 0.447 * LS;
+/** F02 bare: timber deck plus the wool pad. */
+const SEAT_CHAIR = 0.48 * LS;
+/** F04 / F09: the same chair with page 06's cranberry cushion on it. */
+const SEAT_PADDED = 0.541 * LS;
+const SEAT_ALCOVE = 0.51 * LS;
+
+/**
+ * Twenty usable seats, zone by zone, exactly the count page 03 gives:
+ * 4 hearth lounge, 4 window desks, 6 long study table, 2 reading alcove,
+ * 4 quiet desks. The fireplace, the cocoa station and the entry carry no
+ * seats, as the plan says.
+ *
+ * The plan's seat dots are schematic — page 03 says so itself, "colored
+ * boxes show zones rather than exact furniture footprints" — so each
+ * seat is placed where the furniture text puts it inside its zone, not
+ * where the diagram's row of circles falls.
+ */
+export const LODGE_SEATS: Seat[] = [
+  // 02 Hearth lounge: the sofa and the two cranberry armchairs, turned
+  // in towards the fire with their backs to the x = -3 walkway.
+  { id: 'sofa1', kind: 'bench', label: 'Lounge sofa, hearth side', x: -6.3 * LS, z: 1.6 * LS, ry: N, seatY: SEAT_SOFA, rest: { y: 0.710 * LS, drink: [-6.37 * LS, 1.46 * LS], snack: [-6.37 * LS, 1.74 * LS] } },
+  { id: 'sofa2', kind: 'bench', label: 'Lounge sofa, room side', x: -4.7 * LS, z: 1.6 * LS, ry: N, seatY: SEAT_SOFA, rest: { y: 0.480 * LS, drink: [-5.06 * LS, 0.84 * LS], snack: [-5.26 * LS, 0.84 * LS] } },
+  { id: 'arm1', kind: 'armchair', label: 'Cranberry armchair, west of the fire', x: -6.9 * LS, z: -0.5 * LS, ry: 2.9, seatY: SEAT_ARM, rest: { y: 0.480 * LS, drink: [-5.72 * LS, 0.33 * LS], snack: [-5.93 * LS, 0.33 * LS] } },
+  { id: 'arm2', kind: 'armchair', label: 'Cranberry armchair, east of the fire', x: -3.95 * LS, z: -0.5 * LS, ry: -2.84, seatY: SEAT_ARM, rest: { y: 0.480 * LS, drink: [-5.07 * LS, 0.37 * LS], snack: [-5.28 * LS, 0.37 * LS] } },
+  // 04 Window desks: a run of four 1 m slabs under the north picture
+  // window, every seat facing out into the snow.
+  { id: 'win1', kind: 'chair', label: 'Window desk, first', x: 6.95 * LS, z: -5.4 * LS, ry: E, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [7.76 * LS, -5.53 * LS], snack: [7.76 * LS, -5.23 * LS] } },
+  { id: 'win2', kind: 'chair', label: 'Window desk, second', x: 6.95 * LS, z: -4.4 * LS, ry: E, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [7.76 * LS, -4.53 * LS], snack: [7.76 * LS, -4.23 * LS] } },
+  { id: 'win3', kind: 'chair', label: 'Window desk, third', x: 6.95 * LS, z: -3.4 * LS, ry: E, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [7.76 * LS, -3.53 * LS], snack: [7.76 * LS, -3.23 * LS] } },
+  { id: 'win4', kind: 'chair', label: 'Window desk, fourth', x: 6.95 * LS, z: -2.4 * LS, ry: E, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [7.76 * LS, -2.53 * LS], snack: [7.76 * LS, -2.23 * LS] } },
+  // 05 Long study table: 3.3 m of pale spruce in the middle of the room,
+  // three chairs a side.
+  { id: 'tbl1', kind: 'chair', label: 'Long table, north west', x: -0.6 * LS, z: -0.95 * LS, ry: S, seatY: SEAT_CHAIR, rest: { y: 0.752 * LS, drink: [-0.86 * LS, -0.44 * LS], snack: [-0.6 * LS, -0.44 * LS] } },
+  { id: 'tbl2', kind: 'chair', label: 'Long table, north middle', x: 0.5 * LS, z: -0.95 * LS, ry: S, seatY: SEAT_CHAIR, rest: { y: 0.752 * LS, drink: [0.14 * LS, -0.44 * LS], snack: [0.4 * LS, -0.44 * LS] } },
+  { id: 'tbl3', kind: 'chair', label: 'Long table, north east', x: 1.6 * LS, z: -0.95 * LS, ry: S, seatY: SEAT_CHAIR, rest: { y: 0.752 * LS, drink: [1.46 * LS, -0.44 * LS], snack: [1.72 * LS, -0.44 * LS] } },
+  { id: 'tbl4', kind: 'chair', label: 'Long table, south west', x: -0.6 * LS, z: 0.95 * LS, ry: N, seatY: SEAT_CHAIR, rest: { y: 0.752 * LS, drink: [-0.86 * LS, 0.44 * LS], snack: [-0.6 * LS, 0.44 * LS] } },
+  { id: 'tbl5', kind: 'chair', label: 'Long table, south middle', x: 0.5 * LS, z: 0.95 * LS, ry: N, seatY: SEAT_CHAIR, rest: { y: 0.752 * LS, drink: [0.44 * LS, 0.44 * LS], snack: [0.7 * LS, 0.44 * LS] } },
+  { id: 'tbl6', kind: 'chair', label: 'Long table, south east', x: 1.6 * LS, z: 0.95 * LS, ry: N, seatY: SEAT_CHAIR, rest: { y: 0.752 * LS, drink: [1.6 * LS, 0.44 * LS], snack: [1.86 * LS, 0.44 * LS] } },
+  // 06 Reading alcove: a 1.3 m niche off the east wall, two seats facing
+  // back into the room over their lap desks.
+  { id: 'alc1', kind: 'bench', label: 'Reading alcove, north seat', x: 7.45 * LS, z: 1.6 * LS, ry: W, seatY: SEAT_ALCOVE, rest: { y: 0.760 * LS, drink: [6.86 * LS, 1.445 * LS], snack: [6.86 * LS, 1.755 * LS] } },
+  { id: 'alc2', kind: 'bench', label: 'Reading alcove, south seat', x: 7.45 * LS, z: 2.4 * LS, ry: W, seatY: SEAT_ALCOVE, rest: { y: 0.760 * LS, drink: [6.86 * LS, 2.245 * LS], snack: [6.86 * LS, 2.555 * LS] } },
+  // 08 Quiet desks: four along the south wall, low dividers between.
+  { id: 'quiet1', kind: 'chair', label: 'Quiet desk, first', x: -0.6 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [-0.73 * LS, 5.4 * LS], snack: [-0.47 * LS, 5.4 * LS] } },
+  { id: 'quiet2', kind: 'chair', label: 'Quiet desk, second', x: 1.1 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [0.97 * LS, 5.4 * LS], snack: [1.23 * LS, 5.4 * LS] } },
+  { id: 'quiet3', kind: 'chair', label: 'Quiet desk, third', x: 2.8 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [2.67 * LS, 5.4 * LS], snack: [2.93 * LS, 5.4 * LS] } },
+  { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 4.5 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [4.37 * LS, 5.4 * LS], snack: [4.63 * LS, 5.4 * LS] } },
+];
+
+export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge';
 
 export type Layout = {
   id: LayoutId;
@@ -169,6 +374,33 @@ export type Layout = {
   /** How far from the middle the player may walk. */
   bounds: { x: number; z: number };
   camBounds: { x: number; z: number; minY: number; maxY: number };
+  /**
+   * Whether camBounds is a wall the camera may not pass, rather than the
+   * edge of the world it is pulled back from.
+   *
+   * Everywhere else the box is advisory: the park's gate spawn stands on
+   * its own boundary, and holding the camera inside there would jam it
+   * into the back of the player's head. In the carriage it is the shell,
+   * and a camera let through it is out in the rain looking at a roof.
+   */
+  camInside?: boolean;
+  /**
+   * The shortest the camera arm may get, as a distance in world units.
+   *
+   * When something blocks the view the arm shortens until it is clear.
+   * How far it may shorten is a floor, and by default that floor is 45%
+   * of the arm -- which is a fraction of a length the room does not
+   * know, so in a room full of furniture it is simply wherever the lens
+   * happened to be. At a four-unit orbit it is 1.8 units out, far enough
+   * to still be inside the table it was trying to escape.
+   *
+   * A distance says the thing actually meant: come in as close as you
+   * must, but no closer than this to the player's own head. `camInside`
+   * rooms have always used 0.9 that way. Set it here for a room that is
+   * not `camInside` and needs the same. Left out, the old 45% stands, so
+   * no room changes unless it asks to.
+   */
+  camMinArm?: number;
   /** Where a new arrival lands, and the yaw they land facing. */
   spawn: { x: number; z: number; yaw: number };
   /** Somewhere open, used when a seat's standing spot cannot be placed. */
@@ -227,23 +459,106 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     // The aisle is the only floor a player walks: half a metre each side of
     // the centre line, less the player's own radius, and the full length
     // between the two vestibule doors.
-    bounds: { x: 9.3, z: 0.52 },
-    // A dollhouse cutaway from the south-west, as page 03 asks. The camera
-    // is allowed well outside the shell so the whole carriage can be seen
-    // down its length, and whichever panel is in the way fades.
-    camBounds: { x: 15.0, z: 9.0, minY: 0.8, maxY: 6.0 },
+    bounds: { x: 9.3 * SC, z: 0.52 * SC },
+    // The camera stays in the carriage. Everywhere else it is let outside
+    // the shell and the panel in the way is faded, which works when there
+    // is a room to look into; here it only ever flew out over the sea and
+    // left you watching the roof from the rain. So the box is the inside
+    // of the carriage, a little clear of the walls and under the crown.
+    camBounds: { x: 9.55 * SC, z: 1.36 * SC, minY: 0.8, maxY: 1.9 * SC },
+    camInside: true,
     // Standing in vestibule A, looking down the carriage.
-    spawn: { x: -8.9, z: 0, yaw: E },
-    fallback: { x: -7.4, z: 0 },
+    spawn: { x: -8.9 * SC, z: 0, yaw: E },
+    fallback: { x: -7.4 * SC, z: 0 },
     places: [
-      { name: 'VESTIBULE A', x: -9.0, z: 0 },
-      { name: 'BAY A', x: -5, z: -1.2 },
-      { name: 'BAY B', x: 0, z: -1.2 },
-      { name: 'BAY C', x: 5, z: -1.2 },
-      { name: 'BAY D', x: -5, z: 1.2 },
-      { name: 'BAY E', x: 0, z: 1.2 },
-      { name: 'BAY F', x: 5, z: 1.2 },
-      { name: 'SERVICE', x: 9.0, z: 0 },
+      { name: 'VESTIBULE A', x: -9.0 * SC, z: 0 },
+      { name: 'BAY A', x: -5 * SC, z: -1.2 * SC },
+      { name: 'BAY B', x: 0, z: -1.2 * SC },
+      { name: 'BAY C', x: 5 * SC, z: -1.2 * SC },
+      { name: 'BAY D', x: -5 * SC, z: 1.2 * SC },
+      { name: 'BAY E', x: 0, z: 1.2 * SC },
+      { name: 'BAY F', x: 5 * SC, z: 1.2 * SC },
+      { name: 'SERVICE', x: 9.0 * SC, z: 0 },
+    ],
+  }),
+  greenhouse: mkLayout('greenhouse', GREENHOUSE_SEATS, {
+    // The paving, less the raised beds along the north and the plinth
+    // everywhere else, less the player's own radius.
+    bounds: { x: 11.3, z: 8.3 },
+    // Outside the glass and well over the ridge: this is a room you are
+    // meant to be able to look down into through its own roof, and the
+    // panel in the way fades rather than blocking the shot.
+    camBounds: { x: 16.5, z: 13.5, minY: 0.9, maxY: 10.5 },
+    /*
+     * Not camInside: the cutaway camera is the whole point of a glass
+     * house, and the wall it looks through fades. But the room is dense
+     * -- sixteen seats, six plant stands, a fountain -- so the arm has
+     * to be allowed all the way in when something is in the way, or it
+     * stops half a desk short and the frame is the inside of a table.
+     */
+    camMinArm: 0.9,
+    // Just inside the south-west double door, looking up the west aisle.
+    spawn: { x: -6 * GH, z: 4.8 * GH, yaw: N },
+    fallback: { x: -6.1 * GH, z: 3.0 * GH },
+    places: [
+      { name: 'POTTING', x: -6.3 * GH, z: -4.6 * GH },
+      { name: 'FERNS', x: -1.0 * GH, z: -5.3 * GH },
+      { name: 'TEA', x: 4.5 * GH, z: -4.6 * GH },
+      { name: 'DESKS', x: -7.3 * GH, z: 0.5 * GH },
+      { name: 'FOUNTAIN', x: 0, z: 0 },
+      { name: 'TABLE', x: 5.2 * GH, z: 0.5 * GH },
+      { name: 'ENTRY', x: -6 * GH, z: 5.3 * GH },
+      { name: 'BENCHES', x: 0, z: 5.3 * GH },
+      { name: 'NOOK', x: 6.1 * GH, z: 5.3 * GH },
+    ],
+  }),
+  lodge: mkLayout('lodge', LODGE_SEATS, {
+    // The inside faces of the shell, less the player's own radius. The
+    // reading alcove is a niche formed by two partitions standing in the
+    // room rather than a bay pushed out through the east wall, so every
+    // seat in the lodge is inside this box.
+    bounds: { x: 7.6 * LS, z: 5.6 * LS },
+    // Wider and taller than the lodge, on purpose: the camera is allowed
+    // out through the walls and up over the ridge, and whichever panel it
+    // is looking through fades out of its way.
+    // maxY keeps the lens under the tie beams (their underside is at 4.02
+    // world), so the roof stays solid over a room you only ever look at from
+    // inside it.
+    /*
+     * The lens stays in the room.
+     *
+     * It used to be allowed out through the walls, on the theory that the
+     * shell fades whatever it looks through. In a 16 x 12 room that means
+     * a third-person camera spends much of its time outside in the snow
+     * looking in through a hole, and near a wall it ends up jammed against
+     * the boards. camInside makes the box a hard stop, as the carriage
+     * does, so the arm shortens instead of leaving.
+     */
+    // maxY is the overhead limit: at 2.5 the lens could not rise far enough
+    // to look down on the room at all. 2.7 * LS is 3.92 world, under the
+    // tie beams at 4.02 and still clear of the chimney breast.
+    camBounds: { x: 7.7 * LS, z: 5.7 * LS, minY: 0.9, maxY: 2.7 * LS },
+    camInside: true,
+    /*
+     * The middle of the room, not the mudroom corner.
+     *
+     * Spawning just inside the door put the player's back 0.6 m from two
+     * walls at once, so the camera had nowhere to stand and opened into
+     * the boards. From here it has better than four metres behind it in
+     * every direction, and the view down the room takes in the long table,
+     * the hearth and the cocoa counter at once.
+     */
+    spawn: { x: 3.2 * LS, z: 2.2 * LS, yaw: N },
+    fallback: { x: -3.0 * LS, z: 3.0 * LS },
+    places: [
+      { name: 'HEARTH', x: -5.5 * LS, z: -5.0 * LS },
+      { name: 'LOUNGE', x: -5.5 * LS, z: 0.9 * LS },
+      { name: 'COCOA', x: 0, z: -5.2 * LS },
+      { name: 'WINDOWS', x: 6.6 * LS, z: -3.9 * LS },
+      { name: 'TABLE', x: 0.5 * LS, z: 0 },
+      { name: 'ALCOVE', x: 7.2 * LS, z: 2.0 * LS },
+      { name: 'ENTRY', x: -6.2 * LS, z: 5.4 * LS },
+      { name: 'QUIET', x: 2.0 * LS, z: 5.3 * LS },
     ],
   }),
 };
@@ -413,6 +728,109 @@ export const TRAIN_PALETTE = {
   cool: 0xc5dfed,
   /** UI focus / selection. */
   focus: 0x75d6df,
+} as const;
+
+/**
+ * Fern & Bloom's locked colour contract: the sixteen tokens off page 02
+ * of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule they are kept under — "use these codes
+ * verbatim for large surfaces, not a similar named color... never
+ * regenerate the palette". So nothing in the conservatory picks a
+ * colour; everything names a token. The handful of values the spec
+ * defines on its own asset pages (bed soil, fern tips, daisy centres,
+ * fountain pebbles, the food HEXes, the NPC furs) are listed beside the
+ * asset that uses them rather than mixed in here, which is what page 02
+ * asks for.
+ *
+ * Page 02's hierarchy, which the build is composed to: 40% pale sage and
+ * glass, 30% varied green foliage, 15% pale timber and stone, 10% cream,
+ * 5% coral.
+ */
+export const GREENHOUSE_PALETTE = {
+  /** Primary wall / envelope. */
+  wall: 0xe6efe3,
+  /** Secondary wall / panel. */
+  panel: 0xaec9b2,
+  /** Floor base. */
+  floor: 0xbfc9b5,
+  /** Main wood / structural. */
+  wood: 0x426b57,
+  /** Furniture wood / secondary. */
+  wood2: 0xb58e63,
+  /** Metal / hardware. */
+  metal: 0x31564c,
+  /** Main textile. */
+  textile: 0x729d82,
+  /** Secondary textile. */
+  textile2: 0xe7c0a5,
+  /** Accent / focal. */
+  accent: 0xd66e74,
+  /** Foliage / landscape. */
+  leaf: 0x397b52,
+  /** Paper / ceramic light. */
+  paper: 0xfff4db,
+  /** Deep shadow / outline. */
+  shadow: 0x263e36,
+  /** Exterior / sky. */
+  sky: 0x8eadb7,
+  /** Warm light emission. */
+  warm: 0xffe7a6,
+  /** Cool light emission. */
+  cool: 0xcdebf0,
+  /** UI focus / selection. */
+  focus: 0xe87f83,
+} as const;
+
+/**
+ * Snowfall Lodge's locked colour contract: the sixteen tokens off page 02
+ * of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule these are kept under — "use these codes
+ * verbatim for large surfaces, not a similar named color... never
+ * regenerate the palette". So nothing in the lodge picks a colour;
+ * everything names a token, and the handful of values the spec defines on
+ * its own asset pages (the food HEXes on page 09) are listed beside the
+ * asset that uses them rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions: 33% timber, 25% winter cream and
+ * stone, 20% navy, 12% ice blue, 10% cranberry. That is why the floor,
+ * the boards and the beams carry the room and the accent appears on two
+ * armchairs, four cushions and a seat pad and nowhere else.
+ */
+export const LODGE_PALETTE = {
+  /** Primary wall / envelope. */
+  wall: 0xe5ded1,
+  /** Secondary wall / panel. */
+  panel: 0xb3b8ba,
+  /** Floor base. */
+  floor: 0x927253,
+  /** Main wood / structural. */
+  wood: 0x674a38,
+  /** Furniture wood / secondary. */
+  wood2: 0xc09b72,
+  /** Metal / hardware. */
+  metal: 0x6b7378,
+  /** Main textile. */
+  textile: 0x344c68,
+  /** Secondary textile. */
+  textile2: 0xb77872,
+  /** Accent / focal. */
+  accent: 0xa83f4f,
+  /** Foliage / landscape. */
+  leaf: 0x365b52,
+  /** Paper / ceramic light. */
+  paper: 0xf5efe2,
+  /** Deep shadow / outline. */
+  shadow: 0x283440,
+  /** Exterior / sky. */
+  sky: 0x8aa8c4,
+  /** Warm light emission. */
+  warm: 0xffcb89,
+  /** Cool light emission. */
+  cool: 0xd4e8f9,
+  /** UI focus / selection. */
+  focus: 0xf0a6a5,
 } as const;
 
 function parkTheme(
@@ -593,6 +1011,153 @@ export const THEMES: Theme[] = [
     fog: 0x6d8599,
     outside: 'rain',
     accent: TRAIN_PALETTE.accent,
+  },
+  {
+    id: 'greenhouse',
+    name: 'Fern & Bloom Greenhouse',
+    blurb:
+      'A bright conservatory of ferns, pale stone and sage iron. Rain patters on the glass roof, the fountain never stops, and there is a seat free among the plants.',
+    layout: 'greenhouse',
+    /**
+     * Shaded, not outlined, for the same reason the carriage is: an
+     * inked hull round every frond turns a fern into a cartoon leaf,
+     * and the whole point of this room is the soft falloff of diffuse
+     * daylight through tinted glass across pale stone.
+     */
+    look: 'pixel',
+    /**
+     * SPRING RAIN, the spec's one default atmosphere, as a preset.
+     *
+     * Page 13 gives it as art-direction weights rather than as a time of
+     * day: diffuse sky #CDEBF0 at 0.65, cream task lamps #FFE7A6 at
+     * 0.40, fountain cool reflection #CDEBF0 at 0.15, and — the line the
+     * whole preset turns on — "no hard beams during rain". So the key is
+     * weak and cool and most of the light in the room is hemisphere:
+     * under an overcast sky through a glass roof there is no sun, only
+     * a bright ceiling. The warmth all comes from the four task lamps,
+     * which is what keeps it cosy instead of clinical.
+     */
+    light: {
+      time: 'afternoon',
+      // High and nearly overhead, because what little directional light
+      // there is arrives through the roof rather than through a wall.
+      sunElev: 64,
+      sunBearing: 200,
+      sunColor: GREENHOUSE_PALETTE.cool,
+      key: 0.5,
+      ambient: 0.42,
+      hemiSky: GREENHOUSE_PALETTE.cool,
+      /**
+       * The bounce off the floor, and the floor here is pale limestone.
+       *
+       * This was a dark planting green to begin with, on the reasoning
+       * that the garden outside bounces back up — but the garden is
+       * outside and 24 x 18 m of #BFC9B5 paving is in. Everything
+       * facing away from the glass took its fill from that dark green
+       * and went to silhouette: the woven chair backs at the window
+       * desks read as black slabs against the rain.
+       */
+      hemiGround: 0x93a391,
+      hemi: 0.95,
+      fillColor: GREENHOUSE_PALETTE.sky,
+      fill: 0.3,
+      lantern: 0.4,
+      // Held at 1.0 deliberately. Page 02 forbids "overexposed white
+      // lighting", and exposure is the one control that would undo the
+      // whole palette by lifting every surface at once.
+      exposure: 1.0,
+    },
+    floor: GREENHOUSE_PALETTE.floor,
+    // No loose rugs on limestone paving, so the rug role is the coir mat
+    // inside the door.
+    rug: GREENHOUSE_PALETTE.wood2,
+    wall: GREENHOUSE_PALETTE.wall,
+    wainscot: GREENHOUSE_PALETTE.panel,
+    wood: GREENHOUSE_PALETTE.wood,
+    wood2: GREENHOUSE_PALETTE.wood2,
+    // Overcast spring sky: the exterior token at the top, hazing paler
+    // towards the hedge line. Atmosphere, not a surface, so it sits
+    // outside the locked sixteen — and page 04 requires the exterior to
+    // stay cooler and less saturated than the planting inside.
+    // game.ts paints the background with `fog`, not with `sky`, so this
+    // is the overcast the player actually sees through the glass. It is
+    // deliberately a shade deeper than the envelope: rain on glass is
+    // mostly darker than the sky behind it, and against a near-white
+    // background the whole weather layer was invisible.
+    sky: [0x7f99a4, 0x95abb0, 0xaebfbb],
+    fog: 0x8ea7ab,
+    outside: 'rain',
+    accent: GREENHOUSE_PALETTE.accent,
+  },
+  {
+    id: 'lodge',
+    name: 'Snowfall Lodge',
+    blurb:
+      'An alpine reading lodge. A stone hearth, navy wool, icy blue windows, and snow that has been falling since before you got here.',
+    layout: 'lodge',
+    // Shaded, not outlined, for the same reason the carriage is: stacked
+    // slate and oiled spruce inside a thick ink line read as a cartoon
+    // cabin. This room is carried by falloff across a surface — it is how
+    // one hearth lights the whole west end.
+    look: 'pixel',
+    /**
+     * SNOWFALL DUSK, the spec's one default atmosphere, as a preset.
+     *
+     * Page 13 gives these as art-direction weights rather than as a time
+     * of day: cool window light #D4E8F9 at 0.42, hearth #FFCB89 at 0.70
+     * over 2 m, desk lamps at 0.58 over 0.7 m pools, ceiling ambient
+     * 0.28, dusk exterior #8AA8C4. The two that belong to the room as a
+     * whole are here; the hearth and the lamps are point lights in
+     * client/lodge.ts, where their radii can be what page 13 asks for.
+     *
+     * The key comes from the east at eleven degrees because that is where
+     * the glass is: at dusk the only daylight in the lodge rakes in
+     * through the two picture windows, low and blue, and every warm thing
+     * in the room is a fire or a filament. Page 02 forbids a warm filter
+     * over the whole scene, so the fill is the hearth's bounce off the
+     * west end rather than a tint on everything.
+     */
+    light: {
+      time: 'golden',
+      sunElev: 11,
+      sunBearing: 96,
+      sunColor: LODGE_PALETTE.cool,
+      key: 0.42,
+      ambient: 0.28,
+      hemiSky: LODGE_PALETTE.sky,
+      // The bounce comes off a spruce floor, not off the navy in the
+      // shadow token. With shadow here the cream upper wall saw cool sky
+      // above and cold navy below and resolved as concrete; the floor
+      // token puts the timber back under it without touching a base colour.
+      hemiGround: LODGE_PALETTE.floor,
+      // 0.44, because the hemisphere is the only thing reaching the cream
+      // band above the wainscot and at 0.54 that band was the brightest
+      // surface in every frame -- which puts the plaster at the top of a
+      // hierarchy page 02 gives to the hearth.
+      hemi: 0.44,
+      fillColor: LODGE_PALETTE.warm,
+      fill: 0.42,
+      lantern: 1,
+      // Deliberately under the library's. The brief asks for restrained,
+      // contrastive colour, and exposure is the one control that would
+      // undo the whole palette by lifting every surface at once.
+      exposure: 1.04,
+    },
+    floor: LODGE_PALETTE.floor,
+    // The two wool rugs are modelled where page 06 puts them, so the rug
+    // role here is the lounge textile rather than a floor covering.
+    rug: LODGE_PALETTE.textile,
+    wall: LODGE_PALETTE.wall,
+    wainscot: LODGE_PALETTE.wood2,
+    wood: LODGE_PALETTE.wood,
+    wood2: LODGE_PALETTE.wood2,
+    // Soft blue twilight, from the exterior token down to the haze over
+    // the snow. Atmosphere, not a surface, so it sits outside the locked
+    // set — as the carriage's sea does.
+    sky: [0x6d8bab, 0x8aa8c4, 0xbed3e2],
+    fog: 0x7e97af,
+    outside: 'snow',
+    accent: LODGE_PALETTE.accent,
   },
 ];
 
