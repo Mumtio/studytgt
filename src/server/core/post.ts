@@ -128,6 +128,21 @@ export async function createLodgePost(): Promise<{
 }> {
   return createRoomPost({ themeId: 'lodge' });
 }
+/**
+ * The Underwater Observatory, as one post.
+ *
+ * One room, not two: page 01 of its spec makes CLEAR SHALLOW OCEAN DAY
+ * the default and calls OVERCAST OCEAN an option rather than a room, so
+ * a second post would be the same gallery with the sun turned down.
+ */
+export async function createObservatoryPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'observatory' });
+}
 
 type RoomSet = {
   posts: { id: string; url: string; themeName: string }[];

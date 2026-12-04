@@ -66,6 +66,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/lodge-create"
+      },
+      {
+        "label": "Study Together: open The Underwater Observatory",
+        "description": "Post the submerged viewing gallery, eight metres down on a reef",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/observatory-create"
       }
     ]
   },

@@ -3,6 +3,7 @@ import type { UiResponse } from '@devvit/web/shared';
 import {
   createGreenhousePost,
   createLodgePost,
+  createObservatoryPost,
   createParkPosts,
   createRoomPost,
   createTrainPost,
@@ -86,5 +87,18 @@ menu.post('/lodge-create', async (c) => {
   } catch (error) {
     console.error('lodge-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the lodge post.' }, 400);
+  }
+});
+/** The Underwater Observatory: one room, one post. */
+menu.post('/observatory-create', async (c) => {
+  try {
+    const post = await createObservatoryPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('observatory-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the observatory post.' }, 400);
   }
 });
