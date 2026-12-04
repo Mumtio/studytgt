@@ -742,6 +742,16 @@ const CASTS: Record<LayoutId, RoomCast> = {
    */
   lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
   greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.6] },
+  /**
+   * The parlour's six named NPCs are specified on page 11 but not built
+   * yet: the room is modelled and signed off first, and the cast comes
+   * with the gameplay pass. An empty cast is a quiet shop, not a crash.
+   *
+   * The steam marker is parked over the mixer, and will stay unused:
+   * page 16's location rule is that "cold desserts must not emit
+   * steam", and the only warm thing on the menu is an iced coffee.
+   */
+  parlour: { specs: [], steam: [1.5, 1.9, -7.5] },
 };
 
 export type ResidentWorld = {

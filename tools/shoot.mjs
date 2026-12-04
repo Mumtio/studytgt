@@ -44,10 +44,11 @@ export const ALL_THEMES = [
   'train',
   'lodge',
   'greenhouse',
+  'parlour',
 ];
 
 /** One per layout and one night room: enough to catch most breakage fast. */
-const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge'];
+const DEFAULT_THEMES = ['library', 'park-golden', 'train', 'greenhouse', 'lodge', 'parlour'];
 
 /**
  * Framed views, per room.
@@ -69,6 +70,9 @@ const GS = (n) => n * 1.5;
 /** The lodge's scale factor, straight from LODGE_SCALE in shared/rooms.ts. */
 const LS = (n) => n * 1.45;
 
+/** And the parlour's, from PARLOUR_SCALE. */
+const PS = (n) => n * 1.45;
+
 const LODGE_POSES = [
   // Across the long table at the hearth: the fire, the beams and the
   // stone in one frame. The view the room is sold on.
@@ -87,6 +91,41 @@ const LODGE_POSES = [
 ];
 
 const POSES = {
+  // The parlour is laid out in its spec's metres multiplied through by
+  // PARLOUR_SCALE, so these views are written in the plan's own numbers
+  // and scaled the same way.
+  parlour: [
+    // What a player walks into: the middle of the room looking north at
+    // the gelato case, the menu boards and the service counter.
+    { name: 'room', pose: { x: 0, z: PS(3.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
+    // The case close enough to count the twelve pans.
+    { name: 'gelato', pose: { x: PS(-4.0), z: PS(-1.8), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.1, first: true } },
+    // The soda fountain, the mixer and the back bar.
+    { name: 'fountain', pose: { x: PS(2.6), z: PS(-1.7), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.06, first: true } },
+    // The street glazing: four window desks, four lamps, the awning and
+    // the sidewalk beyond.
+    { name: 'windows', pose: { x: PS(4.2), z: PS(-1.0), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.04, first: true } },
+    // The booth, from the aisle, with both benches and the pendants.
+    { name: 'booth', pose: { x: PS(-3.3), z: PS(0.5), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.05, first: true } },
+    // The shared table across its long axis and off-square, so three
+    // chairs, the top and the east glazing land in the same frame.
+    { name: 'table', pose: { x: PS(-2.6), z: PS(-1.5), yaw: 1.1, camYaw: 1.1, camPitch: -0.08, first: true } },
+    // The quiet desks and the stool counter, the two south-east zones.
+    { name: 'quiet', pose: { x: PS(0.6), z: PS(2.1), yaw: 0, camYaw: 0, camPitch: -0.1, first: true } },
+    { name: 'stools', pose: { x: PS(3.5), z: PS(2.6), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.05, first: true } },
+    // The entry, the mat, the queue rail and the sign beside the door.
+    { name: 'entry', pose: { x: PS(-2.4), z: PS(2.6), yaw: 0.9, camYaw: 0.9, camPitch: -0.05, first: true } },
+    // And one from behind the buddy: how big a study animal is against
+    // its own chair is only visible from outside it.
+    { name: 'third', pose: { x: PS(0.1), z: PS(2.0), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.12, dist: 4.4, first: false } },
+    // The camera out in the street, looking back in through the glazing.
+    // The east wall, its three windows, the awning and the sidewalk all
+    // have to fade together, or this frame is a pavement.
+    { name: 'outside', pose: { x: PS(4.0), z: PS(-1.0), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.06, dist: 9.0, first: false } },
+    // And the same question from over the ceiling, which is the view the
+    // spec's three-quarter cutaway actually is.
+    { name: 'cutaway', pose: { x: 0, z: PS(1.6), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.8, dist: 10.0, first: false } },
+  ],
   lodge: LODGE_POSES,
   // The conservatory is laid out in its spec's metres multiplied through
   // by GREENHOUSE_SCALE, so these views are written in the plan's own

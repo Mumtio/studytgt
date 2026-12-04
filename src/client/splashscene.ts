@@ -109,6 +109,17 @@ const SHOTS = {
     eye: { x: 4.4, z: 8.4, swingX: 3.6, swingZ: 1.6, y: 3.4 },
     lap: { x: -2.2, z: 3.0, rx: 3.4, rz: 1.8 },
   },
+  parlour: {
+    // From the south-east, looking across the shared table at the
+    // gelato case: the case, the menu boards, the booths beyond and the
+    // street glazing down the right of frame, all in one shot. A view
+    // along the windows would be four desks and a wall.
+    //
+    // In the parlour's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(-5.0, 1.4, -5.2),
+    eye: { x: 4.2, z: 5.0, swingX: 2.8, swingZ: 1.0, y: 3.0 },
+    lap: { x: -0.5, z: 3.2, rx: 2.6, rz: 1.2 },
+  },
 } as const;
 
 const WANDERER: Avatar = {
@@ -131,6 +142,9 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'greenhouse') return [];
   // Nor the lodge's, for the same reason: the room is signed off first.
   if (theme.layout === 'lodge') return [];
+  // Nor the parlour's: page 11 specifies six, and the room is signed
+  // off before they are built.
+  if (theme.layout === 'parlour') return [];
   return LIBRARY_CAST;
 }
 

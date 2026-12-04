@@ -66,6 +66,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/lodge-create"
+      },
+      {
+        "label": "Study Together: open Strawberry Scoop",
+        "description": "Post the ice cream parlour, on a sunny summer afternoon",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/parlour-create"
       }
     ]
   },
