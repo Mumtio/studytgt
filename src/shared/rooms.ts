@@ -374,7 +374,7 @@ export const LODGE_SEATS: Seat[] = [
  * corner, north at the back and east on the right. Two things are this
  * build's rather than the plan's, and both are deliberate:
  *
- * 1. The footprint is 12 x 9 m, not 16 x 12. Page 03 calls the plan
+ * 1. The footprint is 10 x 7.4 m, not 16 x 12. Page 03 calls the plan
  *    "a conceptual zone map, not literal furniture footprints" and page
  *    18 repeats it ("not a construction drawing"); what it actually
  *    fixes is the zone list, the seat counts and 1.2 m clear primary
@@ -412,9 +412,9 @@ export const PARLOUR_SCALE = 1.45;
 /** Short, because every number in this section is written through it. */
 const PS = PARLOUR_SCALE;
 
-/** Half the parlour, inner faces: 12 m east-west, 9 m north-south. */
-export const PARLOUR_HALF_X = 6.0 * PS;
-export const PARLOUR_HALF_Z = 4.5 * PS;
+/** Half the parlour, inner faces: 10 m east-west, 7.4 m north-south. */
+export const PARLOUR_HALF_X = 5.0 * PS;
+export const PARLOUR_HALF_Z = 3.7 * PS;
 
 /**
  * The twenty study anchors, zone by zone, in the spec's own metres
@@ -426,34 +426,34 @@ export const PARLOUR_HALF_Z = 4.5 * PS;
 export const PARLOUR_SEATS: Seat[] = [
   // 03 Window desks: four F03 desks down the street glazing, each
   // sitter facing out through the east windows under the awning.
-  { id: 'W01', kind: 'desk', label: 'Window desk, north end', x: 5.1 * PS, z: -2.7 * PS, ry: E, seatY: 0.65 },
-  { id: 'W02', kind: 'desk', label: 'Window desk, second', x: 5.1 * PS, z: -1.55 * PS, ry: E, seatY: 0.65 },
-  { id: 'W03', kind: 'desk', label: 'Window desk, third', x: 5.1 * PS, z: -0.4 * PS, ry: E, seatY: 0.65 },
-  { id: 'W04', kind: 'desk', label: 'Window desk, south end', x: 5.1 * PS, z: 0.75 * PS, ry: E, seatY: 0.65 },
+  { id: 'W01', kind: 'desk', label: 'Window desk, north end', x: 4.1 * PS, z: -2.3 * PS, ry: E, seatY: 0.65 },
+  { id: 'W02', kind: 'desk', label: 'Window desk, second', x: 4.1 * PS, z: -1.2 * PS, ry: E, seatY: 0.65 },
+  { id: 'W03', kind: 'desk', label: 'Window desk, third', x: 4.1 * PS, z: -0.1 * PS, ry: E, seatY: 0.65 },
+  { id: 'W04', kind: 'desk', label: 'Window desk, south end', x: 4.1 * PS, z: 1.0 * PS, ry: E, seatY: 0.65 },
   // 04 Pastel booths: two F06 benches facing each other across one F07
   // table, against the west wall. Two positions a bench, four in all.
-  { id: 'B01', kind: 'bench', label: 'Booth, north bench west', x: -5.55 * PS, z: -0.15 * PS, ry: S, seatY: 0.667 },
-  { id: 'B02', kind: 'bench', label: 'Booth, north bench east', x: -4.75 * PS, z: -0.15 * PS, ry: S, seatY: 0.667 },
-  { id: 'B03', kind: 'bench', label: 'Booth, south bench west', x: -5.55 * PS, z: 1.15 * PS, ry: N, seatY: 0.667 },
-  { id: 'B04', kind: 'bench', label: 'Booth, south bench east', x: -4.75 * PS, z: 1.15 * PS, ry: N, seatY: 0.667 },
+  { id: 'B01', kind: 'bench', label: 'Booth, north bench west', x: -4.55 * PS, z: -0.15 * PS, ry: S, seatY: 0.667 },
+  { id: 'B02', kind: 'bench', label: 'Booth, north bench east', x: -3.75 * PS, z: -0.15 * PS, ry: S, seatY: 0.667 },
+  { id: 'B03', kind: 'bench', label: 'Booth, south bench west', x: -4.55 * PS, z: 1.15 * PS, ry: N, seatY: 0.667 },
+  { id: 'B04', kind: 'bench', label: 'Booth, south bench east', x: -3.75 * PS, z: 1.15 * PS, ry: N, seatY: 0.667 },
   // 05 Shared study: 3.2 m of cream laminate in the middle of the room,
   // three F04 chairs a side, the long axis east-west.
-  { id: 'S01', kind: 'chair', label: 'Shared table, north side west', x: -1.0 * PS, z: -0.575 * PS, ry: S, seatY: 0.65 },
-  { id: 'S02', kind: 'chair', label: 'Shared table, north side middle', x: 0.1 * PS, z: -0.575 * PS, ry: S, seatY: 0.65 },
-  { id: 'S03', kind: 'chair', label: 'Shared table, north side east', x: 1.2 * PS, z: -0.575 * PS, ry: S, seatY: 0.65 },
-  { id: 'S04', kind: 'chair', label: 'Shared table, south side west', x: -1.0 * PS, z: 1.175 * PS, ry: N, seatY: 0.65 },
-  { id: 'S05', kind: 'chair', label: 'Shared table, south side middle', x: 0.1 * PS, z: 1.175 * PS, ry: N, seatY: 0.65 },
-  { id: 'S06', kind: 'chair', label: 'Shared table, south side east', x: 1.2 * PS, z: 1.175 * PS, ry: N, seatY: 0.65 },
+  { id: 'S01', kind: 'chair', label: 'Shared table, north side west', x: -1.0 * PS, z: -0.775 * PS, ry: S, seatY: 0.65 },
+  { id: 'S02', kind: 'chair', label: 'Shared table, north side middle', x: 0.1 * PS, z: -0.775 * PS, ry: S, seatY: 0.65 },
+  { id: 'S03', kind: 'chair', label: 'Shared table, north side east', x: 1.2 * PS, z: -0.775 * PS, ry: S, seatY: 0.65 },
+  { id: 'S04', kind: 'chair', label: 'Shared table, south side west', x: -1.0 * PS, z: 0.975 * PS, ry: N, seatY: 0.65 },
+  { id: 'S05', kind: 'chair', label: 'Shared table, south side middle', x: 0.1 * PS, z: 0.975 * PS, ry: N, seatY: 0.65 },
+  { id: 'S06', kind: 'chair', label: 'Shared table, south side east', x: 1.2 * PS, z: 0.975 * PS, ry: N, seatY: 0.65 },
   // 06 Counter stools: the pair at the east study counter, well south of
   // the food prep, both looking out at the street.
-  { id: 'C01', kind: 'stool', label: 'Study counter, north stool', x: 4.95 * PS, z: 2.2 * PS, ry: E, seatY: 0.914 },
-  { id: 'C02', kind: 'stool', label: 'Study counter, south stool', x: 4.95 * PS, z: 3.0 * PS, ry: E, seatY: 0.914 },
+  { id: 'C01', kind: 'stool', label: 'Study counter, north stool', x: 3.95 * PS, z: 2.2 * PS, ry: E, seatY: 0.914 },
+  { id: 'C02', kind: 'stool', label: 'Study counter, south stool', x: 3.95 * PS, z: 3.0 * PS, ry: E, seatY: 0.914 },
   // 08 Quiet desks: four individual F10 desks along the south wall, each
   // with its own task lamp, approached from the room behind.
-  { id: 'Q01', kind: 'desk', label: 'Quiet desk, west end', x: -1.4 * PS, z: 3.68 * PS, ry: S, seatY: 0.65 },
-  { id: 'Q02', kind: 'desk', label: 'Quiet desk, second', x: -0.05 * PS, z: 3.68 * PS, ry: S, seatY: 0.65 },
-  { id: 'Q03', kind: 'desk', label: 'Quiet desk, third', x: 1.3 * PS, z: 3.68 * PS, ry: S, seatY: 0.65 },
-  { id: 'Q04', kind: 'desk', label: 'Quiet desk, east end', x: 2.65 * PS, z: 3.68 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q01', kind: 'desk', label: 'Quiet desk, west end', x: -1.225 * PS, z: 2.88 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q02', kind: 'desk', label: 'Quiet desk, second', x: 0.075 * PS, z: 2.88 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q03', kind: 'desk', label: 'Quiet desk, third', x: 1.375 * PS, z: 2.88 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q04', kind: 'desk', label: 'Quiet desk, east end', x: 2.675 * PS, z: 2.88 * PS, ry: S, seatY: 0.65 },
 ];
 
 export type LayoutId =
@@ -660,7 +660,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
   }),
   parlour: mkLayout('parlour', PARLOUR_SEATS, {
     // The inside faces of the shell, less the player's own radius.
-    bounds: { x: 5.65 * PS, z: 4.0 * PS },
+    bounds: { x: 4.65 * PS, z: 3.35 * PS },
     /*
      * Well outside the walls and up over the ceiling, on purpose.
      *
@@ -669,7 +669,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
      * failure the lodge comment describes. This is a shop with a street
      * window: looking in from the sidewalk is the view it is for.
      */
-    camBounds: { x: 8.6 * PS, z: 7.0 * PS, minY: 0.9, maxY: 4.6 * PS },
+    camBounds: { x: 7.4 * PS, z: 6.0 * PS, minY: 0.9, maxY: 4.6 * PS },
     /*
      * camInside, with the box two and a half metres outside the walls.
      *
@@ -689,17 +689,17 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     // in the open floor between the shared table and the quiet desks,
     // looking up the room at the gelato case, with better than three
     // metres behind them for the camera.
-    spawn: { x: 0, z: 2.4 * PS, yaw: N },
-    fallback: { x: -2.6 * PS, z: 2.4 * PS },
+    spawn: { x: 0, z: 1.9 * PS, yaw: N },
+    fallback: { x: -2.3 * PS, z: 1.9 * PS },
     places: [
-      { name: 'GELATO', x: -4.0 * PS, z: -3.8 * PS },
-      { name: 'FOUNTAIN', x: 2.6 * PS, z: -3.8 * PS },
-      { name: 'WINDOWS', x: 5.3 * PS, z: -1.0 * PS },
-      { name: 'BOOTHS', x: -5.15 * PS, z: 0.5 * PS },
-      { name: 'SHARED', x: 0.1 * PS, z: 0.3 * PS },
-      { name: 'COUNTER', x: 5.3 * PS, z: 2.6 * PS },
-      { name: 'ENTRY', x: -4.2 * PS, z: 3.8 * PS },
-      { name: 'QUIET', x: 0.6 * PS, z: 4.1 * PS },
+      { name: 'GELATO', x: -3.4 * PS, z: -3.0 * PS },
+      { name: 'FOUNTAIN', x: 2.4 * PS, z: -2.9 * PS },
+      { name: 'WINDOWS', x: 4.3 * PS, z: -0.6 * PS },
+      { name: 'BOOTHS', x: -4.15 * PS, z: 0.5 * PS },
+      { name: 'SHARED', x: 0.1 * PS, z: 0.1 * PS },
+      { name: 'COUNTER', x: 4.3 * PS, z: 2.6 * PS },
+      { name: 'ENTRY', x: -3.4 * PS, z: 3.0 * PS },
+      { name: 'QUIET', x: 0.7 * PS, z: 3.3 * PS },
     ],
   }),
 };

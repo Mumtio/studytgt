@@ -50,9 +50,9 @@ const LAYOUT = LAYOUTS.parlour;
 
 /* ----------------------------- the shell ---------------------------- */
 
-/** Half the parlour, inner faces: 12 m east-west, 9 m north-south. */
-const IX = 6.0;
-const IZ = 4.5;
+/** Half the parlour, inner faces: 10 m east-west, 7.4 m north-south. */
+const IX = 5.0;
+const IZ = 3.7;
 /** Wall thickness, inner face to outer. */
 const WT = 0.14;
 /** A06: 3.3 m cream plaster ceiling. */
@@ -75,24 +75,24 @@ const WIN_TOP = WIN_SILL + WIN_H;
  * wants the glazing on the zone it lights, not spread evenly down a
  * wall that has a back bar behind part of it.
  */
-const WIN_Z = [-2.1, 0.2, 2.6] as const;
+const WIN_Z = [-1.8, 0.3, 2.6] as const;
 
 /** A05: .95 x 2.1 m glass entry door, south wall, west end. */
-const DOOR_X = -4.2;
+const DOOR_X = -3.4;
 const DOOR_W = 0.95;
 const DOOR_H = 2.1;
 
 /** A08: .85 x 2.1 m flush staff door, north wall, east end. */
-const STAFF_X = 5.3;
+const STAFF_X = 4.4;
 const STAFF_W = 0.85;
 const STAFF_H = 2.1;
 
 /** F01: the gelato case, 3.0 x .9 x 1.25 m against the north wall. */
-const CASE_X = -4.0;
+const CASE_X = -3.4;
 const CASE_Z = -IZ + 0.45;
 
 /** F02: the service counter, 2.6 x .7 x .97 m, register and pickup. */
-const COUNTER_X = -0.9;
+const COUNTER_X = -0.3;
 const COUNTER_Z = -IZ + 0.35;
 
 /**
@@ -103,31 +103,31 @@ const COUNTER_Z = -IZ + 0.35;
   * which gives the room back the 2.4 m of wall two free-standing
   * cabinets were costing it.
   */
-const FOUNTAIN_X = 2.6;
-const FOUNTAIN_Z = -IZ + 0.9;
+const FOUNTAIN_X = 2.4;
+const FOUNTAIN_Z = -IZ + 1.4;
 
 /** F11: the two back bar cabinets, 1.2 x .45 x 1.9 m each. */
-const BAR_X = [1.9, 3.2] as const;
+const BAR_X = [1.7, 2.9] as const;
 const BAR_Z = -IZ + 0.225;
 
 /** F05: the shared study table, 3.2 x 1.15 m, middle of the room. */
 const TABLE_X = 0.1;
-const TABLE_Z = 0.3;
+const TABLE_Z = 0.1;
 
 /** F06/F07: the booth, against the west wall. */
-const BOOTH_X = -5.15;
+const BOOTH_X = -4.15;
 const BOOTH_Z = 0.5;
 
 /** F03: the four window desks, .95 x .6 m, against the glazing. */
 const DESK_X = IX - 0.3;
-const DESK_Z = [-2.7, -1.55, -0.4, 0.75] as const;
+const DESK_Z = [-2.3, -1.2, -0.1, 1.0] as const;
 
 /** F09/F08: the study counter and its two stools, east wall, south. */
 const SCOUNT_X = IX - 0.3;
 const SCOUNT_Z = 2.6;
 
 /** F10: the four quiet desks, 1.15 x .52 m, along the south wall. */
-const QUIET_X = [-1.4, -0.05, 1.3, 2.65] as const;
+const QUIET_X = [-1.225, 0.075, 1.375, 2.675] as const;
 const QUIET_Z = IZ - 0.26;
 
 /* ----------------------------- textures ----------------------------- */
@@ -671,11 +671,11 @@ export function buildParlour(theme: Theme): RoomBuild {
     // The one wear mark page 07 allows: the lane walked between the door,
     // the counter and the middle of the room. A shade darker, nothing more.
     const lane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.8, 7.0),
+      new THREE.PlaneGeometry(1.7, 6.0),
       matte({ color: shade(hex(P.floor), -0.03) })
     );
     lane.rotation.x = -Math.PI / 2;
-    lane.position.set(-3.6, 0.005, 0.4);
+    lane.position.set(-2.9, 0.005, 0.5);
     group.add(lane);
     flat.push(lane);
   }
@@ -850,7 +850,7 @@ export function buildParlour(theme: Theme): RoomBuild {
      * `hemi`. The same reasoning is why the eight task lamps on page 14
      * are eight modelled lamps over two pools of light.
      */
-    for (const [dx, dz] of [[-2.6, -2.6], [1.6, -2.6], [-2.6, 1.4], [1.6, 1.4]] as [number, number][]) {
+    for (const [dx, dz] of [[-2.2, -1.9], [1.6, -1.9], [-2.2, 1.3], [1.6, 1.3]] as [number, number][]) {
       const frame = b(1.1, 0.06, 0.46, P.paper, dx, CEIL - 0.03, dz);
       group.add(frame);
       shell.push(frame);
@@ -1105,7 +1105,7 @@ export function buildParlour(theme: Theme): RoomBuild {
      */
     const hingeY = 2.72;
     awning = new THREE.Group();
-    awning.position.set(IX + WT, hingeY, -1.2);
+    awning.position.set(IX + WT, hingeY, -0.6);
     const fabric = panel(1.1, 0.05, 4.8, awningTex, 0.56, -0.16, 0, [1, 4.8 / 0.72], { matte: true });
     fabric.rotation.z = 0.3;
     awning.add(fabric);
@@ -1115,7 +1115,7 @@ export function buildParlour(theme: Theme): RoomBuild {
     group.add(awning);
     for (const mesh of [fabric, valance]) outward(mesh, 'e');
     // The poles and the wall bracket: fixed, so outside the hinge.
-    for (const pz of [-3.5, 1.1]) {
+    for (const pz of [-2.7, 1.5]) {
       const pole = new THREE.Mesh(
         new THREE.CylinderGeometry(0.035, 0.035, 2.9, 8),
         surface({ map: steelTex.clone(), color: 0xffffff, metalness: 0.1, roughness: 0.5 })
@@ -1292,23 +1292,32 @@ export function buildParlour(theme: Theme): RoomBuild {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.3, 8), steel());
     stem.position.set(0, 0.16, 0);
     g.add(stem);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), steel());
-    arm.position.set(0, 0.31, 0.06);
-    arm.rotation.x = Math.PI / 2.4;
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.17, 6), steel());
+    arm.position.set(0, 0.33, 0.05);
+    arm.rotation.x = Math.PI / 2.7;
     g.add(arm);
+    /*
+      * Apex up, mouth down over the bulb.
+      *
+      * ConeGeometry is already built that way; the first pass rotated
+      * it most of the way over and hung a bowl on the end of the arm
+      * with the bulb underneath it, lighting the ceiling. The only
+      * rotation it wants is the twenty degrees of tilt that aims the
+      * mouth at the desk.
+      */
     const shade = new THREE.Mesh(
-      new THREE.ConeGeometry(0.1, 0.11, 12, 1, true),
+      new THREE.ConeGeometry(0.105, 0.12, 12, 1, true),
       matte({ color: P.paper, side: THREE.DoubleSide })
     );
-    shade.position.set(0, 0.33, 0.12);
-    shade.rotation.x = Math.PI * 0.86;
+    shade.position.set(0, 0.37, 0.1);
+    shade.rotation.x = 0.34;
     g.add(shade);
     lampShades.push(shade);
     const bulb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.035, 8, 6),
+      new THREE.SphereGeometry(0.032, 8, 6),
       new THREE.MeshBasicMaterial({ color: tint(P.warm) })
     );
-    bulb.position.set(0, 0.29, 0.12);
+    bulb.position.set(0, 0.325, 0.115);
     g.add(bulb);
     flat.push(bulb);
     g.position.set(x, y, z);
@@ -1599,12 +1608,12 @@ export function buildParlour(theme: Theme): RoomBuild {
      * mint fluting, cream top -- rather than invented as a thirteenth
      * piece of furniture in a different style.
      */
-    const w = 2.4;
+    const w = 2.0;
     const body = b(w, 0.86, 0.66, P.panel, FOUNTAIN_X, 0.43, FOUNTAIN_Z);
     group.add(body);
     const flutes: Piece[] = [];
-    for (let i = 0; i < 12; i++) {
-      flutes.push({ w: 0.022, h: 0.76, d: 0.022, x: FOUNTAIN_X - 1.1 + i * 0.2, y: 0.44, z: FOUNTAIN_Z + 0.335 });
+    for (let i = 0; i < 10; i++) {
+      flutes.push({ w: 0.022, h: 0.76, d: 0.022, x: FOUNTAIN_X - 0.9 + i * 0.2, y: 0.44, z: FOUNTAIN_Z + 0.335 });
     }
     scatter(group, mute(hex(P.panel), 0.92, -0.04), flutes);
     const top = panel(w + 0.1, 0.07, 0.74, lamTex, FOUNTAIN_X, 0.895, FOUNTAIN_Z, [6, 2]);
@@ -1615,7 +1624,7 @@ export function buildParlour(theme: Theme): RoomBuild {
 
     // P04: three brushed steel taps with their drip tray, and the
     // pipework behind them -- fixed, as page 07 asks, not animated.
-    const trayX = FOUNTAIN_X - 0.7;
+    const trayX = FOUNTAIN_X - 0.52;
     const tray = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.035, 0.3), steel());
     tray.position.set(trayX, 0.95, FOUNTAIN_Z - 0.04);
     group.add(tray);
@@ -1645,7 +1654,7 @@ export function buildParlour(theme: Theme): RoomBuild {
 
     // P05: the mixer. A mint pedestal, a chrome spindle, a guard over
     // the shaft and a cup under it. Page 07: the guard stays static.
-    const mixX = FOUNTAIN_X + 0.78;
+    const mixX = FOUNTAIN_X + 0.66;
     const ped = b(0.3, 0.1, 0.3, P.panel, mixX, 0.985, FOUNTAIN_Z - 0.06);
     group.add(ped);
     const column = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.46, 12), steel());
@@ -1671,18 +1680,21 @@ export function buildParlour(theme: Theme): RoomBuild {
 
     // P12: the cleaning kit. A closed cabinet under the staff end, a
     // folded microfiber cloth on it, and the drip tray under the mixer.
-    // In the gap between the service counter and the fountain, against
-    // the wall: out of the staff door's swing, and page 08 wants it
-    // closed and out of the way rather than beside the pickup.
-    const cabX = 0.9;
-    const cabZ = -IZ + 0.25;
-    const cab = panel(0.7, 0.8, 0.44, lamTex, cabX, 0.4, cabZ, [2, 2]);
-    group.add(cab);
-    group.add(b(0.72, 0.05, 0.46, P.panel, cabX, 0.825, cabZ));
-    group.add(b(0.03, 0.12, 0.03, P.metal, cabX, 0.62, cabZ + 0.23));
-    add(cabX, 0.42, cabZ, 0.72, 0.85, 0.46);
-    contact(cabX, cabZ, 0.7, 0.44);
-    const cloth = b(0.16, 0.03, 0.12, mute(hex(P.panel), 0.8, 0.06), cabX, 0.865, cabZ);
+    /*
+      * The cleaning cupboard is a door in the fountain counter's own
+      * base, not a cabinet standing beside it.
+      *
+      * Page 08 asks for "1 closed cabinet... no exposed chemicals" and
+      * says nothing about it being free-standing. In a ten-metre shop a
+      * separate carcass costs a metre of wall that the gelato case and
+      * the service counter both need, and a cupboard under the fountain
+      * is where the cloths actually live.
+      */
+    const cabX = FOUNTAIN_X - 0.72;
+    const cabZ = FOUNTAIN_Z + 0.34;
+    group.add(b(0.62, 0.66, 0.03, mute(hex(P.panel), 0.85, -0.07), cabX, 0.43, cabZ));
+    group.add(b(0.04, 0.04, 0.03, P.metal, cabX + 0.24, 0.6, cabZ + 0.02));
+    const cloth = b(0.16, 0.03, 0.12, mute(hex(P.panel), 0.8, 0.06), FOUNTAIN_X - 0.95, 0.945, FOUNTAIN_Z + 0.16);
     group.add(cloth);
     const dripTray = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.22), steel());
     dripTray.position.set(mixX, 1.045, FOUNTAIN_Z - 0.02);
@@ -1816,7 +1828,7 @@ export function buildParlour(theme: Theme): RoomBuild {
   }
   DESK_Z.forEach((dz, i) => {
     const seat = LAYOUT.seats[i];
-    if (seat) studyChair(5.1, dz, Math.PI / 2);
+    if (seat) studyChair(4.1, dz, Math.PI / 2);
     kit(kitBooks, kitPencils, kitCoasters, DESK_X - 0.08, 0.751, dz, Math.PI / 2);
   });
 
@@ -1847,8 +1859,8 @@ export function buildParlour(theme: Theme): RoomBuild {
     contact(TABLE_X, TABLE_Z, 3.2, 1.15, 0.1);
 
     for (const sx of [-1.0, 0.1, 1.2]) {
-      studyChair(sx, -0.575, 0);
-      studyChair(sx, 1.175, Math.PI);
+      studyChair(sx, -0.775, 0);
+      studyChair(sx, 0.975, Math.PI);
       kit(kitBooks, kitPencils, kitCoasters, sx, 0.751, TABLE_Z - 0.42, 0);
       kit(kitBooks, kitPencils, kitCoasters, sx, 0.751, TABLE_Z + 0.42, Math.PI);
     }
@@ -1987,30 +1999,30 @@ export function buildParlour(theme: Theme): RoomBuild {
     // F08: two stools, .43 m round lavender pads at .63 m.
     for (const sz of [2.2, 3.0]) {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.035, 16), steel());
-      base.position.set(4.95, 0.018, sz);
+      base.position.set(3.95, 0.018, sz);
       group.add(base);
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.58, 12), steel());
-      col.position.set(4.95, 0.31, sz);
+      col.position.set(3.95, 0.31, sz);
       group.add(col);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 6, 16), steel());
-      ring.position.set(4.95, 0.19, sz);
+      ring.position.set(3.95, 0.19, sz);
       ring.rotation.x = Math.PI / 2;
       group.add(ring);
       const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.035, 20), steel());
-      seat.position.set(4.95, 0.598, sz);
+      seat.position.set(3.95, 0.598, sz);
       group.add(seat);
       const pad = new THREE.Mesh(
         new THREE.CylinderGeometry(0.212, 0.2, 0.055, 20),
         surface({ map: lavVinylTex.clone(), color: 0xffffff })
       );
-      pad.position.set(4.95, 0.638, sz);
+      pad.position.set(3.95, 0.638, sz);
       group.add(pad);
       // The .43 m seat plus its footprint, and deliberately not under
       // .43: cameraBlocked waves through anything narrower than .62
       // world units on both axes, and a stool a player is sitting on is
       // not a fence post the lens should fly through.
-      add(4.95, 0.33, sz, 0.46, 0.63, 0.46);
-      contact(4.95, sz, 0.38, 0.38, 0.03);
+      add(3.95, 0.33, sz, 0.46, 0.63, 0.46);
+      contact(3.95, sz, 0.38, 0.38, 0.03);
       kit(kitBooks, kitPencils, kitCoasters, SCOUNT_X - 0.1, 0.921, sz, Math.PI / 2);
     }
   }
@@ -2031,7 +2043,7 @@ export function buildParlour(theme: Theme): RoomBuild {
     add(qx, 0.4, QUIET_Z, 1.17, 0.75, 0.54);
     contact(qx, QUIET_Z, 1.15, 0.52);
     taskLamp(qx + 0.42, 0.751, QUIET_Z + 0.16, i % 2 ? 0.4 : -0.4);
-    studyChair(qx, 3.68, 0);
+    studyChair(qx, 2.88, 0);
     kit(kitBooks, kitPencils, kitCoasters, qx - 0.08, 0.751, QUIET_Z - 0.06, 0);
   });
 
@@ -2044,7 +2056,7 @@ export function buildParlour(theme: Theme): RoomBuild {
    * fixtures are all modelled and lit glass, and the pool is one light
    * per run, sat at lamp height in the middle of it.
    */
-  for (const [lx, lz] of [[DESK_X - 0.4, -1.0], [0.6, QUIET_Z - 0.5]] as [number, number][]) {
+  for (const [lx, lz] of [[DESK_X - 0.4, -0.6], [0.7, QUIET_Z - 0.5]] as [number, number][]) {
     const light = new THREE.PointLight(tint(P.warm), lamp * 0.43 * 2.6, 5.4, 1.6);
     light.position.set(lx, 1.1, lz);
     group.add(light);
@@ -2061,7 +2073,7 @@ export function buildParlour(theme: Theme): RoomBuild {
     group.add(mat);
     flat.push(mat);
     group.add(b(0.96, 0.016, 0.66, mute(hex(P.paper), 0.9, 0), DOOR_X, 0.004, IZ - 0.45));
-    const rx = DOOR_X + 1.0;
+    const rx = DOOR_X + 0.9;
     for (const pz of [IZ - 1.6, IZ - 0.1] as number[]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.92, 10), steel());
       post.position.set(rx, 0.46, pz);
@@ -2143,9 +2155,9 @@ export function buildParlour(theme: Theme): RoomBuild {
     // Three framed original dessert prints: two on the booth wall, one
     // on the south wall beside the quiet desks.
     const frames: [number, number, number, number, 'x' | 'z'][] = [
-      [-IX + 0.08, 1.85, -1.5, 0, 'z'],
-      [-IX + 0.08, 1.85, 2.3, 1, 'z'],
-      [3.9, 1.9, IZ - 0.08, 2, 'x'],
+      [-IX + 0.08, 1.85, -1.8, 0, 'z'],
+      [-IX + 0.08, 1.85, 2.2, 1, 'z'],
+      [3.9, 1.85, IZ - 0.08, 2, 'x'],
     ];
     for (const [fx, fy, fz, seed, facing] of frames) {
       const w = facing === 'z' ? 0.06 : 0.48;
@@ -2169,10 +2181,10 @@ export function buildParlour(theme: Theme): RoomBuild {
     }
 
     // The tiny ice cream sign at the entry, beside the door.
-    const sign = panel(0.34, 0.34, 0.03, signTexture(), DOOR_X + 0.85, 1.75, IZ - 0.06, [1, 1], { matte: true });
+    const sign = panel(0.34, 0.34, 0.03, signTexture(), DOOR_X - 0.85, 1.75, IZ - 0.06, [1, 1], { matte: true });
     group.add(sign);
     shell.push(sign);
-    const signFrame = b(0.4, 0.4, 0.02, P.accent, DOOR_X + 0.85, 1.75, IZ - 0.04);
+    const signFrame = b(0.4, 0.4, 0.02, P.accent, DOOR_X - 0.85, 1.75, IZ - 0.04);
     group.add(signFrame);
     shell.push(signFrame);
   }
@@ -2213,7 +2225,7 @@ export function buildParlour(theme: Theme): RoomBuild {
     }
   }
 
-  const motes = makeDust(28, { x: 11, y: 2.6, z: 8 }, P.textile2, 0.04, 0.2);
+  const motes = makeDust(24, { x: 9, y: 2.5, z: 6.6 }, P.textile2, 0.04, 0.2);
   group.add(motes);
 
   /* ---------------------- into the game's units ----------------------- */

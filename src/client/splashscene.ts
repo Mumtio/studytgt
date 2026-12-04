@@ -116,9 +116,9 @@ const SHOTS = {
     // along the windows would be four desks and a wall.
     //
     // In the parlour's scaled metres, the same ones its seats are in.
-    target: new THREE.Vector3(-5.0, 1.4, -5.2),
-    eye: { x: 4.2, z: 5.0, swingX: 2.8, swingZ: 1.0, y: 3.0 },
-    lap: { x: -0.5, z: 3.2, rx: 2.6, rz: 1.2 },
+    target: new THREE.Vector3(-4.2, 1.3, -4.3),
+    eye: { x: 3.4, z: 4.0, swingX: 2.2, swingZ: 0.8, y: 2.6 },
+    lap: { x: -0.4, z: 2.4, rx: 2.0, rz: 1.0 },
   },
 } as const;
 
