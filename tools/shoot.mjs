@@ -44,10 +44,11 @@ export const ALL_THEMES = [
   'train',
   'lodge',
   'greenhouse',
+  'teahouse',
 ];
 
 /** One per layout and one night room: enough to catch most breakage fast. */
-const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge'];
+const DEFAULT_THEMES = ['library', 'park-golden', 'train', 'greenhouse', 'lodge', 'teahouse'];
 
 /**
  * Framed views, per room.
@@ -86,7 +87,48 @@ const LODGE_POSES = [
   { name: 'third', pose: { x: LS(0.5), z: LS(0.95), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
 ];
 
+/** And the teahouse's, from TEAHOUSE_SCALE. */
+const HS = (n) => n * 1.2;
+
+/**
+ * Views written in the teahouse plan's own metres, centred on the deck,
+ * and scaled the same way the room is. The last three ask the question
+ * this room was built around: the camera is let right out over the pond,
+ * and whatever it is looking through has to get out of the way.
+ */
+const TEAHOUSE_POSES = [
+  // The three-quarter view page 01 frames the whole pavilion from: in
+  // from the south-west corner, low tables ahead, pond desks beyond.
+  { name: 'room', pose: { x: HS(-3.4), z: HS(2.8), yaw: 2.29, camYaw: 2.29, camPitch: -0.05, first: true } },
+  // The tea prep counter and the two display shelves, from the room.
+  { name: 'counter', pose: { x: HS(-3.4), z: HS(-1.3), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.08, first: true } },
+  // The two low shared tables, from the north, close enough to read one.
+  { name: 'tables', pose: { x: HS(-0.4), z: HS(-2.5), yaw: 0, camYaw: 0, camPitch: -0.18, first: true } },
+  // The four pond-view desks against the east glazing.
+  { name: 'ponddesks', pose: { x: HS(2.2), z: HS(-1.9), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.08, first: true } },
+  // The open verandah, the rail and the water past it.
+  { name: 'verandah', pose: { x: HS(2.2), z: HS(2.5), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.05, first: true } },
+  // The tatami lounge corner and its two floor chairs.
+  { name: 'lounge', pose: { x: HS(-1.8), z: HS(0), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.12, first: true } },
+  // The quiet desks and their dividers, which is a study room's own test.
+  { name: 'quiet', pose: { x: HS(0), z: HS(1.3), yaw: 0, camYaw: 0, camPitch: -0.16, first: true } },
+  // The entry: the shoe cabinet, the opening and the bridge beyond it.
+  { name: 'entry', pose: { x: HS(-3.4), z: HS(1.2), yaw: 0, camYaw: 0, camPitch: -0.05, first: true } },
+  // Straight up into the rafters, where the roof and the lanterns are.
+  { name: 'roof', pose: { x: 0, z: HS(1.2), yaw: Math.PI, camYaw: Math.PI, camPitch: 0.4, first: true } },
+  // From behind the avatar, because how big a study buddy is against
+  // its own furniture is only visible from outside it.
+  { name: 'third', pose: { x: HS(-1.3), z: HS(-2.0), yaw: 0, camYaw: 0, camPitch: -0.16, dist: 4.0, first: false } },
+  // The camera out over the pond, looking back in through the east side.
+  { name: 'outside', pose: { x: HS(2.4), z: HS(2.2), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.1, dist: 9.0, first: false } },
+  // And the same question asked of the shoji wall on the west.
+  { name: 'through', pose: { x: HS(-2.6), z: HS(0), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.1, dist: 8.0, first: false } },
+  // From above the ridge, looking down through the roof.
+  { name: 'overhead', pose: { x: 0, z: HS(1.0), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.8, dist: 8.5, first: false } },
+];
+
 const POSES = {
+  teahouse: TEAHOUSE_POSES,
   lodge: LODGE_POSES,
   // The conservatory is laid out in its spec's metres multiplied through
   // by GREENHOUSE_SCALE, so these views are written in the plan's own
