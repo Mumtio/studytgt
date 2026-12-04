@@ -249,6 +249,10 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   train: [],
   greenhouse: GREENHOUSE_NPCS,
   lodge: LODGE_NPCS,
+  // Page 11 names six for the stationery shop, four of whom take seats;
+  // they arrive with the gameplay pass, after the room itself has been
+  // signed off, as the carriage's did.
+  paper: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {

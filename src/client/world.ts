@@ -1,6 +1,7 @@
 import type { Theme } from '../shared/rooms';
 import { buildGreenhouse } from './greenhouse';
 import { buildLodge } from './lodge';
+import { buildPaper } from './paper';
 import { buildPark } from './park';
 import { buildTrain } from './train';
 import { buildRoom } from './scene';
@@ -19,5 +20,6 @@ export function buildWorld(theme: Theme): RoomBuild {
   if (theme.layout === 'train') return buildTrain(theme);
   if (theme.layout === 'greenhouse') return buildGreenhouse(theme);
   if (theme.layout === 'lodge') return buildLodge(theme);
+  if (theme.layout === 'paper') return buildPaper(theme);
   return buildRoom(theme);
 }

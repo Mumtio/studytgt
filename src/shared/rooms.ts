@@ -365,7 +365,118 @@ export const LODGE_SEATS: Seat[] = [
   { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 4.5 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [4.37 * LS, 5.4 * LS], snack: [4.63 * LS, 5.4 * LS] } },
 ];
 
-export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge';
+/* ------------------------------------------------------------------ *
+ * The Paper Corner.
+ *
+ * A 16 x 12 m Japanese-inspired stationery shop on an overcast morning,
+ * from its environment spec. Page 03's plan is a 16 x 12 grid measured
+ * from the north-west corner; everything below is that plan with the
+ * origin moved to the middle of the room, so a spec coordinate (sx, sz)
+ * becomes (sx - 8, sz - 6) and then takes the scale.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The shop is drawn in the spec's metres and then set down this much
+ * larger, for the reason the lodge and the carriage are.
+ *
+ * Page 05 gives a 0.84 m chair, a 0.75 m desk and a 0.46 m stool: real
+ * furniture for real people. The study buddies are not people, and at
+ * true human size they sit with the desk at eye level. 1.45 is the
+ * lodge's number and it is kept here deliberately, so a player walking
+ * from one room to the other finds chairs at the same height: 0.45 x
+ * 1.45 is 0.65, which is the chair the rest of the game already uses.
+ *
+ * Every length on pages 04-08 is kept and multiplied by this one
+ * number, so the proportions are exactly the plan's and only the unit
+ * changes.
+ */
+export const PAPER_SCALE = 1.45;
+/** Short, because every number in this section is written through it. */
+const PS = PAPER_SCALE;
+
+/**
+ * Half the shop: 12 m east-west, 8 m north-south, inner faces.
+ *
+ * Page 03 heads its plan "16 x 12 m conceptual footprint", and this is
+ * 12 x 8. The reduction is deliberate and it is the plan's own licence:
+ * page 03 calls the coloured boxes "allocation zones, not literal
+ * furniture footprints", and page 18 closes with "The floor plan is a
+ * conceptual zone map, not a construction drawing. Validate
+ * implementation against the existing game before locking the technical
+ * defaults."
+ *
+ * Validated against the game, 16 x 12 is a hall. Every piece of
+ * furniture on pages 05 and 06 is built at the exact dimensions given
+ * and all eighteen seats are here; what came out is the empty floor
+ * between them, which at the original footprint left four metres of
+ * bare boards between the craft table and the quiet desks. The spec's
+ * one hard circulation rule -- "Keep 1.2 m clear primary routes" -- is
+ * still met everywhere, and the narrowest route in the room is 1.64 m.
+ *
+ * The shop is meant to feel like a corner shop. A 3.2 m ceiling over
+ * 96 m2 reads as one; over 192 m2 it reads as a supermarket.
+ */
+export const PAPER_HALF_X = 6 * PS;
+export const PAPER_HALF_Z = 4 * PS;
+
+/** Page 04 A06: a 3.2 m ivory plaster ceiling. Low, which is the cosiness. */
+export const PAPER_CEIL = 3.2 * PS;
+
+/**
+ * Seat heights in the spec's metres, read off the furniture page and off
+ * what client/paper.ts actually builds, not guessed. Every piece stacks a
+ * cushion or a pad on its frame, and a value a few centimetres low sinks
+ * the animal into the seat.
+ */
+/** F04 study chair: 0.84 m overall, oak frame plus the butter-yellow pad. */
+const SEAT_STUDY = 0.45 * PS;
+/** F06 journal armchair: 0.9 m overall, deeper cushion so it sits lower. */
+const SEAT_JOURNAL = 0.42 * PS;
+/** F08 pen-test stool: 0.46 m, the round blue cushion is the whole seat. */
+const SEAT_STOOL = 0.46 * PS;
+
+/**
+ * Eighteen usable seats, zone by zone, exactly the count page 03 gives:
+ * 4 letter desks, 2 journal lounge, 6 craft table, 2 pen testing,
+ * 4 quiet writing desks. The paper wall, the checkout and the entry rack
+ * carry no seats, as the plan says.
+ *
+ * Page 03 says its own dots are schematic -- "Colored boxes indicate
+ * allocation zones, not literal furniture footprints" -- so each seat is
+ * placed where pages 05-06 put its furniture inside its zone, not where
+ * the diagram's row of circles falls.
+ */
+export const PAPER_SEATS: Seat[] = [
+  // 03 Letter desks: four F03 desks against the east glass, every seat
+  // facing out into the street. Page 05 calls them "window side".
+  { id: 'letter1', kind: 'chair', label: 'Letter desk, by the north end', x: 4.85 * PS, z: -3.3 * PS, ry: E, seatY: SEAT_STUDY },
+  { id: 'letter2', kind: 'chair', label: 'Letter desk, second', x: 4.85 * PS, z: -2.3 * PS, ry: E, seatY: SEAT_STUDY },
+  { id: 'letter3', kind: 'chair', label: 'Letter desk, third', x: 4.85 * PS, z: -1.3 * PS, ry: E, seatY: SEAT_STUDY },
+  { id: 'letter4', kind: 'chair', label: 'Letter desk, by the counter', x: 4.85 * PS, z: -0.3 * PS, ry: E, seatY: SEAT_STUDY },
+  // 04 Journal lounge: two F06 armchairs turned in towards the low table
+  // between them, backs to the west wall's panelling.
+  { id: 'journal1', kind: 'armchair', label: 'Journal armchair, north side', x: -4.9 * PS, z: -0.95 * PS, ry: S, seatY: SEAT_JOURNAL },
+  { id: 'journal2', kind: 'armchair', label: 'Journal armchair, south side', x: -4.9 * PS, z: 0.95 * PS, ry: N, seatY: SEAT_JOURNAL },
+  // 05 Craft study table: 3.1 m of light oak in the middle of the shop,
+  // three chairs a side, the tool tray down the centre line.
+  { id: 'craft1', kind: 'chair', label: 'Craft table, north west', x: -1.05 * PS, z: -1.05 * PS, ry: S, seatY: SEAT_STUDY },
+  { id: 'craft2', kind: 'chair', label: 'Craft table, north middle', x: 0, z: -1.05 * PS, ry: S, seatY: SEAT_STUDY },
+  { id: 'craft3', kind: 'chair', label: 'Craft table, north east', x: 1.05 * PS, z: -1.05 * PS, ry: S, seatY: SEAT_STUDY },
+  { id: 'craft4', kind: 'chair', label: 'Craft table, south west', x: -1.05 * PS, z: 1.05 * PS, ry: N, seatY: SEAT_STUDY },
+  { id: 'craft5', kind: 'chair', label: 'Craft table, south middle', x: 0, z: 1.05 * PS, ry: N, seatY: SEAT_STUDY },
+  { id: 'craft6', kind: 'chair', label: 'Craft table, south east', x: 1.05 * PS, z: 1.05 * PS, ry: N, seatY: SEAT_STUDY },
+  // 06 Pen testing: two stools at the east counter, page 06's own wall.
+  { id: 'pen1', kind: 'stool', label: 'Pen testing counter, north stool', x: 4.95 * PS, z: 1.2 * PS, ry: E, seatY: SEAT_STOOL },
+  { id: 'pen2', kind: 'stool', label: 'Pen testing counter, south stool', x: 4.95 * PS, z: 2.0 * PS, ry: E, seatY: SEAT_STOOL },
+  // 08 Quiet writing desks: four along the south wall under the
+  // shopfront, each with its own lamp. Page 06 says approach from north.
+  { id: 'quiet1', kind: 'chair', label: 'Quiet writing desk, first', x: -2.2 * PS, z: 2.94 * PS, ry: S, seatY: SEAT_STUDY },
+  { id: 'quiet2', kind: 'chair', label: 'Quiet writing desk, second', x: -0.75 * PS, z: 2.94 * PS, ry: S, seatY: SEAT_STUDY },
+  { id: 'quiet3', kind: 'chair', label: 'Quiet writing desk, third', x: 0.7 * PS, z: 2.94 * PS, ry: S, seatY: SEAT_STUDY },
+  { id: 'quiet4', kind: 'chair', label: 'Quiet writing desk, fourth', x: 2.15 * PS, z: 2.94 * PS, ry: S, seatY: SEAT_STUDY },
+];
+
+export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge' | 'paper';
 
 export type Layout = {
   id: LayoutId;
@@ -401,6 +512,31 @@ export type Layout = {
    * no room changes unless it asks to.
    */
   camMinArm?: number;
+  /**
+   * Whether furniture is allowed to shorten the camera arm.
+   *
+   * Set, it is not. A `camInside` room already works this way, and the
+   * reason is in `clearArmFraction`: sweeping the lens round a room full
+   * of chairs and partitions means the arm is blocked for part of every
+   * turn and clear for the rest, so the distance changes while the
+   * player is only rotating. That reads as the game zooming by itself,
+   * and next to a tall shelf it reads as the lens diving into the
+   * avatar's back.
+   *
+   * `camInside` buys that smoothness by making the camera box a hard
+   * wall, which is the other half of the problem: the lens can never get
+   * behind a wall, and a wall only fades once the lens is behind it. So
+   * the carriage and the lodge are smooth but sealed in.
+   *
+   * This flag is the half worth having on its own. The room keeps an
+   * open shell -- the camera flies out through the walls and whichever
+   * panel is in the way fades -- and the arm still stops jumping,
+   * because the only things left to clamp it are the camera box, which
+   * is a smooth geometric limit, and `camMinArm`.
+   *
+   * Left out, nothing changes for any room that does not ask.
+   */
+  camFreeArm?: boolean;
   /** Where a new arrival lands, and the yaw they land facing. */
   spawn: { x: number; z: number; yaw: number };
   /** Somewhere open, used when a seat's standing spot cannot be placed. */
@@ -559,6 +695,61 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'ALCOVE', x: 7.2 * LS, z: 2.0 * LS },
       { name: 'ENTRY', x: -6.2 * LS, z: 5.4 * LS },
       { name: 'QUIET', x: 2.0 * LS, z: 5.3 * LS },
+    ],
+  }),
+  paper: mkLayout('paper', PAPER_SEATS, {
+    // The inside faces of the shell, less the player's own radius.
+    bounds: { x: 5.6 * PS, z: 3.6 * PS },
+    /*
+     * Well outside the shop, and over its roof.
+     *
+     * This room is meant to be looked into. Not `camInside`: the lens
+     * goes out through the walls and the panel in the way fades, which
+     * is the whole reason the shell is grouped into panels at all. The
+     * box is three and a half metres clear of every wall so the camera
+     * is properly behind one before it is asked to fade -- a box that
+     * stopped at the boards left the lens jammed against the inside of
+     * a wall that was still solid, which is the bug this avoids.
+     *
+     * maxY clears the 3.2 m ceiling by a good margin, so the lens can
+     * rise above the roof and look straight down into the shop with the
+     * ceiling faded out of the way.
+     */
+    camBounds: { x: 8.8 * PS, z: 6.8 * PS, minY: 0.9, maxY: 5.2 * PS },
+    /*
+     * Eighteen seats, three paper racks, two cabinets and a 3.1 m craft
+     * table in the middle: the shop is dense, so the arm has to be
+     * allowed all the way in when something is in the way, or it stops
+     * half a desk short and the frame is the inside of a table.
+     */
+    camMinArm: 0.9,
+    // And nothing in the room is allowed to shorten it on its own. See
+    // the field's own note: this is what stops the view breathing in and
+    // out while the player stands still and turns.
+    camFreeArm: true,
+    /*
+     * The middle of the shop, not the doorway.
+     *
+     * The spec puts the entrance in the south-west corner and the door
+     * is built there, but spawning in it would put the player's back
+     * 0.6 m from two walls at once, so the camera would have nowhere to
+     * stand and would open into the boards. This is the clear 2 m
+     * east-west route between the craft table and the quiet desks, with
+     * better than four metres behind it: the view north takes in the
+     * craft table, the checkout and the paper wall at once, with the
+     * east windows throwing light across all three.
+     */
+    spawn: { x: -0.5 * PS, z: 2.1 * PS, yaw: N },
+    fallback: { x: -0.5 * PS, z: 2.1 * PS },
+    places: [
+      { name: 'PAPER', x: -3.8 * PS, z: -3.3 * PS },
+      { name: 'CHECKOUT', x: -0.1 * PS, z: -3.0 * PS },
+      { name: 'LETTERS', x: 5.4 * PS, z: -1.8 * PS },
+      { name: 'LOUNGE', x: -4.9 * PS, z: 0 },
+      { name: 'CRAFT', x: 0, z: 0 },
+      { name: 'PENS', x: 5.5 * PS, z: 1.6 * PS },
+      { name: 'ENTRY', x: -4.4 * PS, z: 3.0 * PS },
+      { name: 'QUIET', x: 0, z: 3.5 * PS },
     ],
   }),
 };
@@ -831,6 +1022,60 @@ export const LODGE_PALETTE = {
   cool: 0xd4e8f9,
   /** UI focus / selection. */
   focus: 0xf0a6a5,
+} as const;
+
+/**
+ * The Paper Corner's locked colour contract: the sixteen tokens off page
+ * 02 of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule they are kept under -- "Use the accompanying
+ * JSON tokens verbatim for unlit base colors. Lighting and shadows are
+ * separate layers, never replacements... Any new material must reference
+ * one of these tokens or be approved explicitly." So nothing in the shop
+ * picks a colour; everything names a token, and the handful of values
+ * the spec defines on its own asset pages (the food HEXes on pages 09
+ * and 10, the six NPC fur colours on page 11) are listed beside the
+ * asset that uses them rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions: 42% warm ivory, 22% light oak,
+ * 15% powder blue, 10% butter yellow, 7% dusty mauve, 4% dark ink and
+ * muted green. That is why ivory plaster and oak carry the room, the
+ * blue is the lower wall panels and the cabinet fronts and nothing else,
+ * and the mauve appears on two armchairs and the washi trays.
+ */
+export const PAPER_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xf5efe4,
+  /** Secondary wall / panel. */
+  panel: 0x91afcb,
+  /** Floor / ground. */
+  floor: 0xd8c6aa,
+  /** Main structural finish. */
+  wood: 0x82735e,
+  /** Secondary timber / finish. */
+  wood2: 0xcdb28c,
+  /** Metal / hardware. */
+  metal: 0xa58d72,
+  /** Main textile. */
+  textile: 0xe8cb85,
+  /** Secondary textile. */
+  textile2: 0xc69ab8,
+  /** Focal accent. */
+  accent: 0x537f91,
+  /** Foliage / exterior plant. */
+  leaf: 0x819b77,
+  /** Paper / ceramic light. */
+  paper: 0xfff8e8,
+  /** Deep shadow / outline. */
+  shadow: 0x393d42,
+  /** Exterior / sky. */
+  sky: 0xb6c9d7,
+  /** Warm lamp emission. */
+  warm: 0xffe0ad,
+  /** Cool light emission. */
+  cool: 0xd8e8f2,
+  /** Focus / selection. */
+  focus: 0x337f85,
 } as const;
 
 function parkTheme(
@@ -1158,6 +1403,90 @@ export const THEMES: Theme[] = [
     fog: 0x7e97af,
     outside: 'snow',
     accent: LODGE_PALETTE.accent,
+  },
+  {
+    id: 'paper',
+    name: 'The Paper Corner',
+    blurb:
+      'A Japanese-inspired stationery shop. Slanted racks of paper, a long craft table, test pens on a string, and a quiet street through the glass on an overcast morning.',
+    layout: 'paper',
+    // Shaded, not outlined. Page 01 asks for "rounded but physically
+    // plausible objects, textured matte materials, clean silhouettes",
+    // and page 02 forbids a flat recolour; a room of ivory plaster and
+    // pale oak inside a thick ink line reads as a cartoon, and the one
+    // thing carrying a 42%-ivory room is falloff across a surface.
+    look: 'pixel',
+    /**
+     * OVERCAST MORNING, the spec's one default atmosphere, as a preset.
+     *
+     * Page 14 gives these as normalised weights rather than as a time of
+     * day: overcast window #D8E8F2 at 0.58, ceiling diffusers #FFF8E8 at
+     * 0.35, task lamps #FFE0AD at 0.48, checkout pendants at 0.42, a
+     * display strip at 0.22. The two that belong to the room as a whole
+     * are here; the lamps, the pendants and the strip are lights in
+     * client/paper.ts, where their radii can be what page 14 asks for.
+     *
+     * The key comes from the east at a low angle because that is where
+     * the glass is, and page 14 says so in as many words: "Diffuse from
+     * east; no hard shadows". It is cool and weak on purpose -- an
+     * overcast sky is a big soft source, not a sun -- and the warmth in
+     * the room comes from the lamps rather than from a filter over
+     * everything, which page 02 forbids outright.
+     */
+    light: {
+      time: 'morning',
+      // Low and from the east: a bright overcast sky seen through a
+      // shopfront, not a sun. High enough to reach the back of the room
+      // across sixteen metres, low enough to rake the floorboards.
+      sunElev: 27,
+      sunBearing: 90,
+      sunColor: PAPER_PALETTE.cool,
+      // 0.58 is page 14's overcast window level. It is the brightest
+      // thing in the room, as it should be in a shop with one glass
+      // wall, but it is under a sun's intensity because there is no sun.
+      key: 0.58,
+      // 0.35, page 14's ceiling diffusers: "Broad neutral light; no
+      // blowout on paper". The room is 42% ivory and 15% paper white, so
+      // this is the number that decides whether the shop reads as paper
+      // or as a lightbox. It is deliberately low.
+      ambient: 0.35,
+      hemiSky: PAPER_PALETTE.cool,
+      // The bounce comes off a pale oak floor. With the shadow token
+      // here the ivory plaster saw cool sky above and charcoal below and
+      // resolved as wet concrete; the floor token puts the timber back
+      // under it without touching a base colour.
+      hemiGround: PAPER_PALETTE.floor,
+      hemi: 0.52,
+      // Warm fill, not a warm filter. Page 02 forbids an orange wash and
+      // page 14 repeats it, so this is the lamps' bounce off the oak at
+      // the back of the shop rather than a tint on the whole frame.
+      fillColor: PAPER_PALETTE.warm,
+      fill: 0.3,
+      lantern: 1,
+      // Under 1.0 on purpose. The brief asks for calm, muted, contrastive
+      // colour, and exposure is the one control that would undo the whole
+      // palette by lifting every surface at once -- which in a room this
+      // pale means blowing the paper out to white, the single thing page
+      // 02 forbids by name ("No pure white glare").
+      exposure: 0.96,
+    },
+    floor: PAPER_PALETTE.floor,
+    // There is no rug in the shop. Page 05's main textile is the butter
+    // yellow on fourteen chair pads, so the rug role carries that.
+    rug: PAPER_PALETTE.textile,
+    wall: PAPER_PALETTE.wall,
+    // Page 04 A02: a 1.0 m dusty blue lower panel under ivory plaster.
+    wainscot: PAPER_PALETTE.panel,
+    wood: PAPER_PALETTE.wood,
+    wood2: PAPER_PALETTE.wood2,
+    // A flat overcast morning: pale grey-blue all the way down, with no
+    // sun anywhere in it. Atmosphere rather than a surface, so it sits
+    // outside the locked set, as the lodge's dusk and the carriage's sea
+    // do.
+    sky: [0xa8bccc, 0xb6c9d7, 0xcfdce4],
+    fog: 0xbcccd6,
+    outside: 'morning',
+    accent: PAPER_PALETTE.accent,
   },
 ];
 

@@ -742,6 +742,29 @@ const CASTS: Record<LayoutId, RoomCast> = {
    */
   lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
   greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.6] },
+  /**
+   * The Paper Corner's six named NPCs are specified on page 11 but not
+   * built yet: the shop has been modelled first, and its cast comes
+   * with the gameplay pass, as the carriage's did. An empty cast is a
+   * room with nobody in it, not a crash.
+   *
+   * Two of the six are staff and belong here rather than in
+   * server/core/npc.ts, because page 11 gives them non-study anchors:
+   * N01 Emi Rabbit, who keeps the checkout, stamps receipts and wraps
+   * notebooks, and N05 Finn Mouse, who restocks the paper rack and
+   * aligns the tape trays. The other four take seats.
+   *
+   * The steam marker is parked over the checkout's wrapping end, where
+   * page 09's lidded cups are handed over. Page 16 keeps liquid away
+   * from merchandise, so this is the one place in the shop a hot drink
+   * is allowed to sit uncapped, and it runs on a duty cycle like the
+   * lodge's kettle rather than steaming all day.
+   */
+  paper: {
+    specs: [],
+    steam: [0.9, 1.4, -6.09],
+    steamDuty: { on: 6, gap: [50, 110] },
+  },
 };
 
 export type ResidentWorld = {

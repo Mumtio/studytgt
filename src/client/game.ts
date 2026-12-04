@@ -940,7 +940,29 @@ function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number 
   const minArm = inside ? 0.9 : layout.camMinArm;
   const floor =
     minArm !== undefined ? (len > 1e-4 ? Math.min(1, minArm / len) : 1) : 0.45;
-  const limit = inside ? boundsFraction(anchor, wanted) : 1;
+  /*
+   * A room with an open shell clamps the arm against its camera box too.
+   *
+   * `cameraBlocked` already fails any probe outside the box, so the box
+   * was always enforced -- but as a stepped search, which stops the arm
+   * at whichever of sixteen samples first left the box and then lets the
+   * floor push it back. Clipping the arm against the box directly is the
+   * same containment as a smooth geometric limit, so the lens slides out
+   * to the boundary and stays there instead of stepping in and out of it
+   * as the player turns.
+   */
+  const freeArm = layout.camFreeArm === true;
+  const limit = inside || freeArm ? boundsFraction(anchor, wanted) : 1;
+  /*
+   * Furniture does not shorten the arm in a free-arm room, for exactly
+   * the reasons the `camInside` branch below gives: the walls already
+   * fade, the box already clamps, and the only thing the furniture test
+   * adds is a distance that changes while the player stands still and
+   * rotates. The difference here is that the lens is still allowed out
+   * through the walls, which is what makes the shop something you can
+   * look into rather than only out of.
+   */
+  if (freeArm) return limit;
   /*
    * The floor may not push the lens back into something solid.
    *
@@ -982,7 +1004,7 @@ function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number 
 /**
  * How much of the arm stays inside the room's camera box.
  *
- * For a `camInside` room only. The box used to be enforced by
+ * For a `camInside` or `camFreeArm` room. The box used to be enforced by
  * `cameraBlocked` alone, which stops the arm at the last clear step but
  * never below its floor — so a short enough room pushed the lens through
  * its own wall anyway. Clipping the arm against the box is the same

@@ -66,6 +66,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/lodge-create"
+      },
+      {
+        "label": "Study Together: open The Paper Corner",
+        "description": "Post the stationery shop, paper sorted and the street quiet outside",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/paper-create"
       }
     ]
   },

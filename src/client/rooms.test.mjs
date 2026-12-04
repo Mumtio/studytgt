@@ -954,17 +954,44 @@ ok(
 }
 
 /**
- * And no other room pays for any of it. `glaze` is opt-in; a room that
- * leaves it out must still leave it out, or its walls start fading
- * things that were never glass.
+ * Every glazed room keeps the same contract, and no other room pays for
+ * any of it.
+ *
+ * `glaze` is opt-in. A room that leaves it out must still leave it out,
+ * or its walls start fading things that were never glass; a room that
+ * opts in must satisfy the two rules above for every pane it lists --
+ * a named side has to be a real wall, and anything naming one has to be
+ * transparent and sorted behind the room, or naming the wall achieves
+ * nothing.
  */
+const GLAZED = new Set(['greenhouse', 'paper']);
 for (const theme of THEMES) {
-  if (theme.layout === 'greenhouse') continue;
   const built = buildWorld(theme);
+  if (!GLAZED.has(theme.layout)) {
+    ok(
+      built.glaze === undefined,
+      `${theme.layout}: has picked up a glaze list it never asked for`
+    );
+    continue;
+  }
   ok(
-    built.glaze === undefined,
-    `${theme.layout}: has picked up a glaze list it never asked for`
+    Array.isArray(built.glaze) && built.glaze.length > 0,
+    `${theme.layout}: is a glazed room with nothing in its glaze list`
   );
+  const walls = new Set(['n', 's', 'e', 'w']);
+  for (const mesh of built.glaze) {
+    const side = mesh.userData.glazeSide;
+    if (side === undefined) continue;
+    ok(walls.has(side), `${theme.layout}: glazing names side "${side}", which is not a wall`);
+    ok(
+      mesh.material.transparent === true,
+      `${theme.layout}: a backdrop sheet is opaque, so naming a wall will not fade it`
+    );
+    ok(
+      mesh.renderOrder < 0,
+      `${theme.layout}: a backdrop sheet has no renderOrder, so it can sort over the room`
+    );
+  }
 }
 
 /**
@@ -1019,17 +1046,50 @@ for (const theme of THEMES) {
  * inside the desk it was trying to clear.
  */
 {
-  ok(
-    LAYOUTS.greenhouse.camMinArm === 0.9,
-    `greenhouse: camMinArm is ${LAYOUTS.greenhouse.camMinArm}, so the arm cannot clear its own furniture`
-  );
+  // The two dense rooms that let the lens outside their walls rather
+  // than sealing it in: both are full of furniture, so both need the
+  // arm to be able to come all the way to the player.
+  const CLOSE_IN = { greenhouse: 0.9, paper: 0.9 };
   for (const [id, layout] of Object.entries(LAYOUTS)) {
-    if (id === 'greenhouse') continue;
+    const want = CLOSE_IN[id];
+    if (want === undefined) {
+      ok(
+        layout.camMinArm === undefined,
+        `${id}: has picked up a camMinArm it never asked for`
+      );
+      continue;
+    }
     ok(
-      layout.camMinArm === undefined,
-      `${id}: has picked up a camMinArm it never asked for`
+      layout.camMinArm === want,
+      `${id}: camMinArm is ${layout.camMinArm}, so the arm cannot clear its own furniture`
     );
   }
+}
+
+/**
+ * A free-arm room has to be a room the camera can actually leave.
+ *
+ * `camFreeArm` stops furniture shortening the arm, which leaves the
+ * camera box as the only thing holding the lens in. If that box were
+ * inside the walls the lens could never get behind one, and a wall only
+ * fades once the lens is behind it -- so the player would be left
+ * staring at a solid wall from a camera jammed against it, which is the
+ * exact bug the flag exists to remove. The box must clear the walls.
+ */
+for (const [id, layout] of Object.entries(LAYOUTS)) {
+  if (layout.camFreeArm !== true) continue;
+  ok(
+    layout.camInside !== true,
+    `${id}: is both camFreeArm and camInside, so nothing can ever shorten its arm`
+  );
+  ok(
+    layout.camBounds.x > layout.bounds.x + 1 && layout.camBounds.z > layout.bounds.z + 1,
+    `${id}: camFreeArm but the camera box stops at the walls, so no wall can ever fade`
+  );
+  ok(
+    layout.camMinArm !== undefined,
+    `${id}: camFreeArm with no camMinArm, so the arm falls back to 45% of an unknown length`
+  );
 }
 
 console.log(`rooms ok: ${checks} checks across ${Object.keys(LAYOUTS).length} layouts`);

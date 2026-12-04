@@ -3,6 +3,7 @@ import type { UiResponse } from '@devvit/web/shared';
 import {
   createGreenhousePost,
   createLodgePost,
+  createPaperPost,
   createParkPosts,
   createRoomPost,
   createTrainPost,
@@ -86,5 +87,19 @@ menu.post('/lodge-create', async (c) => {
   } catch (error) {
     console.error('lodge-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the lodge post.' }, 400);
+  }
+});
+
+/** The Paper Corner: one room, one post. */
+menu.post('/paper-create', async (c) => {
+  try {
+    const post = await createPaperPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('paper-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the shop post.' }, 400);
   }
 });
