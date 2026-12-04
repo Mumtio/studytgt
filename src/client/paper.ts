@@ -640,6 +640,32 @@ export function buildPaper(theme: Theme): RoomBuild {
     shell.push(slab);
   }
 
+  /*
+   * A timber joist grid under the plaster.
+   *
+   * The ceiling and the ivory band above the dado are both pale, both
+   * flat and both lit by the same soft ambient, so the top third of
+   * every frame resolved as one featureless wash -- the whole upper
+   * room with nothing in it. Reference 2's shop has an exposed slatted
+   * timber ceiling doing exactly this job.
+   *
+   * Not in `shell`. The track and the pendants are not either, and for
+   * the same reason: when the lens rises over the roof the plaster
+   * fades and what should be left is the structure and the lights
+   * hanging in an open room, not an empty rectangle.
+   */
+  {
+    for (let i = 0; i < 8; i++) {
+      const jz = -(IZ - 0.7) + i * ((IZ * 2 - 1.4) / 7);
+      group.add(b(IX * 2 - 0.1, 0.13, 0.085, P.wood, 0, CEIL - 0.08, jz));
+    }
+    // Two runners the other way, so it reads as a grid rather than as
+    // a row of stripes.
+    for (const rx of [-2.6, 2.6]) {
+      group.add(b(0.085, 0.1, IZ * 2 - 0.2, shade(hexOf(P.wood), -0.04), rx, CEIL - 0.17, 0));
+    }
+  }
+
   /* ----------------------- 01 the paper wall ------------------------ */
 
   /*
@@ -678,7 +704,17 @@ export function buildPaper(theme: Theme): RoomBuild {
     const faceGeo = new THREE.BoxGeometry(0.21, 0.02, 0.28);
     /** Five tiers a rack, which is where the 36 notebooks of P01 live. */
     const TIERS = 5;
-    const SLANT = 0.37;
+    /*
+     * 48 degrees off the horizontal.
+     *
+     * The first pass used 21, which is a shelf with a tilt on it: from
+     * standing height the product lay face-up and the rack read as five
+     * trays of flat card. A real slanted paper rack turns the face
+     * towards the customer, and at this angle a cover reads as a cover
+     * from anywhere on the floor. The board is shallower to match, so
+     * five tiers still fit under the 2.15 m carcass.
+     */
+    const SLANT = 0.84;
     for (const cx of rackX) {
       const zBack = -(IZ - 0.2);
       // Carcass: two ends, a back and a top, in the pale token.
@@ -710,22 +746,24 @@ export function buildPaper(theme: Theme): RoomBuild {
         tier.position.set(cx, y, zBack + 0.02);
         tier.rotation.x = SLANT;
 
-        tier.add(b(1.28, 0.025, 0.36, P.wall, 0, 0, 0));
+        tier.add(b(1.28, 0.025, 0.3, P.wall, 0, 0, 0));
         // The front lip, and the label strip along it: the one piece of
         // dark ink at eye level on this wall, and the detail that makes
         // a fixture read as retail rather than as joinery.
-        tier.add(b(1.28, 0.055, 0.022, P.shadow, 0, 0.028, 0.18));
+        tier.add(b(1.28, 0.05, 0.022, mute(hexOf(P.shadow), 0.6, 0.06), 0, 0.026, 0.15));
         const labels: Piece[] = [];
         for (let i = 0; i < 5; i++) {
-          labels.push({ w: 0.17, h: 0.026, d: 0.005, x: -0.51 + i * 0.255, y: 0.042, z: 0.193 });
+          labels.push({ w: 0.17, h: 0.024, d: 0.005, x: -0.51 + i * 0.255, y: 0.04, z: 0.163 });
         }
         scatter(tier, P.paper, labels);
 
         // Two vertical dividers, splitting the tier into three bays.
         // The old build had one full-height board that read as a blue
         // triangle cutting across every shelf.
+        // Short upright fins, not the full-depth plates the first build
+        // had: at 0.34 deep they read as blue flaps lying on the shelf.
         for (const dx of [-0.213, 0.213]) {
-          tier.add(b(0.016, 0.1, 0.34, P.panel, dx, 0.062, 0));
+          tier.add(b(0.014, 0.07, 0.16, P.panel, dx, 0.047, 0.03));
         }
 
         // Five faces of paper or notebook per tier, lying on the slant
@@ -733,7 +771,7 @@ export function buildPaper(theme: Theme): RoomBuild {
         // thirty-six notebooks of P01 plus sheet stock behind them.
         for (let i = 0; i < 5; i++) {
           const face = new THREE.Mesh(faceGeo, coverMats[Math.floor(rnd() * 4)]!);
-          face.position.set(-0.51 + i * 0.255, 0.024, -0.01);
+          face.position.set(-0.51 + i * 0.255, 0.024, 0.0);
           face.rotation.y = (rnd() - 0.5) * 0.06;
           tier.add(face);
           shell.push(face);
@@ -742,7 +780,7 @@ export function buildPaper(theme: Theme): RoomBuild {
         // the slot is full rather than five cards on an empty board.
         const stock: Piece[] = [];
         for (let i = 0; i < 5; i++) {
-          stock.push({ w: 0.2, h: 0.03, d: 0.1, x: -0.51 + i * 0.255, y: 0.03, z: -0.14 });
+          stock.push({ w: 0.2, h: 0.03, d: 0.09, x: -0.51 + i * 0.255, y: 0.03, z: -0.1 });
         }
         scatter(tier, t % 2 === 0 ? P.paper : shade(hexOf(P.paper), -0.05), stock);
 
@@ -785,6 +823,13 @@ export function buildPaper(theme: Theme): RoomBuild {
     const h = 0.92;
     group.add(b(2.2, 0.06, 0.65, P.wood2, cx0, h - 0.03, cz));
     group.add(b(2.12, h - 0.06, 0.58, P.panel, cx0, (h - 0.06) / 2, cz));
+    // Two sunk panels and a rail, so 2.2 m of counter front is joinery
+    // rather than one flat sheet of blue.
+    for (const px of [-0.52, 0.52]) {
+      group.add(b(0.84, 0.5, 0.02, shade(hexOf(P.panel), -0.06), cx0 + px, 0.42, cz + 0.3));
+      group.add(b(0.76, 0.42, 0.025, shade(hexOf(P.panel), 0.04), cx0 + px, 0.42, cz + 0.306));
+    }
+    group.add(b(2.12, 0.05, 0.03, P.wood, cx0, 0.73, cz + 0.3));
     group.add(b(2.16, 0.1, 0.62, P.wood, cx0, 0.05, cz));
     // Two drawers on the left, with brushed metal pulls.
     for (let i = 0; i < 2; i++) {
@@ -851,6 +896,39 @@ export function buildPaper(theme: Theme): RoomBuild {
       group.add(sh);
       shell.push(sh);
     }
+    /*
+     * And something in them. Page 06 says the cabinets hold "notebooks
+     * and ink bottles"; the first build put the eight P05 bottles on
+     * one shelf and left the other three empty, so a 1.75 m glass case
+     * read as an empty vitrine from every angle in the room.
+     */
+    const stacks: Piece[] = [];
+    const spines: Piece[] = [];
+    const boxed: Piece[] = [];
+    const crnd = seeded(0x2a40 + Math.round(cx * 10));
+    for (let sh = 0; sh < 3; sh++) {
+      const sy = 0.45 + sh * 0.42;
+      if (sh === 1) continue; // the ink shelf, filled by P05 below
+      for (let i = 0; i < 4; i++) {
+        const gx = cx - 0.39 + i * 0.26;
+        if (sh === 0) {
+          // Flat stacks of notebooks, three or four high.
+          for (let k = 0; k < 3 + Math.floor(crnd() * 2); k++) {
+            stacks.push({ w: 0.2, h: 0.022, d: 0.14, x: gx, y: sy + 0.035 + k * 0.023, z: zb });
+          }
+        } else {
+          // Standing spines on the top shelf.
+          spines.push({ w: 0.035, h: 0.26, d: 0.17, x: gx - 0.03, y: sy + 0.14, z: zb });
+          spines.push({ w: 0.035, h: 0.24, d: 0.17, x: gx + 0.03, y: sy + 0.13, z: zb });
+          boxed.push({ w: 0.08, h: 0.06, d: 0.1, x: gx + 0.1, y: sy + 0.04, z: zb });
+        }
+      }
+    }
+    scatter(group, shade(hexOf(P.paper), -0.04), stacks);
+    scatter(group, P.textile2, spines.filter((_, i) => i % 2 === 0));
+    scatter(group, P.panel, spines.filter((_, i) => i % 2 === 1));
+    scatter(group, P.textile, boxed);
+
     // Glass doors: restrained alpha, a visible rim, per page 05.
     for (const sx of [-1, 1]) {
       const pane = new THREE.Mesh(
@@ -991,12 +1069,22 @@ export function buildPaper(theme: Theme): RoomBuild {
     const cx = 0;
     group.add(b(3.1, 0.05, 1.2, P.wood2, cx, 0.725, 0));
     group.add(b(2.98, 0.025, 1.1, shade(hexOf(P.paper), -0.03), cx, 0.697, 0));
+    /*
+     * Trestle ends rather than four legs, so six chairs fit under it.
+     *
+     * In the dark structural token a 0.9 m solid end read as a block
+     * of masonry holding up a plank -- the heaviest object in a shop
+     * made of paper. It is the furniture timber now, and open: two
+     * uprights and a foot rather than one slab.
+     */
     for (const fx of [-1, 1]) {
-      // Trestle ends rather than four legs, so six chairs fit under it.
-      group.add(b(0.08, 0.66, 0.9, P.wood, cx + fx * 1.4, 0.33, 0));
-      group.add(b(0.14, 0.07, 1.04, P.wood, cx + fx * 1.4, 0.035, 0));
+      for (const uz of [-0.36, 0.36]) {
+        group.add(b(0.075, 0.64, 0.09, P.wood2, cx + fx * 1.4, 0.35, uz));
+      }
+      group.add(b(0.09, 0.07, 0.94, P.wood, cx + fx * 1.4, 0.035, 0));
+      group.add(b(0.075, 0.07, 0.78, P.wood2, cx + fx * 1.4, 0.63, 0));
     }
-    group.add(b(2.6, 0.06, 0.08, P.wood, cx, 0.3, 0));
+    group.add(b(2.66, 0.055, 0.075, P.wood2, cx, 0.3, 0));
     // The removable tool tray down the centre line.
     group.add(b(1.5, 0.055, 0.22, P.wood, cx, 0.778, 0));
     group.add(b(1.42, 0.03, 0.16, shade(hexOf(P.wood), 0.06), cx, 0.79, 0));
@@ -1355,7 +1443,10 @@ export function buildPaper(theme: Theme): RoomBuild {
           h: 0.012,
           d: 0.05,
           x: IX - 0.13 - rnd() * 0.06,
-          y: WIN_SILL + 0.19 - t * 0.5,
+          // A 0.5 m trail dropped the vine to within 0.14 m of the
+          // boards, where it read as something spilled rather than as
+          // a plant on a sill.
+          y: WIN_SILL + 0.19 - t * 0.26,
           z: cz + (rnd() - 0.5) * 0.18,
           ry: rnd() * 1.4,
           rz: (rnd() - 0.5) * 0.5,

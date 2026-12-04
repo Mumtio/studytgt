@@ -77,7 +77,7 @@ const PAPER_POSES = [
   // Up the shop from the spawn: the craft table, the checkout and the
   // paper wall in one frame, with the east glass lighting all three.
   // The view the room is sold on.
-  { name: 'room', pose: { x: PS(-0.5), z: PS(2.1), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
+  { name: 'room', pose: { x: PS(3.2), z: PS(2.6), yaw: -2.4, camYaw: -2.4, camPitch: -0.04, first: true } },
   // The paper wall close enough to read a slot: three racks, the blue
   // dividers and thirty-six notebooks.
   { name: 'paperwall', pose: { x: PS(-3.8), z: PS(-1.4), yaw: Math.PI, camYaw: Math.PI, camPitch: 0.02, first: true } },
@@ -89,16 +89,16 @@ const PAPER_POSES = [
   { name: 'checkout', pose: { x: PS(-0.1), z: PS(-1.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.02, first: true } },
   // The journal lounge and the entry rack, which is what a player walks
   // past on the way in.
-  { name: 'entry', pose: { x: PS(-3.4), z: PS(2.4), yaw: -1.9, camYaw: -1.9, camPitch: -0.03, first: true } },
+  { name: 'entry', pose: { x: PS(-3.0), z: PS(3.3), yaw: -2.7, camYaw: -2.7, camPitch: -0.03, first: true } },
   // The pen-testing counter and its pegboard, on the east wall.
   { name: 'pens', pose: { x: PS(3.4), z: PS(1.6), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.03, first: true } },
   // And one from outside the avatar, because how big a study buddy is
   // against its own chair is only visible from behind it.
-  { name: 'third', pose: { x: PS(0), z: PS(1.05), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
+  { name: 'third', pose: { x: PS(0), z: PS(2.2), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
   // From outside the east glass, looking in. This is the one view that
   // proves the wall fade: the camera is out on the pavement and the
   // shopfront it is looking through has to be gone.
-  { name: 'outside', pose: { x: PS(4.6), z: PS(0.2), yaw: 1.5708, camYaw: -1.5708, camPitch: -0.16, dist: 9.0, first: false } },
+  { name: 'outside', pose: { x: PS(4.6), z: PS(0.2), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.14, dist: 9.0, first: false } },
 ];
 
 const LODGE_POSES = [
