@@ -161,6 +161,22 @@ export async function createObservatoryPost(): Promise<{
   return createRoomPost({ themeId: 'observatory' });
 }
 
+/**
+ * The Floating Teahouse, as one post.
+ *
+ * One room, not two: its spec makes CLEAR SPRING AFTERNOON the default
+ * and calls SPRING RAIN an option rather than a room, so a second post
+ * would be the same pavilion with the sun turned down.
+ */
+export async function createTeahousePost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'teahouse' });
+}
+
 type RoomSet = {
   posts: { id: string; url: string; themeName: string }[];
   failed: string[];

@@ -5,6 +5,7 @@ import {
   createPetalPost,
   createLodgePost,
   createObservatoryPost,
+  createTeahousePost,
   createParkPosts,
   createRoomPost,
   createTrainPost,
@@ -115,5 +116,19 @@ menu.post('/observatory-create', async (c) => {
   } catch (error) {
     console.error('observatory-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the observatory post.' }, 400);
+  }
+});
+
+/** The Floating Teahouse: one room, one post. */
+menu.post('/teahouse-create', async (c) => {
+  try {
+    const post = await createTeahousePost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('teahouse-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the teahouse post.' }, 400);
   }
 });

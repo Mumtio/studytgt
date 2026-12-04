@@ -80,6 +80,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/observatory-create"
+      },
+      {
+        "label": "Study Together: open The Floating Teahouse",
+        "description": "Post the pavilion on the pond, cherry in bloom and koi under the deck",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/teahouse-create"
       }
     ]
   },
