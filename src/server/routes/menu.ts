@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import {
   createGreenhousePost,
+  createPetalPost,
   createLodgePost,
   createObservatoryPost,
   createParkPosts,
@@ -73,6 +74,20 @@ menu.post('/greenhouse-create', async (c) => {
   } catch (error) {
     console.error('greenhouse-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the greenhouse post.' }, 400);
+  }
+});
+
+/** Petal & Stem Flower Shop: one florist, one post. */
+menu.post('/petal-create', async (c) => {
+  try {
+    const post = await createPetalPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('petal-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the flower shop post.' }, 400);
   }
 });
 

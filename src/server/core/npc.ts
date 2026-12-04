@@ -252,6 +252,10 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   // Page 11 names six for the gallery; they arrive with the gameplay
   // pass, after the room itself has been signed off.
   observatory: [],
+  // Page 11 names six for the flower shop — Flora, Poppy, Iris, Jules,
+  // Hazel and Moss — and they arrive with the gameplay pass, after the
+  // room itself has been signed off.
+  petal: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {

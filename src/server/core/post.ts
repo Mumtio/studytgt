@@ -104,6 +104,23 @@ export async function createGreenhousePost(): Promise<{
   return createRoomPost({ themeId: 'greenhouse' });
 }
 
+/**
+ * Petal & Stem Flower Shop, as one post.
+ *
+ * One room, and only one. Its spec offers a CLEAR SPRING DAY as an
+ * option beside the default GENTLE SPRING RAIN, but the rain is what
+ * page 01 opens on and what every page after it is written for, so the
+ * shop is posted once, in the weather it was designed in.
+ */
+export async function createPetalPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'petal' });
+}
+
 export async function createTrainPost(): Promise<{
   id: string;
   url: string;

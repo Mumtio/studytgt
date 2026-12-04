@@ -3,6 +3,7 @@ import { buildGreenhouse } from './greenhouse';
 import { buildLodge } from './lodge';
 import { buildObservatory } from './observatory';
 import { buildPark } from './park';
+import { buildPetal } from './petal';
 import { buildTrain } from './train';
 import { buildRoom } from './scene';
 import { setShading } from './mats';
@@ -21,5 +22,6 @@ export function buildWorld(theme: Theme): RoomBuild {
   if (theme.layout === 'greenhouse') return buildGreenhouse(theme);
   if (theme.layout === 'lodge') return buildLodge(theme);
   if (theme.layout === 'observatory') return buildObservatory(theme);
+  if (theme.layout === 'petal') return buildPetal(theme);
   return buildRoom(theme);
 }

@@ -61,6 +61,13 @@
         "endpoint": "/internal/menu/greenhouse-create"
       },
       {
+        "label": "Study Together: open Petal & Stem Flower Shop",
+        "description": "Post the florist: spring rain on the windows, ivy over the whole ceiling",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/petal-create"
+      },
+      {
         "label": "Study Together: open Snowfall Lodge",
         "description": "Post the alpine reading lodge, hearth lit and snow falling",
         "location": "subreddit",

@@ -954,14 +954,47 @@ ok(
 }
 
 /**
+ * The flower shop is the second glazed room: three shop windows, a
+ * glazed door, rain outside each pane and trails on the inside of it.
+ *
+ * The thing that actually has to hold is that every piece of its
+ * weather and its exterior is tied to a wall, by name or by the panel
+ * that encloses it. Anything that is not would stay solid when that
+ * wall fades, and hide the room the fade just revealed.
+ */
+{
+  const petal = buildWorld(THEMES.find((t) => t.layout === 'petal'));
+  ok(Array.isArray(petal.glaze) && petal.glaze.length > 0, 'petal: no glaze list');
+  ok(Array.isArray(petal.shell) && petal.shell.length > 0, 'petal: no shell list');
+  for (const mesh of petal.glaze) {
+    const side = mesh.userData.glazeSide;
+    ok(
+      side === undefined || ['n', 's', 'e', 'w', 'up'].includes(side),
+      `petal: glaze named an impossible wall ${String(side)}`
+    );
+  }
+  // Nothing transparent may sit in the shell: the camera writes opacity
+  // straight onto a shell material, which would force every pane solid.
+  for (const obj of petal.shell) {
+    const mat = obj.material;
+    ok(!mat || !mat.transparent, 'petal: a transparent mesh is in the shell');
+  }
+}
+
+/**
  * And no other room pays for any of it. `glaze` is opt-in; a room that
  * leaves it out must still leave it out, or its walls start fading
  * things that were never glass.
  */
 for (const theme of THEMES) {
-  // The conservatory and the observatory are the two glazed rooms. Both
-  // opt in; every other room must still leave `glaze` out.
-  if (theme.layout === 'greenhouse' || theme.layout === 'observatory') continue;
+  // The conservatory, the observatory and the flower shop are the
+  // glazed rooms. All three opt in; every other room must still
+  // leave `glaze` out.
+  if (
+    theme.layout === 'greenhouse' ||
+    theme.layout === 'observatory' ||
+    theme.layout === 'petal'
+  ) continue;
   const built = buildWorld(theme);
   ok(
     built.glaze === undefined,
@@ -1065,8 +1098,15 @@ for (const theme of THEMES) {
     LAYOUTS.observatory.camMinArm === 0.85,
     `observatory: camMinArm is ${LAYOUTS.observatory.camMinArm}, so the arm cannot clear its own furniture`
   );
+  // The flower shop asks for it for the same reason: eighteen seats,
+  // three stem stands and a 2.4 m counter in a 16 x 12 m room leave the
+  // lens very little clear air to retreat into.
+  ok(
+    LAYOUTS.petal.camMinArm === 0.9,
+    `petal: camMinArm is ${LAYOUTS.petal.camMinArm}, so the arm cannot clear its own furniture`
+  );
   for (const [id, layout] of Object.entries(LAYOUTS)) {
-    if (id === 'greenhouse' || id === 'observatory') continue;
+    if (id === 'greenhouse' || id === 'observatory' || id === 'petal') continue;
     ok(
       layout.camMinArm === undefined,
       `${id}: has picked up a camMinArm it never asked for`

@@ -66,6 +66,8 @@ const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenh
 const TS = (n) => n * 1.5;
 /** And the greenhouse's, from GREENHOUSE_SCALE. */
 const GS = (n) => n * 1.5;
+// Petal & Stem, in the plan's own metres times PETAL_SCALE.
+const PS = (n) => n * 1.5;
 
 /** The lodge's scale factor, straight from LODGE_SCALE in shared/rooms.ts. */
 const LS = (n) => n * 1.45;
@@ -127,6 +129,49 @@ const OBSERVATORY_POSES = [
 const POSES = {
   lodge: LODGE_POSES,
   observatory: OBSERVATORY_POSES,
+  // The flower shop is laid out in its spec's metres multiplied through
+  // by PETAL_SCALE, so these views are written in the plan's own numbers
+  // and scaled the same way.
+  petal: [
+    // Up the shop from the central aisle, which is where a new arrival
+    // lands: the shared table, the wrapping counter and the stem racks
+    // behind it, with the hanging greenery closing the top of frame.
+    { name: 'room', pose: { x: 0, z: PS(4.4), yaw: Math.PI, camYaw: 0, camPitch: -0.2, dist: 5.6, first: false } },
+    // The stem racks and the fresh-flower wall, which is the thing that
+    // has to say "florist" within a second of the room loading.
+    { name: 'stems', pose: { x: PS(-5.6), z: PS(-2.6), yaw: Math.PI, camYaw: 0, camPitch: -0.05, dist: 3.2, first: false } },
+    // The staff end: wrapping counter, sink, backsplash, paper roll.
+    { name: 'counter', pose: { x: PS(-0.2), z: PS(-2.4), yaw: Math.PI, camYaw: 0, camPitch: -0.04, dist: 3.0, first: false } },
+    // The north glazing and its four window desks, with the rain on it.
+    { name: 'window', pose: { x: PS(5.5), z: PS(-3.0), yaw: Math.PI, camYaw: 0, camPitch: -0.06, dist: 3.4, first: false } },
+    // The botanical lounge, off its axis so both chairs and the low
+    // table are in the frame rather than one chair back.
+    { name: 'lounge', pose: { x: PS(-4.6), z: PS(0.4), yaw: -Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.08, dist: 3.4, first: false } },
+    // The quiet desks along the south wall, from the aisle.
+    { name: 'quiet', pose: { x: PS(0.2), z: PS(3.4), yaw: 0, camYaw: Math.PI, camPitch: -0.12, dist: 3.6, first: false } },
+    // The plant-side tables against the east glazing.
+    { name: 'plants', pose: { x: PS(5.0), z: PS(1.1), yaw: Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.06, dist: 3.2, first: false } },
+    // Up at the beams, the hanging planters and the garland.
+    { name: 'ceiling', pose: { x: 0, z: PS(1.0), yaw: Math.PI, camYaw: 0, camPitch: 0.5, first: true } },
+    // From behind the buddy rather than through its eyes: how big it is
+    // against its own furniture is only visible from outside.
+    { name: 'third', pose: { x: PS(-2.0), z: PS(2.2), yaw: Math.PI, camYaw: 0, camPitch: -0.12, dist: 4.0, first: false } },
+    /*
+     * The camera outside the shop, looking back in through a wall.
+     *
+     * This is the view the user's brief turns on: a lens that has gone
+     * behind a wall must not be blocked by it, and the wall must take
+     * its glazing, its dado, its pictures and the shelving fixed to it
+     * out of the way together. If any of those stays solid the frame
+     * shows a wall with a hole in it instead of a room.
+     */
+    { name: 'outside', pose: { x: 0, z: PS(4.4), yaw: Math.PI, camYaw: 0, camPitch: -0.12, dist: 7.6, first: false } },
+    // The same question asked of the north wall, from out on the street
+    // past the canopy and the outdoor buckets.
+    { name: 'street', pose: { x: PS(2.0), z: PS(-3.4), yaw: 0, camYaw: Math.PI, camPitch: -0.12, dist: 8.2, first: false } },
+    // And of the ceiling, from above the plate.
+    { name: 'overhead', pose: { x: 0, z: PS(1.0), yaw: Math.PI, camYaw: 0, camPitch: -0.85, dist: 9.0, first: false } },
+  ],
   // The conservatory is laid out in its spec's metres multiplied through
   // by GREENHOUSE_SCALE, so these views are written in the plan's own
   // numbers and scaled the same way.

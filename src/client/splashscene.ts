@@ -120,6 +120,18 @@ const SHOTS = {
     eye: { x: -1.6, z: 6.2, swingX: 2.8, swingZ: 1.2, y: 2.4 },
     lap: { x: -0.9, z: 1.4, rx: 2.6, rz: 1.6 },
   },
+  petal: {
+    // From the south-west, the fixed three-quarter page 01 specifies:
+    // the entry buckets in the foreground, the shared table across the
+    // middle, and the stem racks and the rain-streaked north windows
+    // closing the back of the shop. A view along the quiet desks would
+    // be four desks and a wall, which is not what the card is selling.
+    //
+    // In the shop's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(0, 1.5, -2.2),
+    eye: { x: -6.0, z: 11.0, swingX: 3.8, swingZ: 1.5, y: 3.2 },
+    lap: { x: -5.0, z: 5.4, rx: 3.0, rz: 2.0 },
+  },
 } as const;
 
 const WANDERER: Avatar = {
@@ -145,6 +157,9 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   // Nor the observatory's: page 11 names six, and they come with the
   // gameplay pass once the gallery itself has been signed off.
   if (theme.layout === 'observatory') return [];
+  // Nor the flower shop's. Page 11 names its six, and they are built
+  // with the rest of its logic once the modelling is approved.
+  if (theme.layout === 'petal') return [];
   return LIBRARY_CAST;
 }
 
