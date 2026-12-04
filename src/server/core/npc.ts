@@ -260,6 +260,8 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   // Mori. They arrive with the gameplay pass, after the room itself has
   // been signed off; an empty cast is a quiet pavilion, not a crash.
   teahouse: [],
+  // Page 11 names six for the record shop; built with the logic pass.
+  vinyl: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {

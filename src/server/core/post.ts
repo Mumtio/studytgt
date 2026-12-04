@@ -177,6 +177,16 @@ export async function createTeahousePost(): Promise<{
   return createRoomPost({ themeId: 'teahouse' });
 }
 
+/** Vinyl & Velvet Record Shop: one shop, one post (rainy blue hour only). */
+export async function createVinylPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'vinyl' });
+}
+
 type RoomSet = {
   posts: { id: string; url: string; themeName: string }[];
   failed: string[];

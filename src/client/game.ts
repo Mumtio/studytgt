@@ -889,7 +889,12 @@ function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): bo
  */
 function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: boolean): void {
   for (const panel of shellPanels) {
-    const want = !off && segmentHitsBox(from, to, panel.box) ? 0 : 1;
+    // The roof also goes whenever the lens is above its underside: a camera
+    // looking down from outside a wall otherwise sees the top of the
+    // ceiling slab in front of the room, because its centre ray leaves
+    // through the wall and never touches the roof.
+    const above = panel.side === 'up' && from.y > panel.box.min.y;
+    const want = !off && (above || segmentHitsBox(from, to, panel.box)) ? 0 : 1;
     const rate = want < panel.fade ? 10 : 2.8;
     panel.fade += (want - panel.fade) * Math.min(1, dt * rate);
     if (Math.abs(panel.fade - want) < 0.01) panel.fade = want;

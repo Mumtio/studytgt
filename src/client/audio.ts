@@ -1140,6 +1140,8 @@ const SCORES: Record<LayoutId, Score> = {
   // until then the pavilion borrows the conservatory's, which is the
   // nearest thing already in the room — quiet, warm and unhurried.
   teahouse: GREENHOUSE_SCORE,
+  // A placeholder bed until page 15's buses are built in the logic pass.
+  vinyl: GREENHOUSE_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;

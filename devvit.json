@@ -87,6 +87,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/teahouse-create"
+      },
+      {
+        "label": "Study Together: open Vinyl & Velvet Record Shop",
+        "description": "Post the record shop at rainy blue hour, a record turning on the counter",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/vinyl-create"
       }
     ]
   },
