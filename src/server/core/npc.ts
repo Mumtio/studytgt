@@ -249,6 +249,10 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   train: [],
   greenhouse: GREENHOUSE_NPCS,
   lodge: LODGE_NPCS,
+  // Page 11 names six for the flower shop — Flora, Poppy, Iris, Jules,
+  // Hazel and Moss — and they arrive with the gameplay pass, after the
+  // room itself has been signed off.
+  petal: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {

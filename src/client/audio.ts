@@ -1066,12 +1066,40 @@ const LODGE_SCORE: Score = {
   phrase: 0.34,
 };
 
+/**
+ * The flower shop: page 15's "optional soft piano or acoustic
+ * instrumental... no vocals", under continuous rain.
+ *
+ * F major with a flattened turn, six bars, at 62 bpm. It is written
+ * deliberately plain — the rain on the awning is the loudest thing in
+ * this room at -24 dB and the music sits nine decibels under it, so a
+ * busy melody here would fight the weather rather than sit beside it.
+ * No crackle: there is no fire in a florist, only glass and water.
+ */
+const PETAL_SCORE: Score = {
+  bpm: 62,
+  chords: [
+    [349.23, 440.0, 523.25, 659.25], // Fmaj9     F A C E
+    [392.0, 466.16, 587.33, 698.46], // Gm7       G Bb D F
+    [311.13, 392.0, 466.16, 587.33], // Ebmaj7/9  Eb G Bb D
+    [349.23, 440.0, 523.25, 587.33], // F6/9      F A C D
+    [261.63, 329.63, 392.0, 466.16], // Cm7       C Eb G Bb
+    [349.23, 415.3, 523.25, 622.25], // Fm9       F Ab C Eb
+  ],
+  bass: [43.65, 49.0, 38.89, 43.65, 32.7, 43.65],
+  melody: [349.23, 392.0, 440.0, 523.25, 587.33, 698.46],
+  crackle: 0,
+  kit: 0.38,
+  phrase: 0.46,
+};
+
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  petal: PETAL_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;
