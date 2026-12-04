@@ -1900,6 +1900,187 @@ export function buildVinyl(theme: Theme): RoomBuild {
     shadowAt(-HX + 0.32, HZ - 0.2, 0.5, 0.35, 's');
   }
 
+  const addLight = (level: number, x: number, y: number, z: number, dist: number): void => {
+    const l = new THREE.PointLight(tint(P.warm), lamp * level, dist, 1.6);
+    l.position.set(x, y, z);
+    group.add(l);
+    lights.push(l);
+  };
+  /* -------------------- the walls: a record shop's hang ---------------- */
+
+  /**
+   * Every wall carries the shop's stock and its taste, the way the
+   * reference shops do: framed sleeves, records mounted bare, records
+   * half out of their sleeves, and posters, hung salon-style in bands
+   * clear of the furniture. Seeded, so the hang never reshuffles.
+   * Everything goes into its wall's fade group and bakes per material.
+   */
+  const discMat = surface({ map: grooveTex(), color: 0xffffff, roughness: 0.55 });
+  const posterTexs = [0, 1, 2, 3, 4].map((i) => posterTex(i));
+  const posterMats = posterTexs.map((t) => tm(t, 0.95));
+  const wallAt = (side: string, u: number): { x: number; z: number; ry: number } => {
+    if (side === 'n') return { x: u, z: -HZ + 0.015, ry: 0 };
+    if (side === 's') return { x: u, z: HZ - 0.015, ry: Math.PI };
+    if (side === 'w') return { x: -HX + 0.015, z: u, ry: Math.PI / 2 };
+    return { x: HX - 0.015, z: u, ry: -Math.PI / 2 };
+  };
+  const hangItem = (kind: number, n: number): { g: THREE.Group; w: number; h: number } => {
+    const g = new THREE.Group();
+    if (kind === 0) {
+      // A framed sleeve.
+      g.add(box(0.37, 0.37, 0.022, n % 3 ? P.wood : P.wood2, 0, 0, 0.011));
+      g.add(box(0.33, 0.33, 0.004, P.paper, 0, 0, 0.022));
+      g.add(abox(0.3, 0.3, 0.004, k.atlas, cell(n), 0, 0, 0.026));
+      return { g, w: 0.37, h: 0.37 };
+    }
+    if (kind === 1) {
+      // A bare record on a brass pin.
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), discMat);
+      d.position.z = 0.012;
+      d.rotation.z = n * 0.7;
+      g.add(d);
+      g.add(cyl(0.006, 0.006, 0.02, 6, brass(), 0, 0, 0.012).rotateX(Math.PI / 2));
+      return { g, w: 0.3, h: 0.3 };
+    }
+    if (kind === 2) {
+      // A record half out of its sleeve.
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.148, 32), discMat);
+      d.position.set(0.12, 0, 0.008);
+      g.add(d);
+      g.add(abox(0.315, 0.315, 0.006, k.atlas, cell(n + 5), -0.02, 0, 0.014));
+      return { g, w: 0.43, h: 0.32 };
+    }
+    // A poster in a thin walnut frame, one of page 08's five designs.
+    const big = n % 3 === 0;
+    const pw = big ? 0.5 : 0.34;
+    const ph = big ? 0.7 : 0.46;
+    g.add(box(pw, ph, 0.022, P.wood, 0, 0, 0.011));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.04, ph - 0.04), posterMats[n % 5]!);
+    face.position.z = 0.0235;
+    g.add(face);
+    return { g, w: pw, h: ph };
+  };
+  type Band = { side: string; u0: number; u1: number; y0: number; y1: number; avoid?: [number, number, number, number][] };
+  const hang = (bands: Band[]): void => {
+    let n = 0;
+    for (const bd of bands) {
+      let y = bd.y1;
+      while (y > bd.y0 + 0.3) {
+        let u = bd.u0;
+        let rowH = 0;
+        while (u < bd.u1) {
+          const kind = [0, 0, 1, 2, 3, 0, 1, 3][Math.floor(r() * 8)]!;
+          const it = hangItem(kind, n++);
+          if (u + it.w > bd.u1) break;
+          const cu = u + it.w / 2;
+          const cy = y - it.h / 2 - r() * 0.05;
+          const clash = (bd.avoid ?? []).some(([a0, a1, b0, b1]) => cu + it.w / 2 > a0 && cu - it.w / 2 < a1 && cy + it.h / 2 > b0 && cy - it.h / 2 < b1);
+          if (cy - it.h / 2 >= bd.y0 && !clash) {
+            const at = wallAt(bd.side, cu);
+            place(it.g, at.x, at.z, at.ry, cy, bd.side);
+            rowH = Math.max(rowH, it.h);
+          }
+          u += it.w + 0.07 + r() * 0.06;
+        }
+        y -= Math.max(rowH, 0.38) + 0.08;
+      }
+    }
+  };
+  // u runs along each wall in its own world axis: x for n/s, z for e/w.
+  hang([
+    // North, above the album shelves, over page 08's five posters.
+    { side: 'n', u0: -5.35, u1: -2.5, y0: 2.86, y1: 3.32 },
+    // North, between the shelves and the acoustic wall.
+    { side: 'n', u0: -2.4, u1: -1.48, y0: 1.2, y1: 3.25 },
+    // North, past the service door, round the clock.
+    { side: 'n', u0: 2.48, u1: 5.35, y0: 1.32, y1: 3.25, avoid: [[3.12, 3.68, 2.32, 2.88]] },
+    // West, behind the bins, over the lounge and above the entry rail.
+    { side: 'w', u0: -4.1, u1: -1.2, y0: 1.25, y1: 3.25 },
+    { side: 'w', u0: -1.0, u1: 1.9, y0: 1.55, y1: 3.25 },
+    { side: 'w', u0: 2.2, u1: 4.1, y0: 2.58, y1: 3.25 },
+    // South, above the quiet desks and the totes, and to the east.
+    { side: 's', u0: -3.65, u1: -2.55, y0: 1.82, y1: 3.25 },
+    { side: 's', u0: -2.4, u1: 2.4, y0: 1.5, y1: 3.25 },
+    { side: 's', u0: 2.7, u1: 5.3, y0: 1.32, y1: 3.25 },
+    // East, the solid wall over the booths.
+    { side: 'e', u0: 0.6, u1: 4.15, y0: 1.5, y1: 3.25 },
+  ]);
+
+  /**
+   * More warm light, as asked after the first look: brass wall sconces
+   * with cream drum shades round the room. Their glow is emissive; only
+   * two of them carry a point light (the record wall and the south-east
+   * corner, the two pools the first pass left dark).
+   */
+  const sconce = (side: string, u: number, y: number): void => {
+    const g = new THREE.Group();
+    g.add(cyl(0.05, 0.05, 0.015, 14, brass(), 0, 0, 0.008).rotateX(Math.PI / 2));
+    g.add(mesh(new THREE.BoxGeometry(0.012, 0.012, 0.12), brass(), 0, 0.02, 0.07));
+    const sh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.085, 0.13, 16, 1, true),
+      new THREE.MeshStandardMaterial({ color: P.paper, emissive: P.warm, emissiveIntensity: 0.7, roughness: 0.9, side: THREE.DoubleSide })
+    );
+    sh.position.set(0, 0.06, 0.13);
+    g.add(sh);
+    const at = wallAt(side, u);
+    place(g, at.x, at.z, at.ry, y, side);
+  };
+  sconce('w', -1.1, 1.75);
+  sconce('w', 2.05, 2.0);
+  sconce('n', -2.0, 2.15);
+  sconce('n', 4.6, 2.05);
+  sconce('s', -0.0, 1.95);
+  sconce('s', 3.9, 1.95);
+  sconce('e', 1.75, 1.85);
+  addLight(0.45 * 3.4, -4.6, 2.3, -2.6, 4.6);
+  addLight(0.45 * 3.4, 3.6, 2.2, 3.3, 4.4);
+
+  /**
+   * Three pendants over the shared table, on a walnut batten fixed across
+   * two beams, sharing one light. The table had no light of its own and
+   * read as a dark slab in the middle of the room.
+   */
+  wall(pbox(0.12, 0.08, 1.96, k.walnut, TX, CEIL - 0.26, 0.0), 'up');
+  for (const px of [-1.0, 0.2, 1.4]) {
+    group.add(cyl(0.004, 0.004, 1.1, 4, P.shadow, TX + px, CEIL - 0.3 - 0.55, TZ));
+    const sh = new THREE.Mesh(
+      new THREE.LatheGeometry([new THREE.Vector2(0.025, 0.16), new THREE.Vector2(0.07, 0.12), new THREE.Vector2(0.13, 0.015), new THREE.Vector2(0.135, 0)], 18),
+      new THREE.MeshStandardMaterial({ color: P.metal, emissive: P.warm, emissiveIntensity: 0.25, roughness: 0.5, metalness: 0.3, transparent: true, side: THREE.DoubleSide })
+    );
+    sh.position.set(TX + px, CEIL - 0.3 - 1.25, TZ);
+    group.add(sh);
+    lampShades.push(sh);
+  }
+  addLight(0.52 * 3.4, TX + 0.2, 1.95, TZ, 4.8);
+
+  /**
+   * A brass spot on the till beam, aimed down at the turntable, so the
+   * room's centrepiece — the record turning — reads from across the shop.
+   * A SpotLight, cone kept tight to the credenza top.
+   */
+  {
+    const sx = 0.0;
+    const sy = CEIL - 0.22;
+    const sz = BEAM_Z[0]!;
+    const can = new THREE.Group();
+    can.add(box(0.06, 0.04, 0.06, P.shadow, 0, -0.02, 0));
+    const body = cyl(0.045, 0.055, 0.16, 14, brass(), 0, -0.12, -0.04);
+    body.rotation.x = -0.75;
+    can.add(body);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: P.warm }));
+    lens.position.set(0, -0.18, -0.1);
+    lens.rotation.x = Math.PI / 2 + 0.75;
+    can.add(lens);
+    place(can, sx, BEAM_Z[0]!, 0, sy - 0.0);
+    can.position.z = sz;
+    const spot = new THREE.SpotLight(tint(P.warm), lamp * 5.0, 3.6, 0.42, 0.55, 1.6);
+    spot.position.set(sx, sy - 0.2, sz - 0.1);
+    spot.target.position.set(0, 0.85, credZ + 0.02);
+    group.add(spot);
+    group.add(spot.target);
+    lights.push(spot);
+  }
+
   /* --------------------------- P11 plants ------------------------------ */
 
   for (const [x, z, h, side] of [[5.05, 3.75, 1.3, 'e'], [3.4, -3.85, 1.15, 'n'], [-5.08, 2.15, 1.05, 'w']] as [number, number, number, string][]) {
@@ -1942,12 +2123,6 @@ export function buildVinyl(theme: Theme): RoomBuild {
    * four quiet lamps, the two counter pendants, and the lounge lamp.
    * Every fixture page 14 lists is modelled; only the light is pooled.
    */
-  const addLight = (level: number, x: number, y: number, z: number, dist: number): void => {
-    const l = new THREE.PointLight(tint(P.warm), lamp * level, dist, 1.6);
-    l.position.set(x, y, z);
-    group.add(l);
-    lights.push(l);
-  };
   // Task lamps, 0.65.
   addLight(0.65 * 3.6, DESK_X - 0.3, 1.4, -1.9, 5.2);
   addLight(0.65 * 3.6, 0, 1.4, QZ - 0.4, 5.2);
