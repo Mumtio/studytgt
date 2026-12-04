@@ -1537,6 +1537,7 @@ export function buildPetal(theme: Theme): RoomBuild {
     ];
     for (const [vx, vy, vz, kind] of spots) {
       const h = 0.1 + (kind % 4) * 0.02;
+      contact(vx, vz, 0.19, 0.19, vy + 0.004);
       g.add(b(0.08, h, 0.08, CREAM, vx, vy + h / 2, vz));
       g.add(b(0.09, 0.012, 0.09, mute(CREAM, 0.6, -0.06), vx, vy + h, vz));
       const top = vy + h;
@@ -1581,8 +1582,13 @@ export function buildPetal(theme: Theme): RoomBuild {
     {
       const x = 0.85;
       const z = -4.35;
-      const h = 0.92 + pot(x, z, 0.13, 0.2, false) * 0;
+      // Straight onto the counter top. This used to call `pot` as well,
+      // which drew a second cream pot down on the floor *inside* the
+      // counter's own carcass, and then multiplied its return by zero.
+      const h = 0.92;
+      contact(x, z, 0.4, 0.4, h + 0.004);
       g.add(b(0.26, 0.2, 0.26, CREAM, x, h + 0.1, z));
+      g.add(b(0.29, 0.03, 0.29, mute(CREAM, 0.6, -0.08), x, h + 0.185, z));
       const vines: Piece[] = [];
       for (let i = 0; i < 14; i++) {
         const a = (i / 14) * Math.PI * 2;
@@ -1621,10 +1627,14 @@ export function buildPetal(theme: Theme): RoomBuild {
     }
     // Rosemary: upright woody stems with needle foliage, by the sink.
     {
-      const x = -2.6;
-      const z = -4.4;
+      // On the counter, not beside it: x = -2.6 is past the end of a
+      // 2.4 m bench centred on -0.2, so the pot floated in open air.
+      const x = -0.95;
+      const z = -4.5;
       const h = 0.92;
+      contact(x, z, 0.36, 0.36, h + 0.004);
       g.add(b(0.22, 0.2, 0.22, TERRACOTTA, x, h + 0.1, z));
+      g.add(b(0.25, 0.03, 0.25, shade(hex(TERRACOTTA), -0.06), x, h + 0.185, z));
       const needles: Piece[] = [];
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2;
@@ -1671,7 +1681,17 @@ export function buildPetal(theme: Theme): RoomBuild {
    */
   {
     const g = new THREE.Group();
+    /*
+     * Every tool below is placed relative to the counter, not to the
+     * room, so the group is moved onto the counter here.
+     *
+     * Without this line the whole toolset — the tissue, the spool rail,
+     * the snips, the twine, the tape and the offcut tray — hangs in the
+     * middle of the shop at bench height with nothing underneath it.
+     */
+    g.position.set(-0.2, 0, -4.35);
     group.add(g);
+    // Local to that origin: the counter's top surface.
     const top = 0.92;
     // A stack of tissue, squared off.
     g.add(b(0.4, 0.05, 0.3, BLUSH, -1.2, top + 0.025, 0.05));
@@ -1716,6 +1736,11 @@ export function buildPetal(theme: Theme): RoomBuild {
       kg.position.set(x, y, z);
       kg.rotation.y = ry;
       g.add(kg);
+      // A contact patch on the desk, not just on the floor. A notebook
+      // on a pale oak top with no shadow under it reads as hovering
+      // over the desk, which is most of what "everything is floating"
+      // actually was.
+      contact(x, z, 0.4, 0.46, y + 0.004);
     };
     // The notebook covers alternate between the two textiles, so
     // eighteen desks are not eighteen identical pink rectangles.
@@ -1877,6 +1902,7 @@ export function buildPetal(theme: Theme): RoomBuild {
     [-2.25, 5.82], [-0.75, 5.82], [0.75, 5.82], [2.25, 5.82],
   ] as [number, number][]) {
     // The stem and the arm; the shade sits low over the page.
+    contact(sx, sz, 0.24, 0.24, 0.757);
     group.add(b(0.1, 0.02, 0.1, BRASS_LO, sx, 0.765, sz));
     group.add(b(0.025, 0.34, 0.025, BRASS, sx, 0.94, sz));
     group.add(b(0.025, 0.025, 0.16, BRASS, sx, 1.1, sz + 0.07));
@@ -1935,15 +1961,50 @@ export function buildPetal(theme: Theme): RoomBuild {
     const merged = mergeGeometries(contacts, false);
     for (const g of contacts) g.dispose();
     if (merged) {
+      /*
+       * A soft blob, not a rectangle.
+       *
+       * The first pass drew each patch as a flat rectangle of 20%
+       * #37423A, and two things went wrong with that. Hard edges read
+       * as a dark green mat laid on the tile rather than as shade; and
+       * the patches overlap — every chair patch sits inside its desk's
+       * — so with `depthWrite` off each overlap blended over the last
+       * and the compounded result under a chair at a table was almost
+       * solid.
+       *
+       * A radial falloff fixes both: the edge of every patch goes to
+       * zero alpha, so overlaps add up gently and nothing has a border.
+       * `PlaneGeometry` carries 0..1 UVs and `mergeGeometries` keeps
+       * them, so one small texture serves every patch in the room.
+       */
+      const cv = document.createElement('canvas');
+      cv.width = 64;
+      cv.height = 64;
+      const ctx = cv.getContext('2d')!;
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.55, 'rgba(255,255,255,0.72)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      const blob = new THREE.CanvasTexture(cv);
+      // Linear, unlike the room's pixel textures: this one is a gradient
+      // and nearest sampling would give it visible steps.
+      blob.minFilter = THREE.LinearMipmapLinearFilter;
+      blob.magFilter = THREE.LinearFilter;
+      blob.wrapS = THREE.ClampToEdgeWrapping;
+      blob.wrapT = THREE.ClampToEdgeWrapping;
+
       const mesh = new THREE.Mesh(
         merged,
         new THREE.MeshBasicMaterial({
+          map: blob,
           color: new THREE.Color(P.shadow),
           transparent: true,
           // Page 14 asks for shadow tint #37423A at 18-32% for floor
-          // contacts. This is the low end of that: the patches are soft
-          // and overlapping, and a darker one reads as a painted stain.
-          opacity: 0.2,
+          // contacts. This is the middle of that at the centre of a
+          // patch and nothing at its edge.
+          opacity: 0.26,
           depthWrite: false,
           polygonOffset: true,
           polygonOffsetFactor: -3,
@@ -1951,296 +2012,10 @@ export function buildPetal(theme: Theme): RoomBuild {
         })
       );
       mesh.userData['noOutline'] = true;
+      mesh.renderOrder = -2;
       group.add(mesh);
       flat.push(mesh);
     }
-  }
-
-  /* ------------------------- hanging greenery ------------------------ */
-
-  /**
-   * Trailing plants hung off the oak beams, and ivy run along the tops
-   * of the shelving.
-   *
-   * This is the one place the build goes past page 08's prop list, and
-   * it is a deliberate direction call: a florist with bare air over it
-   * reads as a tea room with buckets in it. Page 04's constraint is
-   * kept — "no foliage blocking camera" — by hanging everything high
-   * and off the sightlines: nothing hangs over a seat, nothing reaches
-   * below 2.0 m, and a standing animal is 1.4 m tall, so no strand ever
-   * crosses a face or a seat marker.
-   *
-   * All of it is merged: the whole hanging layer is a handful of draw
-   * calls, not two hundred leaves.
-   */
-  {
-    const g = new THREE.Group();
-    group.add(g);
-    const vine: Piece[] = [];
-    const vineLo: Piece[] = [];
-    const euc: Piece[] = [];
-
-    /** One strand of crawler, falling from a point and curling as it goes. */
-    const strand = (
-      into: Piece[],
-      x: number,
-      y: number,
-      z: number,
-      len: number,
-      seed: number
-    ): void => {
-      const steps = Math.max(3, Math.round(len / 0.14));
-      for (let i = 0; i < steps; i++) {
-        const t = i / steps;
-        // A slow drift sideways as it falls, so a strand hangs rather
-        // than dropping like a plumb line.
-        const dx = Math.sin(seed + t * 2.4) * 0.09 * t;
-        const dz = Math.cos(seed * 1.7 + t * 2.1) * 0.09 * t;
-        const ly = y - t * len;
-        into.push({ w: 0.018, h: 0.15, d: 0.018, x: x + dx, y: ly, z: z + dz, rz: dx * 1.4 });
-        // Leaves in alternating pairs down the strand.
-        const s = 0.085 - t * 0.03;
-        into.push({
-          w: s, h: 0.015, d: s * 0.72,
-          x: x + dx + (i % 2 ? 0.05 : -0.05), y: ly, z: z + dz,
-          ry: seed + i * 0.8, rz: i % 2 ? 0.3 : -0.3,
-        });
-      }
-    };
-
-    /** A planter on a strap, with crawlers falling out of it. */
-    const hanger = (x: number, z: number, drop: number, strands: number, terra: boolean): void => {
-      const beamBase = CEIL - 0.14;
-      // The strap down from the beam.
-      g.add(b(0.025, drop, 0.025, BRASS_LO, x, beamBase - drop / 2, z));
-      const potY = beamBase - drop;
-      g.add(b(0.34, 0.24, 0.34, terra ? TERRACOTTA : CREAM, x, potY - 0.12, z));
-      g.add(b(0.38, 0.04, 0.38, terra ? shade(hex(TERRACOTTA), -0.06) : mute(CREAM, 0.6, -0.08), x, potY - 0.02, z));
-      g.add(b(0.3, 0.02, 0.3, mute(hex(P.wood), 0.5, -0.16), x, potY - 0.01, z));
-      // The crown sitting in it, and the strands falling out of it.
-      const crown: Piece[] = [];
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2;
-        crown.push({
-          w: 0.11, h: 0.02, d: 0.08,
-          x: x + Math.cos(a) * 0.14, y: potY + 0.04, z: z + Math.sin(a) * 0.14, ry: -a, rz: 0.25,
-        });
-      }
-      vine.push(...crown);
-      for (let i = 0; i < strands; i++) {
-        const a = (i / strands) * Math.PI * 2 + 0.4;
-        strand(
-          i % 2 ? vine : vineLo,
-          x + Math.cos(a) * 0.15,
-          potY - 0.1,
-          z + Math.sin(a) * 0.15,
-          0.5 + ((i * 7) % 5) * 0.14,
-          a * 2.3
-        );
-      }
-    };
-
-    /*
-     * Eight planters, all on a beam and none over a seat. The beams run
-     * east-west at z = -4.8, -2.4, 0, 2.4 and 4.8; the seats are at
-     * z = -5.0, -0.2, 1.7 and 5.05, and at x = 7.0 on the east side, so
-     * these sit in the aisles between them.
-     */
-    const hangers: [number, number, number, number, boolean][] = [
-      [-1.6, -4.8, 0.5, 5, false],
-      [1.0, -4.8, 0.62, 4, true],
-      [-7.1, -2.4, 0.46, 5, true],
-      [-7.1, 2.4, 0.58, 4, false],
-      [-3.6, -2.4, 0.54, 5, true],
-      [2.8, -2.4, 0.44, 4, false],
-      [5.0, 2.4, 0.56, 5, true],
-      [-6.2, 4.8, 0.48, 4, false],
-    ];
-    for (const [hx, hz, drop, n, terra] of hangers) hanger(hx, hz, drop, n, terra);
-
-    /*
-     * A eucalyptus garland along the beam over the wrapping counter:
-     * the thing an actual florist hangs where they work.
-     */
-    for (let i = 0; i < 34; i++) {
-      const gx = -3.4 + i * 0.26;
-      // A shallow catenary between the two brackets.
-      const t = i / 25;
-      const sag = Math.sin(t * Math.PI) * 0.3;
-      const gy = CEIL - 0.2 - sag;
-      euc.push({ w: 0.28, h: 0.02, d: 0.02, x: gx, y: gy, z: -4.8, rz: (0.5 - t) * 0.5 });
-      euc.push({ w: 0.07, h: 0.012, d: 0.07, x: gx, y: gy - 0.05, z: -4.78, rz: 0.4 });
-      euc.push({ w: 0.065, h: 0.012, d: 0.065, x: gx + 0.08, y: gy + 0.04, z: -4.82, rz: -0.4 });
-    }
-
-    /*
-     * Ivy run along the tops of the stem stands and the two bouquet
-     * shelves, spilling over the front edge. These are the crawlers that
-     * make the shelving read as planted rather than stocked.
-     */
-    for (const sx of [-7.0, -5.6, -4.2]) {
-      for (let i = 0; i < 4; i++) {
-        strand(i % 2 ? vine : vineLo, sx - 0.45 + i * 0.3, 1.18, -IZ + 0.18, 0.3 + (i % 3) * 0.12, i * 1.9);
-      }
-    }
-    for (let i = 0; i < 5; i++) {
-      strand(i % 2 ? vineLo : vine, -3.2 + i * 0.26, 1.58, -IZ + 0.1, 0.34 + (i % 3) * 0.14, i * 2.4);
-      strand(i % 2 ? vine : vineLo, -IX + 0.12, 1.58, 3.9 + i * 0.26, 0.34 + (i % 3) * 0.12, i * 1.3);
-    }
-
-    /*
-     * And a climber up the west wall, trained on the plaster above the
-     * dado. It runs up a corner the camera looks straight at and gives
-     * that whole wall something other than flat paint.
-     */
-    for (let i = 0; i < 22; i++) {
-      const t = i / 21;
-      const y = DADO + 0.1 + t * 1.9;
-      const z = -3.3 + Math.sin(t * 5.2) * 0.55 + t * 0.7;
-      vineLo.push({ w: 0.02, h: 0.14, d: 0.02, x: -IX + 0.1, y, z });
-      vine.push({ w: 0.015, h: 0.085, d: 0.085, x: -IX + 0.12, y, z: z + (i % 2 ? 0.07 : -0.07), ry: i * 0.7 });
-    }
-
-    scatter(g, LEAF, vine);
-    scatter(g, LEAF_LO, vineLo);
-    scatter(g, EUCALYPT, euc);
-
-    // AN09: the same 0.4-1 degree, 7 s sway as the potted plants. Hung
-    // foliage is the one thing in a sealed shop that would actually
-    // move, so it moves — barely, and on its own phase.
-    foliage.push({ node: g, phase: 0.35, period: 7.6, amp: 0.009 });
-  }
-
-  /* -------------------------- floor greenery -------------------------- */
-
-  /**
-   * Standing planters through the open half of the shop.
-   *
-   * The same direction call as the hanging layer, and for the same
-   * reason: page 08 lists five pots, which dresses the walls and leaves
-   * the middle of a flower shop as bare tile. These are kept out of
-   * every walking route and every seat approach — `placeSeats` is run
-   * after all of this and would refuse a blocked seat — and each is a
-   * different habit so the room is not one shrub repeated.
-   */
-  {
-    const g = new THREE.Group();
-    group.add(g);
-    const mid: Piece[] = [];
-    const dark: Piece[] = [];
-    const grey: Piece[] = [];
-
-    /**
-     * One planter: a pot, and a crown whose shape comes from `habit`.
-     *
-     * 'upright' is a tall grassy thing, 'arching' a fern or a palm that
-     * falls outward, 'bushy' a dense low mound.
-     */
-    const planter = (
-      x: number,
-      z: number,
-      r: number,
-      potH: number,
-      h: number,
-      habit: 'upright' | 'arching' | 'bushy',
-      terra: boolean
-    ): void => {
-      g.add(b(r * 2, potH, r * 2, terra ? TERRACOTTA : CREAM, x, potH / 2, z));
-      g.add(b(r * 2.16, 0.05, r * 2.16, terra ? shade(hex(TERRACOTTA), -0.06) : mute(CREAM, 0.6, -0.08), x, potH - 0.025, z));
-      g.add(b(r * 1.8, 0.02, r * 1.8, mute(hex(P.wood), 0.45, -0.06), x, potH, z));
-      const top = potH;
-      /*
-       * The crown, as a seeded cluster of leaves filling a shape.
-       *
-       * Laying leaves out on rings of a circle — which is what this did
-       * first — gives every leaf at the same step the same height, and a
-       * ring of leaves at one height is a disc, not a plant. A fern came
-       * out as a flat umbrella on a stick.
-       *
-       * So the crown is a volume instead: leaves scattered through an
-       * ellipsoid above the pot, each with its own angle, and three or
-       * four visible stems running up into the mass so the foliage is
-       * attached to the pot rather than hovering over it. The habit is
-       * the shape of that ellipsoid and how the leaves sit in it.
-       *
-       * Page 07 requires "deterministic seeded variations so layouts do
-       * not reshuffle on reconnect", so the scatter is driven by a
-       * fixed integer hash of the planter's own position, never by
-       * Math.random.
-       */
-      let seed = Math.round((x + 32) * 977 + (z + 32) * 131 + r * 1000);
-      const rnd = (): number => {
-        // A small xorshift: same input, same plant, every session.
-        seed ^= seed << 13;
-        seed ^= seed >>> 17;
-        seed ^= seed << 5;
-        return ((seed >>> 0) % 10000) / 10000;
-      };
-
-      // [half-width, bottom of the crown, crown height, leaf size]
-      const shape =
-        habit === 'upright'
-          ? { rx: r * 0.95, y0: top + h * 0.1, ry2: h * 0.9, leaf: 0.075, flat: 0.5 }
-          : habit === 'arching'
-            ? { rx: r * 1.5, y0: top + h * 0.3, ry2: h * 0.55, leaf: 0.1, flat: 0.32 }
-            : { rx: r * 1.5, y0: top + 0.04, ry2: h * 0.72, leaf: 0.095, flat: 0.34 };
-
-      const count = habit === 'upright' ? 30 : 38;
-      for (let i = 0; i < count; i++) {
-        const a = rnd() * Math.PI * 2;
-        // Square-rooted, so the leaves fill the volume evenly instead of
-        // crowding the middle of it.
-        const rr = Math.sqrt(rnd()) * shape.rx;
-        const t = rnd();
-        // Narrower towards the top, which is what gives a crown its
-        // silhouette rather than a cylinder of leaves.
-        const taper = habit === 'upright' ? 1 - t * 0.45 : 1 - t * t * 0.7;
-        const leaf = shape.leaf * (0.72 + rnd() * 0.5);
-        (i % 3 ? mid : dark).push({
-          w: leaf,
-          h: leaf * shape.flat,
-          d: leaf * 0.78,
-          x: x + Math.cos(a) * rr * taper,
-          y: shape.y0 + t * shape.ry2,
-          z: z + Math.sin(a) * rr * taper,
-          ry: a,
-          rz: (rnd() - 0.5) * 1.1,
-        });
-      }
-      // Three or four stems up into the mass, each leaning its own way.
-      const stems = habit === 'upright' ? 5 : 3;
-      for (let i = 0; i < stems; i++) {
-        const a = (i / stems) * Math.PI * 2 + 0.4;
-        const len = shape.y0 - top + shape.ry2 * (0.4 + rnd() * 0.4);
-        grey.push({
-          w: 0.035, h: len, d: 0.035,
-          x: x + Math.cos(a) * r * 0.22,
-          y: top + len / 2,
-          z: z + Math.sin(a) * r * 0.22,
-          rz: Math.cos(a) * 0.08,
-        });
-      }
-      add(x, h * 0.5, z, r * 2.1, potH + h, r * 2.1);
-      contact(x, z, r * 2.5, r * 2.5);
-    };
-
-    // Flanking the central aisle, which is what breaks up the bare tile
-    // between the shared table and the quiet desks.
-    planter(-3.3, 3.2, 0.26, 0.42, 1.25, 'upright', true);
-    planter(2.4, 3.2, 0.24, 0.38, 1.05, 'arching', false);
-    // Along the south end, either side of the quiet desks.
-    planter(-3.9, 5.2, 0.22, 0.34, 0.85, 'bushy', true);
-    planter(3.9, 5.2, 0.22, 0.34, 0.9, 'upright', false);
-    // The two far corners the camera looks into.
-    planter(7.2, 4.9, 0.28, 0.44, 1.3, 'arching', true);
-    planter(-7.3, 5.3, 0.24, 0.38, 1.0, 'bushy', false);
-    // East wall, north of the plant-side desks.
-    planter(7.3, -3.5, 0.25, 0.4, 1.15, 'upright', true);
-
-    scatter(g, LEAF, mid);
-    scatter(g, LEAF_LO, dark);
-    scatter(g, EUCALYPT, grey);
-    foliage.push({ node: g, phase: 2.6, period: 8.2, amp: 0.007 });
   }
 
   /* --------------------------- the canopy ----------------------------- */
