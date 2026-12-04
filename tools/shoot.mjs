@@ -44,10 +44,11 @@ export const ALL_THEMES = [
   'train',
   'lodge',
   'greenhouse',
+  'observatory',
 ];
 
 /** One per layout and one night room: enough to catch most breakage fast. */
-const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge'];
+const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge', 'observatory'];
 
 /**
  * Framed views, per room.
@@ -86,8 +87,46 @@ const LODGE_POSES = [
   { name: 'third', pose: { x: LS(0.5), z: LS(0.95), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
 ];
 
+/**
+ * The observatory's views.
+ *
+ * Written in plain metres, because the gallery is built at OBS_SCALE 1
+ * and its seats are in plain metres too -- there is no factor to scale
+ * these through, unlike every other room here.
+ */
+const OBSERVATORY_POSES = [
+  // Up the room from the south aisle: the shared table, the reception
+  // desk, both panoramic panels and the reef behind them in one frame.
+  // The view the room is sold on.
+  { name: 'room', pose: { x: -0.9, z: 3.5, yaw: Math.PI, camYaw: Math.PI, camPitch: -0.04, first: true } },
+  // Standing at the panoramic desks, looking out through the acrylic.
+  { name: 'panorama', pose: { x: 3.4, z: -2.5, yaw: Math.PI, camYaw: Math.PI, camPitch: -0.04, first: true } },
+  // The viewing lounge: two armchairs, the low table, the west panel.
+  { name: 'lounge', pose: { x: -3.6, z: -0.3, yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.05, first: true } },
+  // The shared table from its north side, close enough to read a desk kit.
+  { name: 'table', pose: { x: -0.9, z: -1.9, yaw: 0, camYaw: 0, camPitch: -0.14, first: true } },
+  // Reception, the service partition and the reference shelves.
+  { name: 'reception', pose: { x: -2.6, z: -1.6, yaw: Math.PI, camYaw: Math.PI, camPitch: -0.03, first: true } },
+  // The quiet desks along the south wall, approached from the north.
+  { name: 'quiet', pose: { x: 1.0, z: 2.2, yaw: 0, camYaw: 0, camPitch: -0.07, first: true } },
+  // The side viewing desks and their small east panels.
+  { name: 'side', pose: { x: 3.4, z: 1.15, yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.04, first: true } },
+  // The dry entry and the cubbies, which is what a player walks in past.
+  { name: 'entry', pose: { x: -4.3, z: 1.6, yaw: 0, camYaw: 0, camPitch: -0.04, first: true } },
+  // And one from behind the buddy rather than through its eyes: how big
+  // a study animal is against its own chair is only visible from outside.
+  { name: 'third', pose: { x: -0.9, z: 1.3, yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 3.6, first: false } },
+  // The camera outside the shell, looking back in through the north wall.
+  //
+  // This is the view the fade exists for: the wall, its frames, its rail
+  // and its signage all have to go, and so does the reef standing between
+  // the lens and the gallery, or a faded wall just reveals a rock.
+  { name: 'outside', pose: { x: 3.4, z: -3.3, yaw: 0, camYaw: 0, camPitch: -0.06, dist: 8.0, first: false } },
+];
+
 const POSES = {
   lodge: LODGE_POSES,
+  observatory: OBSERVATORY_POSES,
   // The conservatory is laid out in its spec's metres multiplied through
   // by GREENHOUSE_SCALE, so these views are written in the plan's own
   // numbers and scaled the same way.

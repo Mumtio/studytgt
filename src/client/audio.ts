@@ -1066,12 +1066,46 @@ const LODGE_SCORE: Score = {
   phrase: 0.34,
 };
 
+/**
+ * The observatory: the quietest and the coolest of the six.
+ *
+ * Seven bars in D Dorian, which is the mode that has a major sixth over a
+ * minor third -- open and blue at once, and never resolving, because
+ * seven bars will not line up with anything else in the room. Page 15
+ * caps the whole mix low and forbids sonar, whale calls and anything
+ * that could read as an alarm, so the voicings are all quartal: stacked
+ * fourths with no third anywhere near the bottom, which is what keeps a
+ * chord from sounding like it is announcing something.
+ *
+ * No crackle: vinyl is an indoor, dusty, warm sound, and this is a sealed
+ * room with filtered air. The kit is the lowest in the game -- the ocean
+ * bus and the ventilation hum are already a rhythm, and a backbeat over
+ * them made the gallery sound like an aquarium gift shop.
+ */
+const OBSERVATORY_SCORE: Score = {
+  bpm: 58,
+  chords: [
+    [293.66, 392.0, 440.0, 587.33], // Dsus4/9   D G A D
+    [261.63, 349.23, 440.0, 493.88], // Cmaj9/11  C F A B
+    [293.66, 440.0, 493.88, 659.25], // Dm11      D A B E
+    [349.23, 440.0, 523.25, 587.33], // Fmaj7/13  F A C D
+    [246.94, 329.63, 440.0, 493.88], // Bm7b5/11  B E A B
+    [261.63, 392.0, 440.0, 523.25], // C6/9      C G A C
+    [293.66, 392.0, 493.88, 587.33], // Dm11/add9 D G B D
+  ],
+  bass: [73.42, 65.41, 49.0, 87.31, 61.74, 65.41, 73.42],
+  melody: [293.66, 349.23, 392.0, 440.0, 493.88, 587.33],
+  crackle: 0,
+  kit: 0.22,
+  phrase: 0.26,
+};
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  observatory: OBSERVATORY_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;

@@ -959,12 +959,47 @@ ok(
  * things that were never glass.
  */
 for (const theme of THEMES) {
-  if (theme.layout === 'greenhouse') continue;
+  // The conservatory and the observatory are the two glazed rooms. Both
+  // opt in; every other room must still leave `glaze` out.
+  if (theme.layout === 'greenhouse' || theme.layout === 'observatory') continue;
   const built = buildWorld(theme);
   ok(
     built.glaze === undefined,
     `${theme.layout}: has picked up a glaze list it never asked for`
   );
+}
+
+/**
+ * The observatory's glazing, on the same terms as the conservatory's.
+ *
+ * Two kinds of thing are in its list: the acrylic panes, which sit in
+ * their own wall's box and are matched by position, and the reef outside
+ * the north panels, which is nowhere near a panel box and names its wall
+ * instead. Both have to be transparent, or naming a wall will not fade
+ * them, and the reef has to be tied to a wall that exists.
+ */
+{
+  const obs = buildWorld(THEME_BY_ID['observatory']);
+  ok(Array.isArray(obs.glaze) && obs.glaze.length > 0, 'observatory: no glazing at all');
+  const sides = new Set(['n', 's', 'e', 'w']);
+  let panes = 0;
+  let named = 0;
+  for (const mesh of obs.glaze) {
+    ok(
+      mesh.material.transparent === true,
+      'observatory: a glazed piece is opaque, so fading its wall will not fade it'
+    );
+    const side = mesh.userData.glazeSide;
+    if (side === undefined) {
+      panes += 1;
+      continue;
+    }
+    named += 1;
+    ok(sides.has(side), `observatory: glazing names side "${side}", which is not a wall`);
+  }
+  // A01's three main panels and the two small east side panels.
+  ok(panes === 5, `observatory: ${panes} acrylic panes, expected 5`);
+  ok(named > 0, 'observatory: nothing outside is tied to a wall, so the reef will not fade');
 }
 
 /**
@@ -1023,8 +1058,15 @@ for (const theme of THEMES) {
     LAYOUTS.greenhouse.camMinArm === 0.9,
     `greenhouse: camMinArm is ${LAYOUTS.greenhouse.camMinArm}, so the arm cannot clear its own furniture`
   );
+  // The observatory is the other room that sets it, and for the same
+  // reason: 12 x 9 m with furniture against every wall is tighter than
+  // the conservatory, so the arm has to be allowed in closer still.
+  ok(
+    LAYOUTS.observatory.camMinArm === 0.85,
+    `observatory: camMinArm is ${LAYOUTS.observatory.camMinArm}, so the arm cannot clear its own furniture`
+  );
   for (const [id, layout] of Object.entries(LAYOUTS)) {
-    if (id === 'greenhouse') continue;
+    if (id === 'greenhouse' || id === 'observatory') continue;
     ok(
       layout.camMinArm === undefined,
       `${id}: has picked up a camMinArm it never asked for`

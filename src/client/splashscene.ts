@@ -109,6 +109,17 @@ const SHOTS = {
     eye: { x: 4.4, z: 8.4, swingX: 3.6, swingZ: 1.6, y: 3.4 },
     lap: { x: -2.2, z: 3.0, rx: 3.4, rz: 1.8 },
   },
+  observatory: {
+    // From the south-east corner, looking north-west across the shared
+    // table at the panoramic desks and both main panels, with the reef
+    // behind them. A view down either wall is composite panelling and a
+    // row of desks, which is not what the card is selling.
+    //
+    // In the observatory's true metres, the same ones its seats are in.
+    target: new THREE.Vector3(2.4, 1.3, -4.0),
+    eye: { x: -1.6, z: 6.2, swingX: 2.8, swingZ: 1.2, y: 2.4 },
+    lap: { x: -0.9, z: 1.4, rx: 2.6, rz: 1.6 },
+  },
 } as const;
 
 const WANDERER: Avatar = {
@@ -131,6 +142,9 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'greenhouse') return [];
   // Nor the lodge's, for the same reason: the room is signed off first.
   if (theme.layout === 'lodge') return [];
+  // Nor the observatory's: page 11 names six, and they come with the
+  // gameplay pass once the gallery itself has been signed off.
+  if (theme.layout === 'observatory') return [];
   return LIBRARY_CAST;
 }
 

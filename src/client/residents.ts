@@ -724,6 +724,15 @@ const LODGE_SPECS: Spec[] = [
   },
 ];
 const CASTS: Record<LayoutId, RoomCast> = {
+  /**
+   * The observatory's six named NPCs are specified on page 11 but not
+   * built yet: the gallery has been modelled first, and its cast comes
+   * with the gameplay pass. An empty cast is a room with nobody in it,
+   * not a crash. The steam marker is parked over the reception desk's
+   * bottle tray, which is where a hot drink will be handed over once
+   * there is a visitor guide to hand it.
+   */
+  observatory: { specs: [], steam: [-0.45, 1.05, -3.9] },
   library: { specs: LIBRARY_SPECS, steam: [2.8, 1.5, 6.4] },
   park: { specs: PARK_SPECS, steam: [-11.4, 1.7, 6.5] },
   /**

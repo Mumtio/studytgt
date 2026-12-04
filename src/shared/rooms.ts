@@ -365,7 +365,108 @@ export const LODGE_SEATS: Seat[] = [
   { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 4.5 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [4.37 * LS, 5.4 * LS], snack: [4.63 * LS, 5.4 * LS] } },
 ];
 
-export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge';
+/* --------------------- the underwater observatory --------------------- */
+
+/**
+ * The observatory is built in true metres: OBS_SCALE is 1.
+ *
+ * Every other room multiplies its plan through by 1.45-1.5, because those
+ * plans were drawn before the avatar was, and a 1.2 m study buddy standing
+ * in a literal hall read as a doll in a gymnasium. Scaling the room up made
+ * the furniture match the animal.
+ *
+ * This room goes the other way on purpose. The brief asks for a small,
+ * compact, closed and cosy place to study in, and page 11 of the spec fixes
+ * the characters at 1.15-1.45 m -- which is what the avatar already is at
+ * its own 0.74 scale. So the metres on the page are the metres in the
+ * world: the furniture is the size pages 05-06 say, and a sitting animal is
+ * the size of a sitting animal.
+ */
+export const OBS_SCALE = 1;
+
+/**
+ * Half the observatory: 12 m east-west, 9 m north-south, inner faces.
+ *
+ * Page 03 draws a 16 x 12 m footprint and calls it "a conceptual zone map,
+ * not a construction drawing"; page 18 says to validate it against the game
+ * before locking the technical defaults. Validated against this game it is
+ * too big: 192 m2 of floor for 18 seats is a concourse, the far wall is
+ * 16 m from the near one, and the brief for the room is explicitly a
+ * compact, closed, cosy study space.
+ *
+ * So the eight zones of page 03 are all here, in the same relative
+ * positions and with every piece of furniture at the exact dimensions
+ * pages 05-06 give -- packed into 108 m2 instead of 192. Nothing is
+ * shrunk; the aisles between zones are, from the plan's 1.0-1.2 m grid
+ * gaps to 0.9-2.3 m of real walking room measured piece to piece.
+ */
+export const OBS_HALF_X = 6;
+export const OBS_HALF_Z = 4.5;
+
+/**
+ * Seat heights, measured off what client/observatory.ts builds rather than
+ * guessed from the overall heights on page 05.
+ *
+ * F04 is a .85 m chair whose woven pad tops out at .45; F06 is a .9 m
+ * armchair that page 05 calls "low profile", so its cushion sits lower than
+ * a dining chair's rather than higher.
+ */
+const OBS_CHAIR = 0.45;
+const OBS_ARM = 0.42;
+
+/**
+ * Eighteen usable study seats, exactly the count page 03 gives: 4 at the
+ * panoramic desks, 2 in the viewing lounge, 6 at the shared study table,
+ * 2 at the side viewing desks and 4 at the quiet desks. Reception, the
+ * reference shelves, the staff corner and the dry entry carry no seats,
+ * as the plan says.
+ *
+ * Page 03's own coloured boxes are "allocation zones, not literal furniture
+ * footprints", so each seat is placed where pages 05-06 put its furniture
+ * inside its zone rather than on the diagram's row of dots -- which, for
+ * zone 03, would have stood four chairs several metres back from the glass
+ * they are named after.
+ *
+ * The origin is the middle of the room, +x east and +z south.
+ */
+export const OBSERVATORY_SEATS: Seat[] = [
+  // 03 Panoramic desks: four F03 desks in a row under the north glazing,
+  // every seat facing out through the two main view panels.
+  { id: 'pan1', kind: 'chair', label: 'Panoramic desk, first', x: 1.75, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [1.45, -4.12], snack: [2.05, -4.12] } },
+  { id: 'pan2', kind: 'chair', label: 'Panoramic desk, second', x: 2.85, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [2.55, -4.12], snack: [3.15, -4.12] } },
+  { id: 'pan3', kind: 'chair', label: 'Panoramic desk, third', x: 3.95, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [3.65, -4.12], snack: [4.25, -4.12] } },
+  { id: 'pan4', kind: 'chair', label: 'Panoramic desk, fourth', x: 5.05, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [4.75, -4.12], snack: [5.35, -4.12] } },
+  // 04 Viewing lounge: the two coral armchairs either side of the low
+  // table, turned to the west panel.
+  { id: 'lounge1', kind: 'armchair', label: 'Viewing armchair, north', x: -5.2, z: -1.2, ry: W, seatY: OBS_ARM, rest: { y: 0.45, drink: [-5.47, -0.6], snack: [-5.23, -0.6] } },
+  { id: 'lounge2', kind: 'armchair', label: 'Viewing armchair, south', x: -5.2, z: 0.6, ry: W, seatY: OBS_ARM, rest: { y: 0.45, drink: [-5.47, 0.0], snack: [-5.23, 0.0] } },
+  // 05 Shared study: 3.2 m of ivory top in the middle of the room, three
+  // chairs a side.
+  { id: 'share1', kind: 'chair', label: 'Shared table, north west', x: -2.0, z: -0.7, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-2.26, -0.16], snack: [-1.74, -0.16] } },
+  { id: 'share2', kind: 'chair', label: 'Shared table, north middle', x: -0.9, z: -0.7, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-1.16, -0.16], snack: [-0.64, -0.16] } },
+  { id: 'share3', kind: 'chair', label: 'Shared table, north east', x: 0.2, z: -0.7, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-0.06, -0.16], snack: [0.46, -0.16] } },
+  { id: 'share4', kind: 'chair', label: 'Shared table, south west', x: -2.0, z: 1.3, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-2.26, 0.76], snack: [-1.74, 0.76] } },
+  { id: 'share5', kind: 'chair', label: 'Shared table, south middle', x: -0.9, z: 1.3, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-1.16, 0.76], snack: [-0.64, 0.76] } },
+  { id: 'share6', kind: 'chair', label: 'Shared table, south east', x: 0.2, z: 1.3, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-0.06, 0.76], snack: [0.46, 0.76] } },
+  // 06 Side viewing desks: two F07 desks on the east wall, each at its own
+  // small side panel, set back so neither blocks the aisle.
+  { id: 'side1', kind: 'chair', label: 'Side viewing desk, north', x: 5.0, z: 0.5, ry: E, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [5.6, 0.24], snack: [5.6, 0.76] } },
+  { id: 'side2', kind: 'chair', label: 'Side viewing desk, south', x: 5.0, z: 1.8, ry: E, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [5.6, 1.54], snack: [5.6, 2.06] } },
+  // 08 Quiet desks: four along the south wall, approached from the north
+  // as page 06 asks.
+  { id: 'quiet1', kind: 'chair', label: 'Quiet desk, first', x: -1.1, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-1.4, 4.18], snack: [-0.8, 4.18] } },
+  { id: 'quiet2', kind: 'chair', label: 'Quiet desk, second', x: 0.3, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [0.0, 4.18], snack: [0.6, 4.18] } },
+  { id: 'quiet3', kind: 'chair', label: 'Quiet desk, third', x: 1.7, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [1.4, 4.18], snack: [2.0, 4.18] } },
+  { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 3.1, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [2.8, 4.18], snack: [3.4, 4.18] } },
+];
+
+export type LayoutId =
+  | 'library'
+  | 'park'
+  | 'train'
+  | 'greenhouse'
+  | 'lodge'
+  | 'observatory';
 
 export type Layout = {
   id: LayoutId;
@@ -561,6 +662,48 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'QUIET', x: 2.0 * LS, z: 5.3 * LS },
     ],
   }),
+  observatory: mkLayout('observatory', OBSERVATORY_SEATS, {
+    bounds: { x: OBS_HALF_X - 0.5, z: OBS_HALF_Z - 0.5 },
+    /*
+     * Deliberately wider and taller than the room, and deliberately not
+     * camInside.
+     *
+     * The lodge and the carriage hold the lens inside their shell. This
+     * room does the opposite on purpose: in a 12 x 9 m box with furniture
+     * against every wall, an arm that may not leave spends its time jammed
+     * into composite panelling. Letting it out means the panel between the
+     * lens and the player fades instead -- wall, glazing, the rail and the
+     * signage pinned to it, and the reef and the fish on the far side of
+     * it, all of which are listed as shell or glaze so they go together.
+     * What is left is a clean look into the gallery from the water.
+     */
+    camBounds: { x: OBS_HALF_X + 2.6, z: OBS_HALF_Z + 2.6, minY: 0.9, maxY: 4.2 },
+    // A 12 x 9 m room is small enough that the default 45% arm floor puts
+    // the lens inside the furniture it was backing away from.
+    camMinArm: 0.85,
+    /*
+     * The middle of the room, not the entry corner.
+     *
+     * The dry entry is in the south-west, and spawning in it put the
+     * player's back half a metre from two walls at once, so the camera
+     * had nowhere to stand. From the centre aisle there is open floor in
+     * every direction and the view north takes in the shared table, the
+     * reception desk and both panoramic panels at once.
+     */
+    spawn: { x: -0.9, z: 2.3, yaw: N },
+    fallback: { x: -0.9, z: 2.6 },
+    places: [
+      { name: 'SHELVES', x: -4.6, z: -4.0 },
+      { name: 'DESK', x: -1.4, z: -3.6 },
+      { name: 'PANORAMA', x: 3.4, z: -3.9 },
+      { name: 'LOUNGE', x: -5.2, z: -0.3 },
+      { name: 'STUDY', x: -0.9, z: 0.3 },
+      { name: 'SIDE', x: 5.3, z: 1.15 },
+      { name: 'ENTRY', x: -4.3, z: 3.8 },
+      { name: 'QUIET', x: 1.0, z: 4.0 },
+      { name: 'SERVICE', x: 5.2, z: 3.6 },
+    ],
+  }),
 };
 
 export function layoutOf(id: string | undefined): Layout {
@@ -648,7 +791,7 @@ export type Theme = {
   wood2: number;
   sky: number[];
   fog: number;
-  outside: 'sunset' | 'night' | 'rain' | 'morning' | 'snow';
+  outside: 'sunset' | 'night' | 'rain' | 'morning' | 'snow' | 'ocean';
   accent: number;
 };
 
@@ -831,6 +974,47 @@ export const LODGE_PALETTE = {
   cool: 0xd4e8f9,
   /** UI focus / selection. */
   focus: 0xf0a6a5,
+} as const;
+
+/**
+ * The observatory's sixteen locked tokens, straight off page 02 of its
+ * spec. Exact six-digit sRGB, treated as design tokens and not as
+ * approximate inspiration: lighting and shadow are separate layers that
+ * never replace one of these.
+ */
+export const OBS_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xe0f0ee,
+  /** Secondary wall / panel. */
+  panel: 0x176b87,
+  /** Floor / ground. */
+  floor: 0x35576b,
+  /** Main structural finish. */
+  wood: 0x24475c,
+  /** Secondary timber / finish. */
+  wood2: 0x6a9fa9,
+  /** Metal / hardware. */
+  metal: 0xa7c0c8,
+  /** Main textile. */
+  textile: 0x66c7c2,
+  /** Secondary textile. */
+  textile2: 0xe39a92,
+  /** Focal accent. */
+  accent: 0xe39a92,
+  /** Foliage / exterior plant. */
+  leaf: 0x508c82,
+  /** Paper / ceramic light. */
+  paper: 0xf0f5f1,
+  /** Deep shadow / outline. */
+  shadow: 0x102d46,
+  /** Exterior / sky or water. */
+  sky: 0x174d70,
+  /** Warm lamp emission. */
+  warm: 0xffe0b5,
+  /** Cool light emission. */
+  cool: 0x8ed9e5,
+  /** Focus / selection. */
+  focus: 0xffd59c,
 } as const;
 
 function parkTheme(
@@ -1158,6 +1342,86 @@ export const THEMES: Theme[] = [
     fog: 0x7e97af,
     outside: 'snow',
     accent: LODGE_PALETTE.accent,
+  },
+  {
+    id: 'observatory',
+    name: 'The Underwater Observatory',
+    blurb:
+      'A sealed visitor gallery eight metres down on a shallow reef. Acrylic viewing panels, warm desk lamps, and fish that have no idea you are revising.',
+    layout: 'observatory',
+    // Shaded, not outlined. The whole room is one quiet blue, and what
+    // separates a pale composite wall from a blue-grey floor from a dark
+    // steel frame is falloff across a surface. An ink line around every
+    // box would flatten all three into the same cartoon.
+    look: 'pixel',
+    /**
+     * CLEAR SHALLOW OCEAN DAY, the spec's one default atmosphere, as a
+     * preset. Page 01 names it and page 14 gives the numbers.
+     *
+     * The key is page 14's "Exterior surface fill", #8ED9E5 at .58: blue
+     * daylight arriving from above and in through the three main panels,
+     * never from the side. The room's own broad light is the four ceiling
+     * diffusers at .35, which is a flat neutral and so lives in the
+     * ambient and the hemisphere rather than in a fixture. The eight task
+     * lamps at .55 are point lights in client/observatory.ts, where their
+     * radii can be the reading pools page 14 asks for.
+     *
+     * Page 14 forbids a blue or orange full-screen overlay, so the fill is
+     * the water's own colour bouncing off the floor rather than a tint on
+     * everything, and exposure stays near 1.
+     */
+    light: {
+      time: 'afternoon',
+      // Nearly overhead and a little north of it: at 8 m under a calm
+      // surface the sun is a bright patch above you, not a direction.
+      sunElev: 64,
+      sunBearing: 352,
+      sunColor: OBS_PALETTE.cool,
+      // Lifted from 1.12 after the first screenshot pass. At 1.12 the key
+      // was the only thing separating the pale composite wall from the
+      // blue-grey floor, and it was not enough: the ceiling read as wet
+      // concrete and every chair was a black silhouette. Page 02 allows
+      // this -- lighting is a separate layer that never changes a base
+      // token -- and the exposure stays where it was.
+      key: 1.55,
+      ambient: 0.56,
+      hemiSky: OBS_PALETTE.cool,
+      // The bounce comes off blue-grey rubber tile. Using the shadow
+      // token here put cold navy under every upward-facing surface and
+      // the pale composite ceiling resolved as wet concrete.
+      hemiGround: OBS_PALETTE.floor,
+      // 0.78: the hemisphere is the only thing reaching the pale band
+      // above the dado and the underside of the ceiling panels, and page
+      // 14 gives the four ceiling diffusers 0.35 of broad neutral room
+      // light that has to come from somewhere.
+      hemi: 0.78,
+      fillColor: OBS_PALETTE.cool,
+      fill: 0.42,
+      lantern: 1,
+      // Held just over 1. Page 02 forbids overexposed lighting and page 14
+      // forbids a colour overlay, and exposure is the one control that
+      // would undo the locked palette by lifting every surface at once.
+      exposure: 1.06,
+    },
+    floor: OBS_PALETTE.floor,
+    // No loose rugs on sealed rubber tile, so the rug role is the teal
+    // runner down the centre aisle.
+    rug: OBS_PALETTE.textile,
+    wall: OBS_PALETTE.wall,
+    wainscot: OBS_PALETTE.panel,
+    wood: OBS_PALETTE.wood,
+    wood2: OBS_PALETTE.wood2,
+    // Open water, read from the seabed up towards the surface glow.
+    // Atmosphere rather than a surface, so it sits outside the locked
+    // sixteen, as the lodge's twilight and the carriage's sea do.
+    sky: [0x0b2235, 0x133f5e, 0x23647c],
+    // game.ts paints the background with `fog`, so this is the water the
+    // player actually sees through the acrylic. Deliberately darker than
+    // the SKY token: a lit room only reads as lit against water that is
+    // darker than the room is.
+    fog: 0x113c58,
+    outside: 'ocean',
+    accent: OBS_PALETTE.accent,
   },
 ];
 
