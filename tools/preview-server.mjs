@@ -145,7 +145,11 @@ function initPayload(theme) {
       { username: 'preview', minutes: 125 },
       { username: 'someone', minutes: 90 },
     ],
-    channels: { room: 'preview-room', brk: 'preview-brk' },
+    /* Underscores, not hyphens: Devvit's realtime client rejects a channel
+       name with a hyphen in it, and the throw landed in the boot try/catch
+       as a bare "Could not open the room". Every preview and every audited
+       game page opened on that error screen until this was fixed. */
+    channels: { room: 'preview_room', brk: 'preview_brk' },
     serverTime: Date.now(),
   };
 }

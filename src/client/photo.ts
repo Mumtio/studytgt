@@ -15,7 +15,12 @@ import './photo.css';
  * feed is also a door into the game.
  * ------------------------------------------------------------------ */
 
-const img = document.getElementById('shot') as HTMLImageElement;
+/* The <img> is built here rather than shipped in the markup: an img element
+   with no src is a broken-image box until the fetch lands. */
+const img = document.createElement('img');
+img.id = 'shot';
+img.alt = 'A photo taken in a Study TGT room';
+document.getElementById('shotwrap')!.prepend(img);
 const loading = document.getElementById('loading')!;
 const captionEl = document.getElementById('caption')!;
 const whereEl = document.getElementById('where')!;
