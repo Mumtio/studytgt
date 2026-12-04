@@ -98,6 +98,19 @@ const SHOTS = {
     eye: { x: -5.2, z: 10.5, swingX: 4.2, swingZ: 1.4, y: 3.0 },
     lap: { x: -4.0, z: 5.6, rx: 3.0, rz: 2.0 },
   },
+  teahouse: {
+    // From the south-west, which is the three-quarter view page 01 frames
+    // the whole room from: the low tables in the middle, the pond-view
+    // desks and the open verandah behind them, the tea counter off to
+    // the left. A view along either wall would be a screen and a roof.
+    //
+    // In the teahouse's scaled metres, the same ones its seats are in.
+    // Re-framed for the 10 x 8 m deck: the half-extents are 6 and 4.8
+    // world metres, so the eye sits just off the south-west corner.
+    target: new THREE.Vector3(1.6, 1.3, -1.6),
+    eye: { x: -4.2, z: 7.4, swingX: 2.8, swingZ: 1.2, y: 2.8 },
+    lap: { x: -2.0, z: 3.4, rx: 2.4, rz: 1.3 },
+  },
   lodge: {
     // From the south-east, looking across the long table at the hearth:
     // the fire, the beams, the window desks and the snow behind them in
@@ -160,6 +173,9 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   // Nor the flower shop's. Page 11 names its six, and they are built
   // with the rest of its logic once the modelling is approved.
   if (theme.layout === 'petal') return [];
+  // Nor the teahouse's, for the same reason: the room is signed off
+  // first and page 11's six animals come with the gameplay pass.
+  if (theme.layout === 'teahouse') return [];
   return LIBRARY_CAST;
 }
 

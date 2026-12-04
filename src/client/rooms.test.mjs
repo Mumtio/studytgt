@@ -982,18 +982,42 @@ ok(
 }
 
 /**
+ * The teahouse glazes too: shoji paper on two runs of screen, and the
+ * east bay's glass. Translucent members have to fade with their wall
+ * rather than stay hanging in the air once it has gone.
+ */
+{
+  const built = buildWorld(THEMES.find((t) => t.layout === 'teahouse'));
+  const glaze = built.glaze ?? [];
+  ok(glaze.length > 0, 'teahouse: no glaze list, so its paper will not fade with its walls');
+  const sides = new Set(['n', 's', 'e', 'w']);
+  let named = 0;
+  for (const mesh of glaze) {
+    ok(
+      mesh.material.transparent === true,
+      'teahouse: an opaque mesh is in the glaze list, where fading it does nothing'
+    );
+    const side = mesh.userData.glazeSide;
+    if (side === undefined) continue;
+    named += 1;
+    ok(sides.has(side), `teahouse: glazing names side "${side}", which is not a wall`);
+  }
+  ok(named > 0, 'teahouse: the east bay glass names no wall, so it will never fade');
+}
+
+/**
  * And no other room pays for any of it. `glaze` is opt-in; a room that
  * leaves it out must still leave it out, or its walls start fading
  * things that were never glass.
  */
 for (const theme of THEMES) {
-  // The conservatory, the observatory and the flower shop are the
-  // glazed rooms. All three opt in; every other room must still
-  // leave `glaze` out.
+  // The conservatory, the observatory, the flower shop and the
+  // teahouse all glaze. Every other room must still leave it out.
   if (
     theme.layout === 'greenhouse' ||
     theme.layout === 'observatory' ||
-    theme.layout === 'petal'
+    theme.layout === 'petal' ||
+    theme.layout === 'teahouse'
   ) continue;
   const built = buildWorld(theme);
   ok(

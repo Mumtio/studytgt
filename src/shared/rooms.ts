@@ -467,7 +467,8 @@ export type LayoutId =
   | 'greenhouse'
   | 'lodge'
   | 'observatory'
-  | 'petal';
+  | 'petal'
+  | 'teahouse';
 
 /* ------------------------------------------------------------------ *
  * Petal & Stem Flower Shop.
@@ -556,6 +557,110 @@ export const PETAL_SEATS: Seat[] = [
   { id: 'Q02', kind: 'desk', label: 'Quiet desk, second', x: -0.75 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
   { id: 'Q03', kind: 'desk', label: 'Quiet desk, third', x: 0.75 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
   { id: 'Q04', kind: 'desk', label: 'Quiet desk, east end', x: 2.25 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
+];
+
+
+/* ------------------------ The Floating Teahouse ----------------------- */
+
+/**
+ * The teahouse is laid out in the spec's own metres and then scaled up,
+ * the way the carriage, the conservatory and the lodge are: the avatar
+ * is a chunky 0.74-scaled animal rather than a 1.8 m human, so a room
+ * built at literal metres seats it like doll's furniture.
+ */
+export const TEAHOUSE_SCALE = 1.2;
+/** Short, because every number in this section is written through it. */
+const TH = TEAHOUSE_SCALE;
+
+/**
+ * Half the pavilion: a 10 x 8 m deck.
+ *
+ * Page 03 draws its zone plan on a 16 x 12 m footprint and in the same
+ * breath calls that plan "a conceptual zone map, not a construction
+ * drawing". Built at 16 x 12 the pavilion came out as a hall — eighteen
+ * seats pushed to the walls with forty square metres of bare cedar in
+ * the middle of every frame — which is the opposite of what this room
+ * was commissioned as. The footprint is cut to 10 x 8 — in three
+ * passes, each after looking at the last — the zones keep the order
+ * and the adjacencies page 03 gives them, the aisles between them stay
+ * at the 1.2 m it asks for, and everything else the spec fixes —
+ * eighteen seats, the furniture dimensions, the counts, the palette —
+ * is unchanged.
+ */
+export const TEAHOUSE_HALF_X = 5 * TH;
+export const TEAHOUSE_HALF_Z = 4 * TH;
+
+/**
+ * Coordinates in this section are the pavilion's own metres, measured
+ * from the middle of the deck: x east, z south, exactly as
+ * client/teahouse.ts builds them. Reading a seat back against the model
+ * is then a division, not a reconstruction.
+ */
+const t = (v: number): number => v * TH;
+
+/**
+ * Seat heights, measured off what client/teahouse.ts actually builds
+ * rather than guessed from the furniture page.
+ *
+ * Three of the five zones seat on the floor, which is the thing this
+ * room does that no other room does: a zabuton is 9 cm of cotton on a
+ * 5 cm tatami mat, so the sitter's weight goes at 14 cm, not at the
+ * 20 cm the shared cushion default assumes.
+ */
+/** F06 zabuton on a tatami mat: 0.05 mat + 0.09 cushion. */
+const SEAT_ZABUTON = 0.142 * TH;
+/** F07 tatami lounge chair: a padded seat pan on the mat. */
+const SEAT_LOUNGE = 0.207 * TH;
+/** F04 standard chair: a 0.43 frame plus the muted teal cushion. */
+const SEAT_CHAIR_TH = 0.476 * TH;
+/** F08 verandah chair: the same chair without the cushion. */
+const SEAT_VERANDAH = 0.44 * TH;
+
+/**
+ * Eighteen usable study seats, zone by zone, exactly the count page 03
+ * gives: 4 pond-view desks, 2 tatami lounge, 6 low shared tables, 2
+ * verandah tables, 4 quiet tatami desks. Zones 01, 02 and 07 — tea
+ * prep, tea service and the shoe entry — carry no seats, as it says.
+ *
+ * Page 03 calls its own dots schematic ("18 seat markers, not NPCs.
+ * Colored boxes indicate allocation zones, not literal furniture
+ * footprints"), and page 05 says where the furniture actually goes.
+ * Where the two disagree the text wins, per the project's rule: the
+ * four pond-view desks are strung along the east glazing because F03
+ * says "east glazing", not along the bottom edge of zone 03 where the
+ * diagram draws them.
+ */
+export const TEAHOUSE_SEATS: Seat[] = [
+  // 03 Pond-view desks: four raised cedar desks against the east
+  // glazing, every seat facing out over the koi.
+  { id: 'pond1', kind: 'desk', label: 'Pond-view desk, first', x: t(4.025), z: t(-3.3), ry: E, seatY: SEAT_CHAIR_TH },
+  { id: 'pond2', kind: 'desk', label: 'Pond-view desk, second', x: t(4.025), z: t(-2.35), ry: E, seatY: SEAT_CHAIR_TH },
+  { id: 'pond3', kind: 'desk', label: 'Pond-view desk, third', x: t(4.025), z: t(-1.4), ry: E, seatY: SEAT_CHAIR_TH },
+  { id: 'pond4', kind: 'desk', label: 'Pond-view desk, fourth', x: t(4.025), z: t(-0.45), ry: E, seatY: SEAT_CHAIR_TH },
+  // 04 Tatami lounge: two low-backed floor chairs either side of the
+  // small tea table, in the bay behind the west screens.
+  { id: 'lounge1', kind: 'cushion', label: 'Tatami lounge, north chair', x: t(-3.9), z: t(-0.9), ry: S, seatY: SEAT_LOUNGE },
+  { id: 'lounge2', kind: 'cushion', label: 'Tatami lounge, south chair', x: t(-3.9), z: t(0.9), ry: N, seatY: SEAT_LOUNGE },
+  // 05 Low shared tables: two 1.5 m tables side by side in the middle
+  // of the room, three zabuton each — two on the north side, one on
+  // the south, which is how three cushions fit a 1.5 x 0.75 m table
+  // without anybody sitting on a corner.
+  { id: 'share1', kind: 'cushion', label: 'Shared table one, north left', x: t(-1.7), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share2', kind: 'cushion', label: 'Shared table one, north right', x: t(-0.9), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share3', kind: 'cushion', label: 'Shared table one, south', x: t(-1.3), z: t(0.26), ry: N, seatY: SEAT_ZABUTON },
+  { id: 'share4', kind: 'cushion', label: 'Shared table two, north left', x: t(0.2), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share5', kind: 'cushion', label: 'Shared table two, north right', x: t(1.0), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share6', kind: 'cushion', label: 'Shared table two, south', x: t(0.6), z: t(0.26), ry: N, seatY: SEAT_ZABUTON },
+  // 06 Verandah tables: two small cedar tables on the open east deck,
+  // each with its chair turned to the rail and the pond beyond it.
+  { id: 'veranda1', kind: 'chair', label: 'Verandah table, north', x: t(3.47), z: t(1.9), ry: E, seatY: SEAT_VERANDAH },
+  { id: 'veranda2', kind: 'chair', label: 'Verandah table, south', x: t(3.47), z: t(3.1), ry: E, seatY: SEAT_VERANDAH },
+  // 08 Quiet tatami desks: a run of four low desks along the south
+  // wall, approached from the north, with two shoji dividers between.
+  { id: 'quiet1', kind: 'cushion', label: 'Quiet tatami desk, first', x: t(-1.875), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'quiet2', kind: 'cushion', label: 'Quiet tatami desk, second', x: t(-0.625), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'quiet3', kind: 'cushion', label: 'Quiet tatami desk, third', x: t(0.625), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'quiet4', kind: 'cushion', label: 'Quiet tatami desk, fourth', x: t(1.875), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
 ];
 
 
@@ -864,6 +969,81 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'PLANTS', x: 7.0 * PS, z: 1.1 * PS },
       { name: 'ENTRY', x: -6.0 * PS, z: 5.0 * PS },
       { name: 'QUIET', x: 0, z: 5.05 * PS },
+    ],
+  }),
+  teahouse: mkLayout('teahouse', TEAHOUSE_SEATS, {
+    // The deck edge, less the player's own radius. Every walkable
+    // surface in the pavilion is deck: the verandah is deck under the
+    // eaves, and page 03's "no open water on navigable floor" is kept
+    // by this box rather than by a rail the player can be pushed
+    // through — which is also why the rail carries no collider.
+    bounds: { x: TEAHOUSE_HALF_X - 0.62, z: TEAHOUSE_HALF_Z - 0.62 },
+    /*
+     * Well outside the pavilion, and deliberately not `camInside`.
+     *
+     * The lodge pens its lens in because a camera loose outside a
+     * sixteen-metre cabin spends its time in the snow looking at
+     * clapboard. A teahouse is the opposite case: the whole point of
+     * the room is that it sits over water, and the view worth having
+     * is the one from out on the pond looking back in through the
+     * shoji. So the box is half as big again as the deck in each
+     * direction, the camera is free to leave, and whichever panel it
+     * is looking through fades.
+     *
+     * Nothing outside the deck carries a collider — not the piers, the
+     * lanterns, the bamboo, the cherry or the bridge — so there is
+     * nothing out there for the arm to snag on. The four walls are
+     * single boxes longer than twelve world units, which is the span
+     * cameraBlocked() already ignores in a shelled room, so standing
+     * against a screen does not fold the arm either.
+     *
+     * maxY clears the ridge (3.4 m x 1.2 = 4.08 world) so the lens can
+     * rise over the roof and look down through it.
+     */
+    /*
+     * Big enough that the orbit arm never reaches it.
+     *
+     * cameraBlocked() treats the box as geometry, and clearArmFraction
+     * collapses the arm to camMinArm the moment anything blocks it. So
+     * a box only a little outside the walls does not "let the camera
+     * out" at all: at full zoom the lens crosses it, reads as blocked
+     * and snaps back to a metre off the avatar's head, which is the
+     * stuck camera this room was asked to avoid. There is nothing
+     * outside the deck to collide with, so the box is drawn well past
+     * anything a zoomed-out arm can reach, and the wall the lens ends
+     * up behind fades instead.
+     */
+    camBounds: { x: 16, z: 14, minY: 0.9, maxY: 7.0 },
+    /*
+     * And no camMinArm. It reads as "how close the lens may come", but
+     * clearArmFraction uses it as the floor the arm collapses TO, so
+     * naming 1.0 here would pull the lens a metre from the avatar's
+     * head on every block. The default 45% of the arm keeps it further
+     * out, which is what this room wants.
+     */
+    /*
+     * The middle of the deck, not the footbridge.
+     *
+     * Page 03 lands the player at the south-west shoe step, which puts
+     * their back half a metre from two walls at once and opens the
+     * camera into the boards. The brief for this build asks for the
+     * entry point to be in the middle of the room instead, so the
+     * spawn is the open cross-aisle between the shared tables and the
+     * quiet desks, looking north up the room: both low tables, the
+     * pond-view desks and the tea counter in one view. The footbridge
+     * and the shoe cabinet are still built where page 03 puts them.
+     */
+    spawn: { x: t(0.4), z: t(1.5), yaw: N },
+    fallback: { x: t(2.8), z: t(1.5) },
+    places: [
+      { name: 'TEA PREP', x: t(-3.4), z: t(-3.2) },
+      { name: 'SERVICE', x: t(1.5), z: t(-3.2) },
+      { name: 'POND DESKS', x: t(3.8), z: t(-1.9) },
+      { name: 'LOUNGE', x: t(-3.9), z: 0 },
+      { name: 'LOW TABLES', x: t(-0.4), z: t(-0.45) },
+      { name: 'VERANDAH', x: t(4.0), z: t(2.5) },
+      { name: 'ENTRY', x: t(-3.6), z: t(3.5) },
+      { name: 'QUIET', x: t(0), z: t(3.5) },
     ],
   }),
 };
@@ -1258,6 +1438,60 @@ function parkTheme(
     accent: time === 'night' ? PARK_PALETTE.lantern : PARK_PALETTE.rose,
   };
 }
+
+/**
+ * The Floating Teahouse's locked colour contract: the sixteen tokens off
+ * page 02 of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule these are kept under — "use the accompanying
+ * JSON tokens verbatim for unlit base colors. Lighting and shadows are
+ * separate layers, never replacements. Do not auto-generate a palette
+ * from adjectives." So nothing in the pavilion picks a colour; everything
+ * names a token, and the handful of values the spec defines on its own
+ * asset pages (the koi, the cherry trunk, the pond fixtures, the food
+ * HEXes on pages 09 and 10) are listed beside the asset that uses them
+ * rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions: 35% tatami and cream paper, 23%
+ * cedar, 20% deep foliage, 12% pond teal, 7% blossom pink, 3% bronze and
+ * ink. That is why the mats, the shoji paper and the deck carry the room,
+ * the panel green is the screen frames and the pond edge, and the accent
+ * appears on the zabuton, the lounge backs and nowhere else.
+ */
+export const TEAHOUSE_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xd9c5a0,
+  /** Secondary wall / panel. */
+  panel: 0x354f43,
+  /** Floor / ground. */
+  floor: 0xc4b58f,
+  /** Main structural finish. */
+  wood: 0x884b39,
+  /** Secondary timber / finish. */
+  wood2: 0xb28a65,
+  /** Metal / hardware. */
+  metal: 0x776c54,
+  /** Main textile. */
+  textile: 0xdda6af,
+  /** Secondary textile. */
+  textile2: 0x82b5b0,
+  /** Focal accent. */
+  accent: 0xaf686f,
+  /** Foliage / exterior plant. */
+  leaf: 0x537c58,
+  /** Paper / ceramic light. */
+  paper: 0xf3e9d1,
+  /** Deep shadow / outline. */
+  shadow: 0x302d2a,
+  /** Exterior / sky or water. */
+  sky: 0xa7c7ce,
+  /** Warm lamp emission. */
+  warm: 0xffd8a3,
+  /** Cool light emission. */
+  cool: 0xc5e5ea,
+  /** Focus / selection. */
+  focus: 0x2f776c,
+} as const;
 
 export const THEMES: Theme[] = [
   {
@@ -1740,6 +1974,89 @@ export const THEMES: Theme[] = [
     fog: 0x7d94a0,
     outside: 'rain',
     accent: PETAL_PALETTE.accent,
+  },
+  {
+    id: 'teahouse',
+    name: 'The Floating Teahouse',
+    blurb:
+      'A cedar pavilion on piers over a koi pond. Tatami, paper screens, an open verandah, and water moving under the floor all afternoon.',
+    layout: 'teahouse',
+    // Shaded, not outlined. Page 01 asks for "soft stylized 3D... rounded
+    // but physically plausible objects, textured matte materials, clean
+    // silhouettes and distinct warm/cool light", and an ink line around
+    // every rafter would read as a cartoon, not a pavilion. The room is
+    // carried by falloff across cedar and rush matting.
+    look: 'pixel',
+    /**
+     * CLEAR SPRING AFTERNOON, page 01's one default atmosphere, as a
+     * preset.
+     *
+     * Page 14 gives these as normalised weights rather than as a time of
+     * day: pond daylight #C5E5EA at 0.62 from three sides, paper pendants
+     * #FFD8A3 at 0.42, tea counter at 0.45, desk lamps at 0.36, and a
+     * water-reflected fill #C5E5EA at 0.12. The two that belong to the
+     * room as a whole are here; the pendants, the counter and the desk
+     * lamps are point lights in client/teahouse.ts, where their radii can
+     * be what page 14 asks for.
+     *
+     * The key is high and soft rather than a sunbeam: page 14 says
+     * "diffuse reflected blue-green fill... no sharp sunbeam", so the sun
+     * is a warm-neutral wash from the south-west — the three-quarter view
+     * page 01 frames the room from — and the cool half of the contrast
+     * comes off the water as fill, not as a filter over everything.
+     */
+    light: {
+      time: 'afternoon',
+      sunElev: 54,
+      sunBearing: 218,
+      // Warm-neutral spring daylight, not the orange of a golden hour.
+      // Page 02 forbids a generic orange tint, and this is the one value
+      // that would put one over every surface at once.
+      sunColor: 0xfff1dc,
+      // Well under the library's 2.1. The brief asks for dull,
+      // contrastive, cozy colour, and a hot key flattens matte cedar
+      // into tan card.
+      key: 1.06,
+      ambient: 0.26,
+      hemiSky: TEAHOUSE_PALETTE.cool,
+      /*
+       * The bounce comes off cedar, not out of the shadow token.
+       *
+       * With shadow here the cream shoji paper saw cool sky above and
+       * near-black below and resolved as concrete. With the floor
+       * token the sand walls still read olive, because the only other
+       * thing reaching them was the cyan of the pond: a cool sky over
+       * a pale ground turns #D9C5A0 green. The deck timber is what
+       * actually bounces light up a wall in this room, and 0.38 is
+       * low enough that the hemisphere is fill rather than the key.
+       */
+      hemiGround: TEAHOUSE_PALETTE.wood2,
+      hemi: 0.38,
+      // Page 14's "water reflected fill": the pond throwing cool light up
+      // under the eaves from the open east side.
+      fillColor: TEAHOUSE_PALETTE.cool,
+      fill: 0.24,
+      lantern: 1,
+      // Deliberately under the library's 1.12. Exposure is the one
+      // control that would undo the whole locked palette by lifting
+      // every surface at once.
+      exposure: 0.95,
+    },
+    floor: TEAHOUSE_PALETTE.floor,
+    // The tatami mats are modelled where page 04 puts them, so the rug
+    // role here is the zabuton textile rather than a floor covering.
+    rug: TEAHOUSE_PALETTE.textile,
+    wall: TEAHOUSE_PALETTE.wall,
+    wainscot: TEAHOUSE_PALETTE.wood2,
+    wood: TEAHOUSE_PALETTE.wood,
+    wood2: TEAHOUSE_PALETTE.wood2,
+    // Pale spring overcast down to haze on the far bank. Atmosphere, not
+    // a surface, so it sits outside the locked set — as the carriage's
+    // sea and the lodge's dusk do.
+    sky: [0x8fb0bb, 0xa7c7ce, 0xcfe0e2],
+    fog: 0xa3bec4,
+    outside: 'morning',
+    accent: TEAHOUSE_PALETTE.accent,
   },
 ];
 

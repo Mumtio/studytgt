@@ -256,6 +256,10 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   // Hazel and Moss — and they arrive with the gameplay pass, after the
   // room itself has been signed off.
   petal: [],
+  // Page 11 names six for the teahouse — Aki, Hana, Ren, Sora, Yui and
+  // Mori. They arrive with the gameplay pass, after the room itself has
+  // been signed off; an empty cast is a quiet pavilion, not a crash.
+  teahouse: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {

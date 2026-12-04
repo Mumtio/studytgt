@@ -1135,6 +1135,11 @@ const SCORES: Record<LayoutId, Score> = {
   lodge: LODGE_SCORE,
   observatory: OBSERVATORY_SCORE,
   petal: PETAL_SCORE,
+  // Page 15 specifies the teahouse's six buses (POND, BREEZE, RAIN_EXT,
+  // CHIME, TEA_FOLEY, ROOM). Its own score is part of the gameplay pass;
+  // until then the pavilion borrows the conservatory's, which is the
+  // nearest thing already in the room — quiet, warm and unhurried.
+  teahouse: GREENHOUSE_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;

@@ -760,6 +760,16 @@ const CASTS: Record<LayoutId, RoomCast> = {
    * is somebody behind the bench to pour them.
    */
   petal: { specs: [], steam: [1.2, 1.46, -6.5] },
+  /**
+   * Page 11's six named animals are specified but not built yet: the
+   * pavilion is modelled and signed off first, and the cast comes with
+   * the gameplay pass. The steam marker stands over the tetsubin on the
+   * prep counter, in the room's own scaled metres, which is where it
+   * will belong once there is a fox to pour from it.
+   */
+  // Over the tetsubin on the tea counter, which sits at local
+  // (-2.85, -3.49) in teahouse.ts and x1.2 into world metres.
+  teahouse: { specs: [], steam: [-3.42, 1.46, -4.19], steamDuty: { on: 6, gap: [45, 100] } },
 };
 
 export type ResidentWorld = {
