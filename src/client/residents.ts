@@ -803,6 +803,10 @@ const CASTS: Record<LayoutId, RoomCast> = {
   // Over the tetsubin on the tea counter, which sits at local
   // (-2.85, -3.49) in teahouse.ts and x1.2 into world metres.
   teahouse: { specs: [], steam: [-3.42, 1.46, -4.19], steamDuty: { on: 6, gap: [45, 100] } },
+  // Page 11's six (Otis, June, Milo, Nora, Ellis, Pip) come with the
+  // logic pass, once the modelled shop is signed off. No counter steam:
+  // page 13 steams only a hot drink that is actually shown.
+  vinyl: { specs: [], steam: [0, -2, 0], steamDuty: { on: 0, gap: [1e6, 1e6] } },
 };
 
 export type ResidentWorld = {

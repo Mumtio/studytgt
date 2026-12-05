@@ -111,6 +111,15 @@ const SHOTS = {
     eye: { x: -4.2, z: 7.4, swingX: 2.8, swingZ: 1.2, y: 2.8 },
     lap: { x: -2.0, z: 3.4, rx: 2.4, rz: 1.3 },
   },
+  vinyl: {
+    // Page 01's fixed three-quarter view from the south-west: the bins and
+    // the till ahead, the turntable wall behind, the rain on the east
+    // glass to the right. Inside the shell, in the shop's scaled metres
+    // (half-extents 6.6 x 5.1).
+    target: new THREE.Vector3(1.2, 1.2, -2.6),
+    eye: { x: -4.4, z: 4.0, swingX: 1.4, swingZ: 0.6, y: 2.9 },
+    lap: { x: 0.2, z: 2.6, rx: 2.2, rz: 0.6 },
+  },
   lodge: {
     // From the south-east, looking across the long table at the hearth:
     // the fire, the beams, the window desks and the snow behind them in
@@ -202,6 +211,8 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   // Nor the teahouse's, for the same reason: the room is signed off
   // first and page 11's six animals come with the gameplay pass.
   if (theme.layout === 'teahouse') return [];
+  // Nor the record shop's: modelled first, cast with the logic pass.
+  if (theme.layout === 'vinyl') return [];
   return LIBRARY_CAST;
 }
 

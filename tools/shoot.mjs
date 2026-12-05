@@ -46,6 +46,7 @@ export const ALL_THEMES = [
   'greenhouse',
   'observatory',
   'teahouse',
+  'vinyl',
   'parlour',
   'paper',
 ];
@@ -239,7 +240,32 @@ const TEAHOUSE_POSES = [
   { name: 'overhead', pose: { x: 0, z: HS(1.0), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.8, dist: 8.5, first: false } },
 ];
 
+/** The record shop's, from VINYL_SCALE, in the plan's own metres. */
+const VS = (n) => n * 1.2;
+const VINYL_POSES = [
+  // What a new arrival sees: from behind the buddy at the spawn, up the
+  // shop to the till and the turntable wall.
+  { name: 'room', pose: { x: VS(0.2), z: VS(2.3), yaw: Math.PI, camYaw: 0, camPitch: -0.22, dist: 6.0, first: false } },
+  { name: 'bins', pose: { x: VS(-3.5), z: VS(-1.0), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.2, first: true } },
+  { name: 'till', pose: { x: 0, z: VS(-1.5), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.08, first: true } },
+  { name: 'window', pose: { x: VS(3.4), z: VS(-1.9), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.1, first: true } },
+  { name: 'lounge', pose: { x: VS(-2.5), z: VS(0.35), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.14, first: true } },
+  { name: 'table', pose: { x: VS(0.2), z: VS(-1.5), yaw: 0, camYaw: 0, camPitch: -0.22, first: true } },
+  { name: 'booths', pose: { x: VS(3.0), z: VS(1.75), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.1, first: true } },
+  { name: 'quiet', pose: { x: VS(0.2), z: VS(2.3), yaw: 0, camYaw: 0, camPitch: -0.2, first: true } },
+  { name: 'entry', pose: { x: VS(-3.2), z: VS(2.4), yaw: -0.8, camYaw: -0.8, camPitch: -0.08, first: true } },
+  { name: 'third', pose: { x: VS(2.6), z: VS(0.3), yaw: Math.PI, camYaw: 0.7, camPitch: -0.16, dist: 4.0, first: false } },
+  // The camera out in the street, looking back in through the glass.
+  { name: 'outside', pose: { x: VS(3.6), z: VS(-1.9), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.1, dist: 9.0, first: false } },
+  // Out through the south wall, as the default orbit ends up when zoomed.
+  { name: 'south', pose: { x: VS(0.2), z: VS(3.0), yaw: Math.PI, camYaw: 0, camPitch: -0.12, dist: 9.0, first: false } },
+  // And through the west wall, from behind the lounge.
+  { name: 'west', pose: { x: VS(-4.0), z: VS(0.35), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.1, dist: 8.0, first: false } },
+  { name: 'overhead', pose: { x: 0, z: VS(0.5), yaw: Math.PI, camYaw: 0.4, camPitch: -0.85, dist: 9.0, first: false } },
+];
+
 const POSES = {
+  vinyl: VINYL_POSES,
   teahouse: TEAHOUSE_POSES,
   lodge: LODGE_POSES,
   observatory: OBSERVATORY_POSES,

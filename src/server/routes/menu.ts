@@ -8,6 +8,7 @@ import {
   createLodgePost,
   createObservatoryPost,
   createTeahousePost,
+  createVinylPost,
   createParkPosts,
   createRoomPost,
   createTrainPost,
@@ -160,5 +161,19 @@ menu.post('/paper-create', async (c) => {
   } catch (error) {
     console.error('paper-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the shop post.' }, 400);
+  }
+});
+
+/** Vinyl & Velvet Record Shop: one shop, one post. */
+menu.post('/vinyl-create', async (c) => {
+  try {
+    const post = await createVinylPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('vinyl-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the record shop post.' }, 400);
   }
 });

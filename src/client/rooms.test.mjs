@@ -1019,7 +1019,8 @@ for (const theme of THEMES) {
     theme.layout === 'petal' ||
     theme.layout === 'teahouse' ||
     theme.layout === 'parlour' ||
-    theme.layout === 'paper'
+    theme.layout === 'paper' ||
+    theme.layout === 'vinyl'
   ) continue;
   const built = buildWorld(theme);
   ok(
@@ -1309,6 +1310,25 @@ for (const [id, layout] of Object.entries(LAYOUTS)) {
     layout.camMinArm !== undefined,
     `${id}: camFreeArm with no camMinArm, so the arm falls back to 45% of an unknown length`
   );
+}
+
+/**
+ * The record shop: eighteen seats, every standing spot reachable from the
+ * middle-of-the-room spawn, and every collider below the lens so the
+ * camera can never be folded up against a wall or a shelf.
+ */
+{
+  const vinyl = checkRoom('vinyl', 18);
+  for (const c of vinyl.colliders) {
+    ok(c.max.y < 0.7, `vinyl: a collider reaches ${c.max.y.toFixed(2)}, high enough to block the camera`);
+  }
+  ok(Array.isArray(vinyl.shell) && vinyl.shell.length > 0, 'vinyl: no shell, so no wall will fade');
+  for (const obj of vinyl.shell) {
+    ok(!Array.isArray(obj.material), 'vinyl: a multi-material mesh in the shell breaks the fade clone');
+    ok(!obj.material.transparent, 'vinyl: a transparent mesh is in the shell');
+  }
+  const sides = new Set(vinyl.glaze.map((g) => g.userData.glazeSide));
+  for (const s of sides) ok(['n', 's', 'e', 'w', 'up'].includes(s), `vinyl: glaze names wall ${s}`);
 }
 
 console.log(`rooms ok: ${checks} checks across ${Object.keys(LAYOUTS).length} layouts`);

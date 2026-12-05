@@ -671,7 +671,8 @@ export type LayoutId =
   | 'petal'
   | 'teahouse'
   | 'parlour'
-  | 'paper';
+  | 'paper'
+  | 'vinyl';
 
 /* ------------------------------------------------------------------ *
  * Petal & Stem Flower Shop.
@@ -864,6 +865,76 @@ export const TEAHOUSE_SEATS: Seat[] = [
   { id: 'quiet2', kind: 'cushion', label: 'Quiet tatami desk, second', x: t(-0.625), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
   { id: 'quiet3', kind: 'cushion', label: 'Quiet tatami desk, third', x: t(0.625), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
   { id: 'quiet4', kind: 'cushion', label: 'Quiet tatami desk, fourth', x: t(1.875), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+];
+
+/* ---------------------- Vinyl & Velvet Record Shop --------------------- */
+
+/**
+ * The record shop is drawn in its spec's metres and set down this much
+ * larger, as the teahouse is: the study buddies are chunky animals, and a
+ * 0.47 m chair at true scale seats them like doll's furniture.
+ */
+export const VINYL_SCALE = 1.2;
+const VS = VINYL_SCALE;
+const v = (n: number): number => n * VS;
+
+/**
+ * Half the shop, inner faces: 11 x 8.5 m.
+ *
+ * Page 03 draws a 16 x 12 m footprint and calls it "a conceptual zone
+ * map, not a construction drawing", with "1.0 m grid gaps [that] are not
+ * final aisle widths". Built at 16 x 12 a neighbourhood record shop is a
+ * warehouse, and this room was commissioned to be small and cozy. So the
+ * plan is compressed to 11 x 8.5: every zone keeps page 03's order and
+ * neighbours, the primary routes keep the 1.2 m page 03 asks for, and the
+ * counts, furniture dimensions and palette are unchanged.
+ */
+export const VINYL_HALF_X = 5.5 * VS;
+export const VINYL_HALF_Z = 4.25 * VS;
+
+/** F05 desk chair: a 0.44 m frame and its 4.5 cm teal pad. */
+const SEAT_VV_CHAIR = 0.485 * VS;
+/** F07 velvet armchair: the cushion crown. */
+const SEAT_VV_ARM = 0.47 * VS;
+/** F08 booth seat: a padded 0.5 m stool pan. */
+const SEAT_VV_BOOTH = 0.475 * VS;
+
+/**
+ * Eighteen usable seats, page 03's counts exactly: 4 window desks, 2
+ * lounge armchairs, 6 at the shared table, 2 headphone booths, 4 quiet
+ * desks. Zones 01, 02 and 07 (bins, till, entry display) carry none.
+ *
+ * Coordinates are the shop's own metres from its middle, x east and z
+ * south, exactly as client/vinyl.ts builds them; `v()` scales them.
+ * Where page 03's dots and the furniture pages disagree the text wins:
+ * F04 puts the window desks on the "east glass side", so the four
+ * sitters face east into the rain rather than along the zone's edge.
+ */
+export const VINYL_SEATS: Seat[] = [
+  // 03 Window desks: four F04 desks against the east glazing.
+  { id: 'window1', kind: 'desk', label: 'Window desk, first', x: v(4.62), z: v(-3.5), ry: E, seatY: SEAT_VV_CHAIR },
+  { id: 'window2', kind: 'desk', label: 'Window desk, second', x: v(4.62), z: v(-2.45), ry: E, seatY: SEAT_VV_CHAIR },
+  { id: 'window3', kind: 'desk', label: 'Window desk, third', x: v(4.62), z: v(-1.4), ry: E, seatY: SEAT_VV_CHAIR },
+  { id: 'window4', kind: 'desk', label: 'Window desk, fourth', x: v(4.62), z: v(-0.35), ry: E, seatY: SEAT_VV_CHAIR },
+  // 04 Listening lounge: two F07 velvet armchairs angled to the table.
+  { id: 'lounge1', kind: 'armchair', label: 'Velvet armchair, north', x: v(-4.45), z: v(-0.55), ry: S + 0.42, seatY: SEAT_VV_ARM },
+  { id: 'lounge2', kind: 'armchair', label: 'Velvet armchair, south', x: v(-4.45), z: v(1.25), ry: N - 0.42, seatY: SEAT_VV_ARM },
+  // 05 Shared study: F06's 3.2 m walnut table, three places a side.
+  { id: 'shared1', kind: 'chair', label: 'Shared table, north west', x: v(-0.85), z: v(-0.41), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'shared2', kind: 'chair', label: 'Shared table, north middle', x: v(0.2), z: v(-0.41), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'shared3', kind: 'chair', label: 'Shared table, north east', x: v(1.25), z: v(-0.41), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'shared4', kind: 'chair', label: 'Shared table, south west', x: v(-0.85), z: v(1.11), ry: N, seatY: SEAT_VV_CHAIR },
+  { id: 'shared5', kind: 'chair', label: 'Shared table, south middle', x: v(0.2), z: v(1.11), ry: N, seatY: SEAT_VV_CHAIR },
+  { id: 'shared6', kind: 'chair', label: 'Shared table, south east', x: v(1.25), z: v(1.11), ry: N, seatY: SEAT_VV_CHAIR },
+  // 06 Headphone booths: two F08 booths on the east wall.
+  { id: 'booth1', kind: 'desk', label: 'Headphone booth, north', x: v(4.47), z: v(1.15), ry: E, seatY: SEAT_VV_BOOTH },
+  { id: 'booth2', kind: 'desk', label: 'Headphone booth, south', x: v(4.47), z: v(2.35), ry: E, seatY: SEAT_VV_BOOTH },
+  // 08 Quiet desks: four F09 desks on the south edge, approached from
+  // the north as page 06 asks.
+  { id: 'quiet1', kind: 'desk', label: 'Quiet desk, first', x: v(-1.875), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'quiet2', kind: 'desk', label: 'Quiet desk, second', x: v(-0.625), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'quiet3', kind: 'desk', label: 'Quiet desk, third', x: v(0.625), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'quiet4', kind: 'desk', label: 'Quiet desk, fourth', x: v(1.875), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
 ];
 
 
@@ -1371,6 +1442,42 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'PENS', x: 5.5 * PCS, z: 1.6 * PCS },
       { name: 'ENTRY', x: -4.4 * PCS, z: 3.0 * PCS },
       { name: 'QUIET', x: 0, z: 3.5 * PCS },
+    ],
+  }),
+  vinyl: mkLayout('vinyl', VINYL_SEATS, {
+    // The inner faces of the shell, less the player's own radius.
+    bounds: { x: VINYL_HALF_X - v(0.42), z: VINYL_HALF_Z - v(0.42) },
+    /*
+     * Far outside the shop, and not camInside.
+     *
+     * The camera may leave through any wall or the ceiling; whatever is
+     * between it and the player fades, together with everything fixed to
+     * that wall. client/vinyl.ts gives the walls no collider and keeps
+     * every furniture collider below the lens's lowest height, so nothing
+     * can fold the arm up against the player's back: the box is drawn
+     * well past the longest orbit so the edge of it is never reached.
+     */
+    camBounds: { x: 18, z: 16, minY: 0.9, maxY: 9.0 },
+    /*
+     * The middle of the shop, as this build was asked for.
+     *
+     * Page 03 puts the door at the south-west, and it is built there, but
+     * landing on its mat stands the player's back against two walls. This
+     * is the clear cross-aisle between the shared table and the quiet
+     * desks, facing north: the table, the till and the turntable wall in
+     * one view.
+     */
+    spawn: { x: v(0.2), z: v(2.3), yaw: N },
+    fallback: { x: v(2.9), z: v(0.4) },
+    places: [
+      { name: 'RECORDS', x: v(-3.8), z: v(-3.0) },
+      { name: 'TILL', x: 0, z: v(-3.0) },
+      { name: 'WINDOW', x: v(4.4), z: v(-2.0) },
+      { name: 'LOUNGE', x: v(-4.0), z: v(0.35) },
+      { name: 'TABLE', x: v(0.2), z: v(0.35) },
+      { name: 'BOOTHS', x: v(4.4), z: v(1.75) },
+      { name: 'ENTRY', x: v(-4.3), z: v(3.5) },
+      { name: 'QUIET', x: 0, z: v(3.6) },
     ],
   }),
 };
@@ -1923,6 +2030,53 @@ export const TEAHOUSE_PALETTE = {
   cool: 0xc5e5ea,
   /** Focus / selection. */
   focus: 0x2f776c,
+} as const;
+
+/**
+ * Vinyl & Velvet's locked colour contract: the sixteen tokens off page
+ * 02, verbatim, in the spec's own order. Nothing in the shop picks a
+ * colour; it names one of these, and the few HEXes the spec gives on an
+ * asset's own line (food, fur) sit beside that asset instead.
+ *
+ * Page 02's balance — 35% dark walnut and floor, 30% parchment, 20% deep
+ * teal, 10% burgundy, 5% brass and mustard — is why the floor, the
+ * shelving and the counter carry the room, the plaster is the parchment,
+ * the teal is chairs, felt and booths, and burgundy is the dado, the
+ * velvet and the sign.
+ */
+export const VINYL_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xe5d3ba,
+  /** Secondary wall / panel. */
+  panel: 0x803b48,
+  /** Floor / ground. */
+  floor: 0x493b38,
+  /** Main structural finish. */
+  wood: 0x392f2d,
+  /** Secondary timber / finish. */
+  wood2: 0x86634d,
+  /** Metal / hardware. */
+  metal: 0xcf9b55,
+  /** Main textile. */
+  textile: 0x355d58,
+  /** Secondary textile. */
+  textile2: 0x803b48,
+  /** Focal accent. */
+  accent: 0xcf9b55,
+  /** Foliage / exterior plant. */
+  leaf: 0x607b58,
+  /** Paper / ceramic light. */
+  paper: 0xf3e8d3,
+  /** Deep shadow / outline. */
+  shadow: 0x201c24,
+  /** Exterior / sky or water. */
+  sky: 0x526a85,
+  /** Warm lamp emission. */
+  warm: 0xffd2a0,
+  /** Cool light emission. */
+  cool: 0xb3c8e2,
+  /** Focus / selection. */
+  focus: 0xa7e3d3,
 } as const;
 
 export const THEMES: Theme[] = [
@@ -2684,6 +2838,49 @@ export const THEMES: Theme[] = [
     fog: 0xbcccd6,
     outside: 'morning',
     accent: PAPER_PALETTE.accent,
+  },
+  {
+    id: 'vinyl',
+    name: 'Vinyl & Velvet Record Shop',
+    blurb:
+      'A neighbourhood record shop at rainy blue hour. Walnut bins, a turning record, velvet armchairs and amber desk lamps against the wet street.',
+    layout: 'vinyl',
+    look: 'pixel',
+    /**
+     * RAINY BLUE HOUR, page 01's one default atmosphere.
+     *
+     * Page 14: one soft daylight direction — the window fill, #B3C8E2 at
+     * 0.40 from the east, no direct sun in rain — plus the local lamp
+     * pools. So the key is the cool window fill and it is low; the warm
+     * half of the contrast is the lamps in client/vinyl.ts, and the
+     * hemisphere bounces off walnut so the parchment walls do not go grey.
+     */
+    light: {
+      time: 'afternoon',
+      sunElev: 22,
+      sunBearing: 90,
+      sunColor: VINYL_PALETTE.cool,
+      key: 0.78,
+      ambient: 0.36,
+      hemiSky: VINYL_PALETTE.cool,
+      hemiGround: VINYL_PALETTE.wood2,
+      hemi: 0.58,
+      fillColor: VINYL_PALETTE.warm,
+      fill: 0.16,
+      lantern: 1,
+      exposure: 0.98,
+    },
+    floor: VINYL_PALETTE.floor,
+    rug: VINYL_PALETTE.panel,
+    wall: VINYL_PALETTE.wall,
+    wainscot: VINYL_PALETTE.panel,
+    wood: VINYL_PALETTE.wood,
+    wood2: VINYL_PALETTE.wood2,
+    // Wet blue-hour air beyond the glass. Atmosphere, not a surface.
+    sky: [0x3e4f66, 0x526a85, 0x687e98],
+    fog: 0x3a4a5e,
+    outside: 'rain',
+    accent: VINYL_PALETTE.accent,
   },
 ];
 
