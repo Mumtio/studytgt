@@ -985,6 +985,27 @@ function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): bo
  * wall that flickers back on for one frame as you turn is worse than a wall
  * that takes a moment to come back.
  */
+/**
+ * Is the camera out beyond this wall?
+ *
+ * A wall the lens has gone behind is in the way of the view even when it
+ * is not between the lens and the player: from outside a corner the two
+ * near walls frame half the screen while the line to the player passes
+ * clear of both. So a wall also fades whenever the camera is on its far
+ * side, which is what lets a room be looked into as a cutaway. Rooms that
+ * keep the camera inside (camInside) never reach this.
+ */
+function cameraBeyond(side: string, box: THREE.Box3, p: THREE.Vector3): boolean {
+  const b = layout.bounds;
+  const m = 0.45;
+  if (side === 'n') return p.z < -b.z - m;
+  if (side === 's') return p.z > b.z + m;
+  if (side === 'w') return p.x < -b.x - m;
+  if (side === 'e') return p.x > b.x + m;
+  if (side === 'up') return p.y > box.min.y;
+  return false;
+}
+
 function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: boolean): void {
   for (const panel of shellPanels) {
     // The roof also goes whenever the lens is above its underside: a camera
@@ -992,7 +1013,13 @@ function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: bool
     // ceiling slab in front of the room, because its centre ray leaves
     // through the wall and never touches the roof.
     const above = panel.side === 'up' && from.y > panel.box.min.y;
-    const want = !off && (above || (outsideOf(panel, from) && segmentHitsBox(from, to, panel.box))) ? 0 : 1;
+    const want =
+      !off &&
+      (above ||
+        (outsideOf(panel, from) && segmentHitsBox(from, to, panel.box)) ||
+        cameraBeyond(panel.side, panel.box, from))
+        ? 0
+        : 1;
     const rate = want < panel.fade ? 10 : 2.8;
     panel.fade += (want - panel.fade) * Math.min(1, dt * rate);
     if (Math.abs(panel.fade - want) < 0.01) panel.fade = want;

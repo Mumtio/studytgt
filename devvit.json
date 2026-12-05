@@ -54,6 +54,13 @@
         "endpoint": "/internal/menu/train-create"
       },
       {
+        "label": "Study Together: open The Willow Library",
+        "description": "Post the reading room: rain on the arched windows, a fire in the hearth",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/willow-create"
+      },
+      {
         "label": "Study Together: open Fern & Bloom Greenhouse",
         "description": "Post the conservatory: spring rain on the glass, or a clear morning",
         "location": "subreddit",

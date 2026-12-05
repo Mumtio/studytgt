@@ -10,6 +10,7 @@ import { buildPark } from './park';
 import { buildPetal } from './petal';
 import { buildTeahouse } from './teahouse';
 import { buildVinyl } from './vinyl';
+import { buildWillow } from './willow';
 import { buildTrain } from './train';
 import { buildRoom } from './scene';
 import { setShading } from './mats';
@@ -51,5 +52,6 @@ export function buildWorld(theme: Theme): RoomBuild {
   if (theme.layout === 'petal') return buildPetal(theme);
   if (theme.layout === 'teahouse') return buildTeahouse(theme);
   if (theme.layout === 'vinyl') return buildVinyl(theme);
+  if (theme.layout === 'willow') return buildWillow(theme);
   return buildRoom(theme);
 }

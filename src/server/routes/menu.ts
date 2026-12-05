@@ -12,6 +12,7 @@ import {
   createParkPosts,
   createRoomPost,
   createTrainPost,
+  createWillowPost,
   createCustomPost,
 } from '../core/post';
 import { context } from '@devvit/web/server';
@@ -198,5 +199,19 @@ menu.post('/custom-create', async (c) => {
   } catch (error) {
     console.error('custom-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create your room.' }, 400);
+  }
+});
+
+/** The Willow Library: one reading room, one post. */
+menu.post('/willow-create', async (c) => {
+  try {
+    const post = await createWillowPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('willow-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the library post.' }, 400);
   }
 });

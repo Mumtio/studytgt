@@ -825,6 +825,12 @@ const CASTS: Record<LayoutId, RoomCast> = {
   // logic pass, once the modelled shop is signed off. No counter steam:
   // page 13 steams only a hot drink that is actually shown.
   vinyl: { specs: [], steam: [0, -2, 0], steamDuty: { on: 0, gap: [1e6, 1e6] } },
+  /**
+   * The Willow Library's six named NPCs (page 10) arrive with the gameplay
+   * pass, after the room itself is signed off. The steam marker waits over
+   * the librarian's desk, in the room's scaled metres.
+   */
+  willow: { specs: [], steam: [1.3, 1.25, -4.8] },
   // A custom room has no staff: its furniture moves whenever its owner
   // likes, so there is nowhere fixed for a resident to stand. The steam
   // marker is parked under the floor, where it is never seen.

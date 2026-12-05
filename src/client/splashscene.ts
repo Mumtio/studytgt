@@ -131,6 +131,16 @@ const SHOTS = {
     eye: { x: 4.4, z: 8.4, swingX: 3.6, swingZ: 1.6, y: 3.4 },
     lap: { x: -2.2, z: 3.0, rx: 3.4, rz: 1.8 },
   },
+  willow: {
+    // Page 01's fixed view: a 3/4 cutaway from the south-west with the
+    // north and east walls in frame -- the stacks, the long table, the
+    // rain at the arched windows and the hearth at once.
+    //
+    // In the library's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(1.6, 1.4, -2.2),
+    eye: { x: -6.4, z: 8.6, swingX: 2.6, swingZ: 1.2, y: 4.2 },
+    lap: { x: -0.4, z: 3.3, rx: 3.0, rz: 1.4 },
+  },
   observatory: {
     // From the south-east corner, looking north-west across the shared
     // table at the panoramic desks and both main panels, with the reef
@@ -221,6 +231,8 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'teahouse') return [];
   // Nor the record shop's: modelled first, cast with the logic pass.
   if (theme.layout === 'vinyl') return [];
+  // Nor the Willow Library's: the room is signed off before its cast.
+  if (theme.layout === 'willow') return [];
   return LIBRARY_CAST;
 }
 

@@ -1052,7 +1052,8 @@ for (const theme of THEMES) {
     theme.layout === 'teahouse' ||
     theme.layout === 'parlour' ||
     theme.layout === 'paper' ||
-    theme.layout === 'vinyl'
+    theme.layout === 'vinyl' ||
+    theme.layout === 'willow'
   ) continue;
   const built = buildWorld(theme);
   ok(
@@ -1182,6 +1183,25 @@ for (const theme of THEMES) {
     );
   }
   ok(named > 0, 'parlour: nothing outside is tied to a wall, so the street stays solid');
+}
+
+/**
+ * The library opts in too: window glass, rain, firelight and the contact
+ * shadows fade with their wall. Each must name a real side and be able to
+ * go transparent, or the wall fades and leaves it hanging in the air.
+ */
+{
+  const theme = THEMES.find((t) => t.layout === 'willow');
+  ok(theme, 'willow: no theme uses the willow layout');
+  const built = buildWorld(theme);
+  ok(Array.isArray(built.glaze) && built.glaze.length > 0, 'willow: has no glaze list');
+  const sides = new Set(['n', 's', 'e', 'w', 'up']);
+  for (const mesh of built.glaze) {
+    const side = mesh.userData.glazeSide;
+    if (side === undefined) continue;
+    ok(sides.has(side), `willow: glaze names side "${side}", which is not a wall`);
+    ok(mesh.material.transparent === true, `willow: glaze on "${side}" is opaque and cannot fade`);
+  }
 }
 
 /**

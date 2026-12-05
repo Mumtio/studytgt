@@ -49,10 +49,11 @@ export const ALL_THEMES = [
   'vinyl',
   'parlour',
   'paper',
+  'willow',
 ];
 
 /** One per layout and one night room: enough to catch most breakage fast. */
-const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge', 'observatory', 'petal', 'teahouse', 'parlour', 'paper'];
+const DEFAULT_THEMES = ['library', 'park-golden', 'park-night', 'train', 'greenhouse', 'lodge', 'observatory', 'petal', 'teahouse', 'parlour', 'paper', 'willow'];
 
 /**
  * Framed views, per room.
@@ -228,7 +229,41 @@ const VINYL_POSES = [
   { name: 'overhead', pose: { x: 0, z: VS(0.5), yaw: Math.PI, camYaw: 0.4, camPitch: -0.85, dist: 9.0, first: false } },
 ];
 
+/** The Willow Library's scale, from WILLOW_SCALE in shared/rooms.ts. */
+const WL = (n) => n * 1.45;
+
+const WILLOW_POSES = [
+  // Page 01's fixed view: a 3/4 cutaway from the south-west, north and
+  // east walls standing. The lens is outside the room, so the south and
+  // west walls -- and everything on them -- have to fade for this to work.
+  { name: 'cutaway', pose: { x: WL(-2.4), z: WL(2.4), yaw: 2.36, camYaw: -0.785, camPitch: -0.42, dist: 11, first: false } },
+  // Arriving: the spawn point mid-room, looking north.
+  { name: 'spawn', pose: { x: WL(-0.3), z: WL(2.3), yaw: Math.PI, camPitch: -0.06, first: true } },
+  // The window desks and the rain beyond the glass.
+  { name: 'window', pose: { x: WL(4.4), z: WL(-2.6), yaw: Math.PI / 2, camPitch: 0.02, first: true } },
+  // The hearth and the lounge.
+  { name: 'hearth', pose: { x: WL(2.4), z: WL(1.4), yaw: Math.PI / 2, camPitch: -0.12, first: true } },
+  // The stacks, ladder and catalogue on the north wall.
+  { name: 'stacks', pose: { x: WL(-3.4), z: WL(-2.0), yaw: Math.PI, camPitch: 0.06, first: true } },
+  // The reading nook, from the table.
+  { name: 'nook', pose: { x: WL(-3.0), z: WL(-0.6), yaw: -Math.PI / 2, camPitch: -0.14, first: true } },
+  // The long table close enough to read a place setting.
+  { name: 'table', pose: { x: WL(2.7), z: WL(-1.9), yaw: -1.11, camPitch: -0.34, first: true } },
+  // The carrels on the south wall.
+  { name: 'carrels', pose: { x: WL(0.2), z: WL(2.3), yaw: 0, camPitch: -0.16, first: true } },
+  // The entry corner: door, coat rack, umbrellas, notice board.
+  { name: 'entry', pose: { x: WL(-2.4), z: WL(2.6), yaw: -2.0, camPitch: -0.08, first: true } },
+  // Behind a buddy, to see its size against the room.
+  { name: 'third', pose: { x: WL(-0.3), z: WL(2.3), yaw: Math.PI, camYaw: 0.3, camPitch: -0.18, dist: 4.4, first: false } },
+  // The camera out through the east wall, looking back in: the wall,
+  // windows, desks and hearth must all go.
+  { name: 'outside', pose: { x: WL(3.4), z: WL(0.4), yaw: -Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.22, dist: 8, first: false } },
+  // And down through the ceiling.
+  { name: 'overhead', pose: { x: 0, z: WL(2.3), yaw: Math.PI, camYaw: 0, camPitch: -1.0, dist: 9, first: false } },
+];
+
 const POSES = {
+  willow: WILLOW_POSES,
   vinyl: VINYL_POSES,
   paper: PAPER_POSES,
   // The parlour is laid out in its spec's metres multiplied through by

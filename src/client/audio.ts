@@ -1214,6 +1214,9 @@ const SCORES: Record<LayoutId, Score> = {
   teahouse: GREENHOUSE_SCORE,
   // A placeholder bed until page 15's buses are built in the logic pass.
   vinyl: GREENHOUSE_SCORE,
+  // The Willow Library's own score comes with its audio pass (page 13);
+  // until the room is signed off it plays the original library's.
+  willow: LIBRARY_SCORE,
   // A furnished room is an indoor study room: the library's score suits it.
   custom: LIBRARY_SCORE,
 };
