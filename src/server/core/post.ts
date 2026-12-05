@@ -105,6 +105,23 @@ export async function createGreenhousePost(): Promise<{
   return createRoomPost({ themeId: 'greenhouse' });
 }
 
+/**
+ * Petal & Stem Flower Shop, as one post.
+ *
+ * One room, and only one. Its spec offers a CLEAR SPRING DAY as an
+ * option beside the default GENTLE SPRING RAIN, but the rain is what
+ * page 01 opens on and what every page after it is written for, so the
+ * shop is posted once, in the weather it was designed in.
+ */
+export async function createPetalPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'petal' });
+}
+
 export async function createTrainPost(): Promise<{
   id: string;
   url: string;
@@ -128,6 +145,80 @@ export async function createLodgePost(): Promise<{
   reused: boolean;
 }> {
   return createRoomPost({ themeId: 'lodge' });
+}
+/**
+ * The Underwater Observatory, as one post.
+ *
+ * One room, not two: page 01 of its spec makes CLEAR SHALLOW OCEAN DAY
+ * the default and calls OVERCAST OCEAN an option rather than a room, so
+ * a second post would be the same gallery with the sun turned down.
+ */
+export async function createObservatoryPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'observatory' });
+}
+
+/**
+ * The Floating Teahouse, as one post.
+ *
+ * One room, not two: its spec makes CLEAR SPRING AFTERNOON the default
+ * and calls SPRING RAIN an option rather than a room, so a second post
+ * would be the same pavilion with the sun turned down.
+ */
+export async function createTeahousePost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'teahouse' });
+}
+
+/**
+ * Strawberry Scoop, as one post.
+ *
+ * One room again: page 01 of its spec makes SUNNY SUMMER AFTERNOON the
+ * default and calls the shower an option rather than a second parlour.
+ */
+export async function createParlourPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'parlour' });
+}
+
+/**
+ * The Paper Corner, as one post.
+ *
+ * One room, not four. Page 01 of its spec makes OVERCAST MORNING the
+ * single default atmosphere and calls rainy morning an option on that
+ * same room rather than a room of its own -- page 14 is explicit that
+ * a preset change crossfades the sky and the lighting in place. Four
+ * posts would be four copies of one shop.
+ */
+export async function createPaperPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'paper' });
+}
+
+/** Vinyl & Velvet Record Shop: one shop, one post (rainy blue hour only). */
+export async function createVinylPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'vinyl' });
 }
 
 type RoomSet = {

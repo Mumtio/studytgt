@@ -252,6 +252,26 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   // A custom room's seats are its owner's to move, so no ambient buddy
   // holds one: every seat in it is free for a real person.
   custom: [],
+  // Page 11 names six for the stationery shop, four of whom take seats;
+  // they arrive with the gameplay pass, after the room itself has been
+  // signed off, as the carriage's did.
+  paper: [],
+  // Page 11 names six for the parlour; they arrive with the gameplay
+  // pass, after the room itself has been signed off.
+  parlour: [],
+  // Page 11 names six for the gallery; they arrive with the gameplay
+  // pass, after the room itself has been signed off.
+  observatory: [],
+  // Page 11 names six for the flower shop — Flora, Poppy, Iris, Jules,
+  // Hazel and Moss — and they arrive with the gameplay pass, after the
+  // room itself has been signed off.
+  petal: [],
+  // Page 11 names six for the teahouse — Aki, Hana, Ren, Sora, Yui and
+  // Mori. They arrive with the gameplay pass, after the room itself has
+  // been signed off; an empty cast is a quiet pavilion, not a crash.
+  teahouse: [],
+  // Page 11 names six for the record shop; built with the logic pass.
+  vinyl: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {

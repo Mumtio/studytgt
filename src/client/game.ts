@@ -987,7 +987,12 @@ function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): bo
  */
 function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: boolean): void {
   for (const panel of shellPanels) {
-    const want = !off && outsideOf(panel, from) && segmentHitsBox(from, to, panel.box) ? 0 : 1;
+    // The roof also goes whenever the lens is above its underside: a camera
+    // looking down from outside a wall otherwise sees the top of the
+    // ceiling slab in front of the room, because its centre ray leaves
+    // through the wall and never touches the roof.
+    const above = panel.side === 'up' && from.y > panel.box.min.y;
+    const want = !off && (above || (outsideOf(panel, from) && segmentHitsBox(from, to, panel.box))) ? 0 : 1;
     const rate = want < panel.fade ? 10 : 2.8;
     panel.fade += (want - panel.fade) * Math.min(1, dt * rate);
     if (Math.abs(panel.fade - want) < 0.01) panel.fade = want;
@@ -1038,7 +1043,28 @@ function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number 
   const minArm = inside ? 0.9 : layout.camMinArm;
   const floor =
     minArm !== undefined ? (len > 1e-4 ? Math.min(1, minArm / len) : 1) : 0.45;
-  const limit = inside ? boundsFraction(anchor, wanted) : 1;
+  /*
+   * A room with an open shell clamps the arm against its camera box too.
+   *
+   * `cameraBlocked` already fails any probe outside the box, so the box
+   * was always enforced -- but as a stepped search, which stops the arm
+   * at whichever of sixteen samples first left the box and then lets the
+   * floor push it back. Clipping the arm against the box directly is the
+   * same containment as a smooth geometric limit, so the lens slides out
+   * to the boundary and stays there instead of stepping in and out of it
+   * as the player turns.
+   */
+  const freeArm = layout.camFreeArm === true;
+  const limit = inside || freeArm ? boundsFraction(anchor, wanted) : 1;
+  /*
+   * Furniture does not shorten the arm in a free-arm room, for exactly
+   * the reasons the `camInside` branch below gives: the walls already
+   * fade, the box already clamps, and the only thing the furniture test
+   * adds is a distance that changes while the player stands still and
+   * rotates. The difference here is that the lens is still allowed out
+   * through the walls, which is what makes the shop something you can
+   * look into rather than only out of.
+   */
   /*
    * Indoors, furniture does not shorten the arm.
    *
@@ -1058,7 +1084,7 @@ function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number 
    * wheel, and the room's to clamp, which is a smooth geometric limit
    * rather than a step that flips frame to frame.
    */
-  if (inside) return limit;
+  if (inside || freeArm) return limit;
   /*
    * The floor may not push the lens back into something solid.
    *
@@ -1100,7 +1126,7 @@ function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number 
 /**
  * How much of the arm stays inside the room's camera box.
  *
- * For a `camInside` room only. The box used to be enforced by
+ * For a `camInside` or `camFreeArm` room. The box used to be enforced by
  * `cameraBlocked` alone, which stops the arm at the last clear step but
  * never below its floor — so a short enough room pushed the lens through
  * its own wall anyway. Clipping the arm against the box is the same

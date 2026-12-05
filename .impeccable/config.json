@@ -4,6 +4,51 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "src/client/**"
+        ],
+        "createdAt": "2026-12-04T18:46:03.310Z",
+        "reason": "DESIGN.md specifies hard zero-blur offset shadows in --wood2 as the depth model for the whole HTML layer; 0 4px 0 #5a3a28 is the raised-panel value from its depth table."
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "src/client/style.css"
+        ],
+        "createdAt": "2026-12-04T18:46:03.550Z",
+        "reason": "The pixel stripes are the pomodoro progress bar (#fill), paired with width 0.25s steps(20) so the fill advances in visible steps. Deliberate, and the only gradient in the layer."
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "src/client/game.html"
+        ],
+        "createdAt": "2026-12-04T18:46:03.788Z",
+        "reason": "The inner box is #mkStage, a WebGL viewport for the character preview, not a card: its ink border marks where the render surface begins. Flattening it would leave the canvas bleeding into the modal."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "src/client/game.html"
+        ],
+        "createdAt": "2026-12-04T18:46:04.040Z",
+        "reason": "The flush child is the #mkView canvas, which is full-bleed by design and carries no text. The stage's only text child, #mkSpin, is inset 8px and carries its own fill."
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "src/client/game.html"
+        ],
+        "createdAt": "2026-12-04T18:46:19.296Z",
+        "reason": "The pixel stripes are the pomodoro progress bar (#fill in style.css), paired with width 0.25s steps(20) so the fill advances in visible steps. Deliberate, and the only gradient in the layer."
+      },
+      {
         "rule": "tiny-text",
         "value": "*",
         "files": [

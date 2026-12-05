@@ -61,11 +61,11 @@
         "endpoint": "/internal/menu/greenhouse-create"
       },
       {
-        "label": "Study Together: open Snowfall Lodge",
-        "description": "Post the alpine reading lodge, hearth lit and snow falling",
+        "label": "Study Together: open Petal & Stem Flower Shop",
+        "description": "Post the florist: spring rain on the windows, ivy over the whole ceiling",
         "location": "subreddit",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/lodge-create"
+        "endpoint": "/internal/menu/petal-create"
       },
       {
         "label": "Study Together: make my own study room",
@@ -73,6 +73,48 @@
         "location": "subreddit",
         "forUserType": "user",
         "endpoint": "/internal/menu/custom-create"
+      },
+      {
+        "label": "Study Together: open The Paper Corner",
+        "description": "Post the stationery shop, paper sorted and the street quiet outside",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/paper-create"
+      },
+      {
+        "label": "Study Together: open Strawberry Scoop",
+        "description": "Post the ice cream parlour, on a sunny summer afternoon",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/parlour-create"
+      },
+      {
+        "label": "Study Together: open Snowfall Lodge",
+        "description": "Post the alpine reading lodge, hearth lit and snow falling",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/lodge-create"
+      },
+      {
+        "label": "Study Together: open The Underwater Observatory",
+        "description": "Post the submerged viewing gallery, eight metres down on a reef",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/observatory-create"
+      },
+      {
+        "label": "Study Together: open The Floating Teahouse",
+        "description": "Post the pavilion on the pond, cherry in bloom and koi under the deck",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/teahouse-create"
+      },
+      {
+        "label": "Study Together: open Vinyl & Velvet Record Shop",
+        "description": "Post the record shop at rainy blue hour, a record turning on the counter",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/vinyl-create"
       }
     ]
   },

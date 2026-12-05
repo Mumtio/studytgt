@@ -1066,12 +1066,154 @@ const LODGE_SCORE: Score = {
   phrase: 0.34,
 };
 
+/**
+ * The observatory: the quietest and the coolest of the six.
+ *
+ * Seven bars in D Dorian, which is the mode that has a major sixth over a
+ * minor third -- open and blue at once, and never resolving, because
+ * seven bars will not line up with anything else in the room. Page 15
+ * caps the whole mix low and forbids sonar, whale calls and anything
+ * that could read as an alarm, so the voicings are all quartal: stacked
+ * fourths with no third anywhere near the bottom, which is what keeps a
+ * chord from sounding like it is announcing something.
+ *
+ * No crackle: vinyl is an indoor, dusty, warm sound, and this is a sealed
+ * room with filtered air. The kit is the lowest in the game -- the ocean
+ * bus and the ventilation hum are already a rhythm, and a backbeat over
+ * them made the gallery sound like an aquarium gift shop.
+ */
+const OBSERVATORY_SCORE: Score = {
+  bpm: 58,
+  chords: [
+    [293.66, 392.0, 440.0, 587.33], // Dsus4/9   D G A D
+    [261.63, 349.23, 440.0, 493.88], // Cmaj9/11  C F A B
+    [293.66, 440.0, 493.88, 659.25], // Dm11      D A B E
+    [349.23, 440.0, 523.25, 587.33], // Fmaj7/13  F A C D
+    [246.94, 329.63, 440.0, 493.88], // Bm7b5/11  B E A B
+    [261.63, 392.0, 440.0, 523.25], // C6/9      C G A C
+    [293.66, 392.0, 493.88, 587.33], // Dm11/add9 D G B D
+  ],
+  bass: [73.42, 65.41, 49.0, 87.31, 61.74, 65.41, 73.42],
+  melody: [293.66, 349.23, 392.0, 440.0, 493.88, 587.33],
+  crackle: 0,
+  kit: 0.22,
+  phrase: 0.26,
+};
+
+/**
+ * The flower shop: page 15's "optional soft piano or acoustic
+ * instrumental... no vocals", under continuous rain.
+ *
+ * F major with a flattened turn, six bars, at 62 bpm. It is written
+ * deliberately plain — the rain on the awning is the loudest thing in
+ * this room at -24 dB and the music sits nine decibels under it, so a
+ * busy melody here would fight the weather rather than sit beside it.
+ * No crackle: there is no fire in a florist, only glass and water.
+ */
+const PETAL_SCORE: Score = {
+  bpm: 62,
+  chords: [
+    [349.23, 440.0, 523.25, 659.25], // Fmaj9     F A C E
+    [392.0, 466.16, 587.33, 698.46], // Gm7       G Bb D F
+    [311.13, 392.0, 466.16, 587.33], // Ebmaj7/9  Eb G Bb D
+    [349.23, 440.0, 523.25, 587.33], // F6/9      F A C D
+    [261.63, 329.63, 392.0, 466.16], // Cm7       C Eb G Bb
+    [349.23, 415.3, 523.25, 622.25], // Fm9       F Ab C Eb
+  ],
+  bass: [43.65, 49.0, 38.89, 43.65, 32.7, 43.65],
+  melody: [349.23, 392.0, 440.0, 523.25, 587.33, 698.46],
+  crackle: 0,
+  kit: 0.38,
+  phrase: 0.46,
+};
+
+
+/**
+ * The parlour: page 15's "optional retro-inspired instrumental, no
+ * vocals", which for a 1950s soda fountain is the doo-wop turnaround --
+ * I vi IV V, eight bars, in C. Rootless close voicings like the
+ * library's, a little quicker, and more vinyl hiss than anywhere else
+ * in the game, because the sound this room is imitating arrived on a
+ * record. Page 15 caps MUSIC at -30 dB, so it sits under the freezer
+ * hum rather than over it.
+ *
+ * Provisional, and deliberately so: the room is signed off before its
+ * audio pass, and the five buses page 15 specifies (ROOM, STREET,
+ * RAIN_EXT, SCOOP, MIXER) are that pass's work.
+ */
+const PARLOUR_SCORE: Score = {
+  bpm: 84,
+  chords: [
+    [329.63, 392.0, 493.88, 587.33], // Cmaj9  E G B D
+    [329.63, 392.0, 493.88, 523.25], // Am9    E G B C
+    [329.63, 349.23, 440.0, 523.25], // Fmaj7  E F A C
+    [329.63, 392.0, 493.88, 587.33], // G13    E G B D
+    [329.63, 392.0, 493.88, 587.33], // Cmaj9
+    [329.63, 392.0, 493.88, 523.25], // Am9
+    [329.63, 349.23, 440.0, 523.25], // Fmaj7
+    [329.63, 392.0, 466.16, 587.33], // G7sus  E G Bb D
+  ],
+  bass: [65.41, 55.0, 43.65, 49.0, 65.41, 55.0, 43.65, 49.0],
+  melody: [523.25, 587.33, 659.25, 783.99, 880.0],
+  crackle: 0.16,
+  kit: 0.68,
+  phrase: 0.34,
+};
+
+/**
+ * The Paper Corner: the brightest of the set, and the one with a street
+ * outside it.
+ *
+ * Page 15 asks for an "optional gentle instrumental, no vocals", and
+ * page 01 for Japanese-inspired paper goods on an overcast morning. So
+ * this is the only score in the game built on a pentatonic scale --
+ * D, E, F sharp, A, B, with no fourth and no seventh, which is what
+ * stops it resolving anywhere and keeps it from sounding like a tune
+ * you are meant to follow.
+ *
+ * Six bars, so the phrase is longer than anyone counts, at 66: slower
+ * than the park, a shade quicker than the lodge, because a shop has
+ * people moving through it and a fireside does not.
+ *
+ * Almost no crackle, unlike the lodge. Vinyl hiss reads as a fire under
+ * a timber roof; in a room with a glass wall onto a street it reads as
+ * a fault, and this room already has a bed of its own -- page 15's
+ * STREET bus, window-filtered, running the whole time.
+ */
+const PAPER_SCORE: Score = {
+  bpm: 66,
+  chords: [
+    [293.66, 369.99, 440.0, 659.25], // Dadd9     D F# A E
+    [293.66, 369.99, 493.88, 659.25], // Bm11     D F# B E
+    [329.63, 392.0, 493.88, 587.33], // Gmaj9     E G B D
+    [293.66, 329.63, 440.0, 659.25], // Asus4     D E A E
+    [369.99, 440.0, 493.88, 659.25], // F#m7      F# A B E
+    [293.66, 392.0, 440.0, 587.33], // Gadd9      D G A D
+  ],
+  bass: [73.42, 61.74, 49.0, 55.0, 46.25, 49.0],
+  melody: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25],
+  crackle: 0.02,
+  kit: 0.3,
+  phrase: 0.3,
+};
+
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  paper: PAPER_SCORE,
+  parlour: PARLOUR_SCORE,
+  observatory: OBSERVATORY_SCORE,
+  petal: PETAL_SCORE,
+  // Page 15 specifies the teahouse's six buses (POND, BREEZE, RAIN_EXT,
+  // CHIME, TEA_FOLEY, ROOM). Its own score is part of the gameplay pass;
+  // until then the pavilion borrows the conservatory's, which is the
+  // nearest thing already in the room — quiet, warm and unhurried.
+  teahouse: GREENHOUSE_SCORE,
+  // A placeholder bed until page 15's buses are built in the logic pass.
+  vinyl: GREENHOUSE_SCORE,
   // A furnished room is an indoor study room: the library's score suits it.
   custom: LIBRARY_SCORE,
 };

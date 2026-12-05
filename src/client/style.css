@@ -51,10 +51,10 @@ button {
   box-shadow: 0 3px 0 var(--wood2);
   transition: transform 0.05s;
 }
-button:hover { background: #fff; }
+button:hover { background: var(--paper2); }
 button:active { transform: translateY(3px); box-shadow: none; }
 button[disabled] { opacity: 0.45; cursor: not-allowed; }
-button.pink { background: var(--pink); color: #fff; }
+button.pink { background: var(--pink); }
 button.green { background: var(--green); }
 button.gold { background: var(--gold); }
 button.ghost {
@@ -197,7 +197,7 @@ button.ghost {
 }
 #btns { display: flex; gap: calc(7px * var(--tw)); justify-content: center; flex-wrap: wrap; }
 #btns button { font-size: calc(14px * var(--tw)); padding: calc(5px * var(--tw)) calc(9px * var(--tw)); }
-#stats { font-size: calc(11px * var(--tw)); margin-top: calc(8px * var(--tw)); color: #bda98a; }
+#stats { font-size: calc(12px * var(--tw)); margin-top: calc(8px * var(--tw)); color: #bda98a; }
 
 /* ---- top corners ---- */
 
@@ -287,7 +287,7 @@ button.ghost {
 }
 #prompt kbd {
   background: var(--pink);
-  color: #fff;
+  color: var(--ink);
   border-radius: 3px;
   padding: 1px 7px;
   font-weight: 800;
@@ -306,7 +306,7 @@ button.ghost {
 }
 #talkprompt kbd {
   background: var(--teal);
-  color: #fff;
+  color: var(--ink);
   border-radius: 3px;
   padding: 1px 7px;
   font-weight: 800;
@@ -348,8 +348,8 @@ button.ghost {
   line-height: 1;
   background: var(--paper2);
 }
-.drawer .x:hover { background: var(--pink); color: var(--paper); }
-.drawer .hint { font-size: 11px; color: #bda98a; margin: -4px 0 8px; line-height: 1.5; }
+.drawer .x:hover { background: var(--pink); color: var(--ink); }
+.drawer .hint { font-size: 12px; color: #bda98a; margin: -4px 0 8px; line-height: 1.5; }
 .seat {
   display: flex;
   justify-content: space-between;
@@ -375,8 +375,8 @@ button.ghost {
 .item .price { font-weight: 800; color: var(--wood2); }
 .item.owned .price { color: #2e7a3a; }
 .row-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.row-list button { padding: 4px 8px; font-size: 11px; }
-.row-list button.on { background: var(--pink); color: #fff; }
+.row-list button { padding: 4px 8px; font-size: 12px; }
+.row-list button.on { background: var(--pink); }
 .swatch {
   width: 26px;
   height: 26px;
@@ -412,7 +412,7 @@ button.ghost {
   height: 236px;
   flex: none;
   border: 3px solid var(--ink);
-  border-radius: 5px;
+  border-radius: 4px;
   background: radial-gradient(circle at 50% 36%, #5a4258 0%, #2b2030 62%, #1d1622 100%);
   box-shadow: inset 0 0 0 2px rgba(255, 241, 208, 0.12);
   overflow: hidden;
@@ -427,16 +427,21 @@ button.ghost {
   image-rendering: crisp-edges;
 }
 #mkView:active { cursor: grabbing; }
+/* A chip, not loose text: inset from the stage's border and carrying its
+   own fill, so the label reads over whatever part of the buddy is behind
+   it instead of relying on 62% opacity to stay out of the way. */
 #mkSpin {
   position: absolute;
-  right: 7px;
-  bottom: 5px;
-  font-size: 10px;
+  right: 8px;
+  bottom: 8px;
+  font-size: 12px;
   color: var(--paper2);
-  opacity: 0.62;
+  background: rgba(42, 31, 45, 0.82);
+  border-radius: 3px;
+  padding: 2px 6px;
   pointer-events: none;
 }
-#mkIntro { margin: 0; font-size: 11px; line-height: 1.5; }
+#mkIntro { margin: 0; font-size: 12px; line-height: 1.5; }
 .lb { font-size: 12px; line-height: 1.8; }
 .lb div { display: flex; justify-content: space-between; gap: 8px; }
 .lb .me { color: var(--gold); font-weight: 700; }
@@ -551,7 +556,7 @@ button.ghost {
   color: var(--ink);
   min-width: 0;
 }
-#chatbar .note { font-size: 10px; color: var(--paper2); white-space: nowrap; }
+#chatbar .note { font-size: 12px; color: var(--paper2); white-space: nowrap; }
 #emotes { display: flex; gap: 6px; }
 #emotes button { padding: 4px 7px; font-size: 13px; }
 
@@ -571,11 +576,11 @@ button.ghost {
   box-shadow: 0 3px 0 var(--wood2);
   line-height: 1.35;
 }
-.bubble b { display: block; font-size: 10px; color: var(--pink); }
+.bubble b { display: block; font-size: 11px; color: var(--pink); }
 .nametag {
   position: absolute;
   transform: translate(-50%, -100%);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--paper);
   /* A one-pixel outline, not a shadow. The name still has to stay readable
@@ -630,9 +635,18 @@ button.ghost {
   #mkRight { max-height: 38vh; }
   #menu { width: 150px; }
   .drawer { top: 128px; width: calc(100% - 28px); max-width: 300px; }
-  #wallet { font-size: 11px; }
+  /* Stacked, not side by side: on a phone the timer window sits across the
+     top centre and a one-line wallet runs under it. Two short lines against
+     the right edge clear it. */
+  #wallet {
+    font-size: 12px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 5px 8px;
+  }
   #topright { top: 8px; right: 8px; }
-  #topright button { padding: 5px 7px; font-size: 11px; }
+  #topright button { padding: 5px 6px; font-size: 12px; }
   #stats { display: none; }
   /* Small enough to leave the thumb a screen, big enough to read. */
   #map { width: 112px; height: 100px; left: 8px; bottom: 8px; }
@@ -660,7 +674,7 @@ button.ghost {
   cursor: crosshair;
 }
 #studio .trow { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; }
-#studio .chip { font-size: 11px; padding: 4px 8px; }
+#studio .chip { font-size: 12px; padding: 4px 8px; }
 #studio .chip.on { background: var(--pink); color: var(--paper); }
 #studio .chip.sticker { padding: 2px 3px; line-height: 0; }
 #studio .chip.sticker canvas { width: 28px; height: 28px; }
@@ -682,12 +696,19 @@ button.ghost {
   background: var(--paper);
   color: var(--ink);
 }
-#studio .hint { font-size: 11px; color: #bda98a; margin: 8px 0 0; }
+#studio .hint { font-size: 12px; color: #bda98a; margin: 8px 0 0; }
 #studio .actions { flex-wrap: wrap; }
 /* Over the studio, or a "posted" message lands behind the thing it is about. */
 #toast { z-index: 30; }
 
 @media (max-width: 560px) {
+  /* The wallet lives in the same top band on a phone, and a centred timer
+     put 38px of itself under the coin count. Start it from the left edge
+     instead; `.placed` still wins the moment the player drags it. */
+  #timer:not(.placed) { left: 8px; transform: none; }
+  /* "everyone here" is an aside, and the first thing to go when the
+     input, the emotes and Send have to share a phone's width. */
+  #chatbar .note { display: none; }
   #bShot { right: 8px; bottom: 8px; padding: 6px 9px; font-size: 12px; }
   #studio .chip.sticker canvas { width: 24px; height: 24px; }
 }
@@ -696,7 +717,7 @@ button.ghost {
 
 #paint { width: min(300px, calc(100vw - 28px)); }
 .cgroup {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--paper2);
   margin: 10px 0 5px;
@@ -722,7 +743,7 @@ button.ghost {
 }
 .crow .cname {
   flex: 1 1 auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--paper);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -731,7 +752,7 @@ button.ghost {
 .crow .chex {
   flex: 0 0 76px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
   padding: 3px 2px;
   border: 3px solid var(--ink);
@@ -740,13 +761,13 @@ button.ghost {
   color: var(--ink);
 }
 #paint .actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
-#paint .actions button { font-size: 11px; padding: 5px 8px; }
+#paint .actions button { font-size: 12px; padding: 5px 8px; }
 #paintOut {
   display: none;
   width: 100%;
   margin-top: 8px;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   padding: 6px;
   border: 3px solid var(--ink);

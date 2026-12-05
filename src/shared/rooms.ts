@@ -367,7 +367,579 @@ export const LODGE_SEATS: Seat[] = [
   { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 4.5 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [4.37 * LS, 5.4 * LS], snack: [4.63 * LS, 5.4 * LS] } },
 ];
 
-export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge' | 'custom';
+/* --------------------- the underwater observatory --------------------- */
+
+/**
+ * The observatory is built in true metres: OBS_SCALE is 1.
+ *
+ * Every other room multiplies its plan through by 1.45-1.5, because those
+ * plans were drawn before the avatar was, and a 1.2 m study buddy standing
+ * in a literal hall read as a doll in a gymnasium. Scaling the room up made
+ * the furniture match the animal.
+ *
+ * This room goes the other way on purpose. The brief asks for a small,
+ * compact, closed and cosy place to study in, and page 11 of the spec fixes
+ * the characters at 1.15-1.45 m -- which is what the avatar already is at
+ * its own 0.74 scale. So the metres on the page are the metres in the
+ * world: the furniture is the size pages 05-06 say, and a sitting animal is
+ * the size of a sitting animal.
+ */
+export const OBS_SCALE = 1;
+
+/**
+ * Half the observatory: 12 m east-west, 9 m north-south, inner faces.
+ *
+ * Page 03 draws a 16 x 12 m footprint and calls it "a conceptual zone map,
+ * not a construction drawing"; page 18 says to validate it against the game
+ * before locking the technical defaults. Validated against this game it is
+ * too big: 192 m2 of floor for 18 seats is a concourse, the far wall is
+ * 16 m from the near one, and the brief for the room is explicitly a
+ * compact, closed, cosy study space.
+ *
+ * So the eight zones of page 03 are all here, in the same relative
+ * positions and with every piece of furniture at the exact dimensions
+ * pages 05-06 give -- packed into 108 m2 instead of 192. Nothing is
+ * shrunk; the aisles between zones are, from the plan's 1.0-1.2 m grid
+ * gaps to 0.9-2.3 m of real walking room measured piece to piece.
+ */
+export const OBS_HALF_X = 6;
+export const OBS_HALF_Z = 4.5;
+
+/**
+ * Seat heights, measured off what client/observatory.ts builds rather than
+ * guessed from the overall heights on page 05.
+ *
+ * F04 is a .85 m chair whose woven pad tops out at .45; F06 is a .9 m
+ * armchair that page 05 calls "low profile", so its cushion sits lower than
+ * a dining chair's rather than higher.
+ */
+const OBS_CHAIR = 0.45;
+const OBS_ARM = 0.42;
+
+/**
+ * Eighteen usable study seats, exactly the count page 03 gives: 4 at the
+ * panoramic desks, 2 in the viewing lounge, 6 at the shared study table,
+ * 2 at the side viewing desks and 4 at the quiet desks. Reception, the
+ * reference shelves, the staff corner and the dry entry carry no seats,
+ * as the plan says.
+ *
+ * Page 03's own coloured boxes are "allocation zones, not literal furniture
+ * footprints", so each seat is placed where pages 05-06 put its furniture
+ * inside its zone rather than on the diagram's row of dots -- which, for
+ * zone 03, would have stood four chairs several metres back from the glass
+ * they are named after.
+ *
+ * The origin is the middle of the room, +x east and +z south.
+ */
+export const OBSERVATORY_SEATS: Seat[] = [
+  // 03 Panoramic desks: four F03 desks in a row under the north glazing,
+  // every seat facing out through the two main view panels.
+  { id: 'pan1', kind: 'chair', label: 'Panoramic desk, first', x: 1.75, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [1.45, -4.12], snack: [2.05, -4.12] } },
+  { id: 'pan2', kind: 'chair', label: 'Panoramic desk, second', x: 2.85, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [2.55, -4.12], snack: [3.15, -4.12] } },
+  { id: 'pan3', kind: 'chair', label: 'Panoramic desk, third', x: 3.95, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [3.65, -4.12], snack: [4.25, -4.12] } },
+  { id: 'pan4', kind: 'chair', label: 'Panoramic desk, fourth', x: 5.05, z: -3.45, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [4.75, -4.12], snack: [5.35, -4.12] } },
+  // 04 Viewing lounge: the two coral armchairs either side of the low
+  // table, turned to the west panel.
+  { id: 'lounge1', kind: 'armchair', label: 'Viewing armchair, north', x: -5.2, z: -1.2, ry: W, seatY: OBS_ARM, rest: { y: 0.45, drink: [-5.47, -0.6], snack: [-5.23, -0.6] } },
+  { id: 'lounge2', kind: 'armchair', label: 'Viewing armchair, south', x: -5.2, z: 0.6, ry: W, seatY: OBS_ARM, rest: { y: 0.45, drink: [-5.47, 0.0], snack: [-5.23, 0.0] } },
+  // 05 Shared study: 3.2 m of ivory top in the middle of the room, three
+  // chairs a side.
+  { id: 'share1', kind: 'chair', label: 'Shared table, north west', x: -2.0, z: -0.7, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-2.26, -0.16], snack: [-1.74, -0.16] } },
+  { id: 'share2', kind: 'chair', label: 'Shared table, north middle', x: -0.9, z: -0.7, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-1.16, -0.16], snack: [-0.64, -0.16] } },
+  { id: 'share3', kind: 'chair', label: 'Shared table, north east', x: 0.2, z: -0.7, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-0.06, -0.16], snack: [0.46, -0.16] } },
+  { id: 'share4', kind: 'chair', label: 'Shared table, south west', x: -2.0, z: 1.3, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-2.26, 0.76], snack: [-1.74, 0.76] } },
+  { id: 'share5', kind: 'chair', label: 'Shared table, south middle', x: -0.9, z: 1.3, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-1.16, 0.76], snack: [-0.64, 0.76] } },
+  { id: 'share6', kind: 'chair', label: 'Shared table, south east', x: 0.2, z: 1.3, ry: N, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-0.06, 0.76], snack: [0.46, 0.76] } },
+  // 06 Side viewing desks: two F07 desks on the east wall, each at its own
+  // small side panel, set back so neither blocks the aisle.
+  { id: 'side1', kind: 'chair', label: 'Side viewing desk, north', x: 5.0, z: 0.5, ry: E, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [5.6, 0.24], snack: [5.6, 0.76] } },
+  { id: 'side2', kind: 'chair', label: 'Side viewing desk, south', x: 5.0, z: 1.8, ry: E, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [5.6, 1.54], snack: [5.6, 2.06] } },
+  // 08 Quiet desks: four along the south wall, approached from the north
+  // as page 06 asks.
+  { id: 'quiet1', kind: 'chair', label: 'Quiet desk, first', x: -1.1, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [-1.4, 4.18], snack: [-0.8, 4.18] } },
+  { id: 'quiet2', kind: 'chair', label: 'Quiet desk, second', x: 0.3, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [0.0, 4.18], snack: [0.6, 4.18] } },
+  { id: 'quiet3', kind: 'chair', label: 'Quiet desk, third', x: 1.7, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [1.4, 4.18], snack: [2.0, 4.18] } },
+  { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 3.1, z: 3.53, ry: S, seatY: OBS_CHAIR, rest: { y: 0.75, drink: [2.8, 4.18], snack: [3.4, 4.18] } },
+];
+
+/* ------------------------------------------------------------------ *
+ * Strawberry Scoop ice cream parlour.
+ *
+ * A retro soda-fountain parlour, from its environment spec. Page 03
+ * gives the plan on a 16 x 12 grid with the origin at the north-west
+ * corner, north at the back and east on the right. Two things are this
+ * build's rather than the plan's, and both are deliberate:
+ *
+ * 1. The footprint is 10 x 7.4 m, not 16 x 12. Page 03 calls the plan
+ *    "a conceptual zone map, not literal furniture footprints" and page
+ *    18 repeats it ("not a construction drawing"); what it actually
+ *    fixes is the zone list, the seat counts and 1.2 m clear primary
+ *    routes. 192 square metres for twenty seats left aisles three and
+ *    four metres wide, and rendered it is worse than it sounds: the
+ *    study buddies are knee-high, so a plan drawn for people reads at
+ *    double size to them and the first build came out a tiled hall
+ *    with the furniture pushed to its edges. So every furniture
+ *    dimension on pages 05-06 is kept exactly, the back bar goes
+ *    behind the fountain counter where a soda fountain actually puts
+ *    it, and the slack between the zones is taken out, down to routes
+ *    of 1.2 m or better. The zone order -- service north,
+ *    street glazing east, booths west, shared table centre, quiet desks
+ *    south, entry south-west -- is the plan's.
+ *
+ * 2. The street frontage is the east wall, with the door in the south
+ *    wall near its west end. Page 03 asks for a "southwest entry" and
+ *    puts the window desks in the north-east and the stool counter on
+ *    the east, so the glazing and the door are on two different
+ *    elevations: this is that corner shop.
+ *
+ * So world x = (gridX / 16) * 14.5 - 7.25 in spirit, but the numbers
+ * below are laid out from the furniture outwards rather than scaled off
+ * the grid, which is what keeps the aisles honest.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The parlour is drawn in the spec's metres and then set down this much
+ * larger, for exactly the reason the lodge is: page 05's .84 m study
+ * chair is a chair with its pad at about .45 m, and the study buddies
+ * are knee-high animals who sit at 0.65 in every other room. 0.45 x
+ * 1.45 is 0.65, so proportions stay the plan's and only the unit moves.
+ */
+export const PARLOUR_SCALE = 1.45;
+/** Short, because every number in this section is written through it. */
+const PQS = PARLOUR_SCALE;
+
+/** Half the parlour, inner faces: 10 m east-west, 7.4 m north-south. */
+export const PARLOUR_HALF_X = 5.0 * PQS;
+export const PARLOUR_HALF_Z = 3.7 * PQS;
+
+/**
+ * The twenty study anchors, zone by zone, in the spec's own metres
+ * before scaling. Page 03 fixes the counts: window desks 4, booths 4,
+ * shared table 6, counter stools 2, quiet desks 4. Page 18 wants
+ * "exactly 20 reservable study anchors", and staff positions are not
+ * among them -- nothing behind the service counter is a seat.
+ */
+export const PARLOUR_SEATS: Seat[] = [
+  // 03 Window desks: four F03 desks down the street glazing, each
+  // sitter facing out through the east windows under the awning.
+  { id: 'W01', kind: 'desk', label: 'Window desk, north end', x: 4.1 * PQS, z: -2.3 * PQS, ry: E, seatY: 0.65 },
+  { id: 'W02', kind: 'desk', label: 'Window desk, second', x: 4.1 * PQS, z: -1.2 * PQS, ry: E, seatY: 0.65 },
+  { id: 'W03', kind: 'desk', label: 'Window desk, third', x: 4.1 * PQS, z: -0.1 * PQS, ry: E, seatY: 0.65 },
+  { id: 'W04', kind: 'desk', label: 'Window desk, south end', x: 4.1 * PQS, z: 1.0 * PQS, ry: E, seatY: 0.65 },
+  // 04 Pastel booths: two F06 benches facing each other across one F07
+  // table, against the west wall. Two positions a bench, four in all.
+  { id: 'B01', kind: 'bench', label: 'Booth, north bench west', x: -4.55 * PQS, z: -0.15 * PQS, ry: S, seatY: 0.667 },
+  { id: 'B02', kind: 'bench', label: 'Booth, north bench east', x: -3.75 * PQS, z: -0.15 * PQS, ry: S, seatY: 0.667 },
+  { id: 'B03', kind: 'bench', label: 'Booth, south bench west', x: -4.55 * PQS, z: 1.15 * PQS, ry: N, seatY: 0.667 },
+  { id: 'B04', kind: 'bench', label: 'Booth, south bench east', x: -3.75 * PQS, z: 1.15 * PQS, ry: N, seatY: 0.667 },
+  // 05 Shared study: 3.2 m of cream laminate in the middle of the room,
+  // three F04 chairs a side, the long axis east-west.
+  { id: 'S01', kind: 'chair', label: 'Shared table, north side west', x: -1.0 * PQS, z: -0.775 * PQS, ry: S, seatY: 0.65 },
+  { id: 'S02', kind: 'chair', label: 'Shared table, north side middle', x: 0.1 * PQS, z: -0.775 * PQS, ry: S, seatY: 0.65 },
+  { id: 'S03', kind: 'chair', label: 'Shared table, north side east', x: 1.2 * PQS, z: -0.775 * PQS, ry: S, seatY: 0.65 },
+  { id: 'S04', kind: 'chair', label: 'Shared table, south side west', x: -1.0 * PQS, z: 0.975 * PQS, ry: N, seatY: 0.65 },
+  { id: 'S05', kind: 'chair', label: 'Shared table, south side middle', x: 0.1 * PQS, z: 0.975 * PQS, ry: N, seatY: 0.65 },
+  { id: 'S06', kind: 'chair', label: 'Shared table, south side east', x: 1.2 * PQS, z: 0.975 * PQS, ry: N, seatY: 0.65 },
+  // 06 Counter stools: the pair at the east study counter, well south of
+  // the food prep, both looking out at the street.
+  { id: 'C01', kind: 'stool', label: 'Study counter, north stool', x: 3.95 * PQS, z: 2.2 * PQS, ry: E, seatY: 0.914 },
+  { id: 'C02', kind: 'stool', label: 'Study counter, south stool', x: 3.95 * PQS, z: 3.0 * PQS, ry: E, seatY: 0.914 },
+  // 08 Quiet desks: four individual F10 desks along the south wall, each
+  // with its own task lamp, approached from the room behind.
+  { id: 'Q01', kind: 'desk', label: 'Quiet desk, west end', x: -1.225 * PQS, z: 2.88 * PQS, ry: S, seatY: 0.65 },
+  { id: 'Q02', kind: 'desk', label: 'Quiet desk, second', x: 0.075 * PQS, z: 2.88 * PQS, ry: S, seatY: 0.65 },
+  { id: 'Q03', kind: 'desk', label: 'Quiet desk, third', x: 1.375 * PQS, z: 2.88 * PQS, ry: S, seatY: 0.65 },
+  { id: 'Q04', kind: 'desk', label: 'Quiet desk, east end', x: 2.675 * PQS, z: 2.88 * PQS, ry: S, seatY: 0.65 },
+];
+
+/* ------------------------------------------------------------------ *
+ * The Paper Corner.
+ *
+ * A 16 x 12 m Japanese-inspired stationery shop on an overcast morning,
+ * from its environment spec. Page 03's plan is a 16 x 12 grid measured
+ * from the north-west corner; everything below is that plan with the
+ * origin moved to the middle of the room, so a spec coordinate (sx, sz)
+ * becomes (sx - 8, sz - 6) and then takes the scale.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The shop is drawn in the spec's metres and then set down this much
+ * larger, for the reason the lodge and the carriage are.
+ *
+ * Page 05 gives a 0.84 m chair, a 0.75 m desk and a 0.46 m stool: real
+ * furniture for real people. The study buddies are not people, and at
+ * true human size they sit with the desk at eye level. 1.45 is the
+ * lodge's number and it is kept here deliberately, so a player walking
+ * from one room to the other finds chairs at the same height: 0.45 x
+ * 1.45 is 0.65, which is the chair the rest of the game already uses.
+ *
+ * Every length on pages 04-08 is kept and multiplied by this one
+ * number, so the proportions are exactly the plan's and only the unit
+ * changes.
+ */
+export const PAPER_SCALE = 1.45;
+/** Short, because every number in this section is written through it. */
+const PCS = PAPER_SCALE;
+
+/**
+ * Half the shop: 12 m east-west, 8 m north-south, inner faces.
+ *
+ * Page 03 heads its plan "16 x 12 m conceptual footprint", and this is
+ * 12 x 8. The reduction is deliberate and it is the plan's own licence:
+ * page 03 calls the coloured boxes "allocation zones, not literal
+ * furniture footprints", and page 18 closes with "The floor plan is a
+ * conceptual zone map, not a construction drawing. Validate
+ * implementation against the existing game before locking the technical
+ * defaults."
+ *
+ * Validated against the game, 16 x 12 is a hall. Every piece of
+ * furniture on pages 05 and 06 is built at the exact dimensions given
+ * and all eighteen seats are here; what came out is the empty floor
+ * between them, which at the original footprint left four metres of
+ * bare boards between the craft table and the quiet desks. The spec's
+ * one hard circulation rule -- "Keep 1.2 m clear primary routes" -- is
+ * still met everywhere, and the narrowest route in the room is 1.64 m.
+ *
+ * The shop is meant to feel like a corner shop. A 3.2 m ceiling over
+ * 96 m2 reads as one; over 192 m2 it reads as a supermarket.
+ */
+export const PAPER_HALF_X = 6 * PCS;
+export const PAPER_HALF_Z = 4 * PCS;
+
+/** Page 04 A06: a 3.2 m ivory plaster ceiling. Low, which is the cosiness. */
+export const PAPER_CEIL = 3.2 * PCS;
+
+/**
+ * Seat heights in the spec's metres, read off the furniture page and off
+ * what client/paper.ts actually builds, not guessed. Every piece stacks a
+ * cushion or a pad on its frame, and a value a few centimetres low sinks
+ * the animal into the seat.
+ */
+/** F04 study chair: 0.84 m overall, oak frame plus the butter-yellow pad. */
+const SEAT_STUDY = 0.45 * PCS;
+/** F06 journal armchair: 0.9 m overall, deeper cushion so it sits lower. */
+const SEAT_JOURNAL = 0.42 * PCS;
+/** F08 pen-test stool: 0.46 m, the round blue cushion is the whole seat. */
+const SEAT_STOOL = 0.46 * PCS;
+
+/**
+ * Eighteen usable seats, zone by zone, exactly the count page 03 gives:
+ * 4 letter desks, 2 journal lounge, 6 craft table, 2 pen testing,
+ * 4 quiet writing desks. The paper wall, the checkout and the entry rack
+ * carry no seats, as the plan says.
+ *
+ * Page 03 says its own dots are schematic -- "Colored boxes indicate
+ * allocation zones, not literal furniture footprints" -- so each seat is
+ * placed where pages 05-06 put its furniture inside its zone, not where
+ * the diagram's row of circles falls.
+ */
+export const PAPER_SEATS: Seat[] = [
+  // 03 Letter desks: four F03 desks against the east glass, every seat
+  // facing out into the street. Page 05 calls them "window side".
+  { id: 'letter1', kind: 'chair', label: 'Letter desk, by the north end', x: 4.85 * PCS, z: -3.3 * PCS, ry: E, seatY: SEAT_STUDY },
+  { id: 'letter2', kind: 'chair', label: 'Letter desk, second', x: 4.85 * PCS, z: -2.3 * PCS, ry: E, seatY: SEAT_STUDY },
+  { id: 'letter3', kind: 'chair', label: 'Letter desk, third', x: 4.85 * PCS, z: -1.3 * PCS, ry: E, seatY: SEAT_STUDY },
+  { id: 'letter4', kind: 'chair', label: 'Letter desk, by the counter', x: 4.85 * PCS, z: -0.3 * PCS, ry: E, seatY: SEAT_STUDY },
+  // 04 Journal lounge: two F06 armchairs turned in towards the low table
+  // between them, backs to the west wall's panelling.
+  { id: 'journal1', kind: 'armchair', label: 'Journal armchair, north side', x: -4.9 * PCS, z: -0.95 * PCS, ry: S, seatY: SEAT_JOURNAL },
+  { id: 'journal2', kind: 'armchair', label: 'Journal armchair, south side', x: -4.9 * PCS, z: 0.95 * PCS, ry: N, seatY: SEAT_JOURNAL },
+  // 05 Craft study table: 3.1 m of light oak in the middle of the shop,
+  // three chairs a side, the tool tray down the centre line.
+  { id: 'craft1', kind: 'chair', label: 'Craft table, north west', x: -1.05 * PCS, z: -1.05 * PCS, ry: S, seatY: SEAT_STUDY },
+  { id: 'craft2', kind: 'chair', label: 'Craft table, north middle', x: 0, z: -1.05 * PCS, ry: S, seatY: SEAT_STUDY },
+  { id: 'craft3', kind: 'chair', label: 'Craft table, north east', x: 1.05 * PCS, z: -1.05 * PCS, ry: S, seatY: SEAT_STUDY },
+  { id: 'craft4', kind: 'chair', label: 'Craft table, south west', x: -1.05 * PCS, z: 1.05 * PCS, ry: N, seatY: SEAT_STUDY },
+  { id: 'craft5', kind: 'chair', label: 'Craft table, south middle', x: 0, z: 1.05 * PCS, ry: N, seatY: SEAT_STUDY },
+  { id: 'craft6', kind: 'chair', label: 'Craft table, south east', x: 1.05 * PCS, z: 1.05 * PCS, ry: N, seatY: SEAT_STUDY },
+  // 06 Pen testing: two stools at the east counter, page 06's own wall.
+  { id: 'pen1', kind: 'stool', label: 'Pen testing counter, north stool', x: 4.95 * PCS, z: 1.2 * PCS, ry: E, seatY: SEAT_STOOL },
+  { id: 'pen2', kind: 'stool', label: 'Pen testing counter, south stool', x: 4.95 * PCS, z: 2.0 * PCS, ry: E, seatY: SEAT_STOOL },
+  // 08 Quiet writing desks: four along the south wall under the
+  // shopfront, each with its own lamp. Page 06 says approach from north.
+  { id: 'quiet1', kind: 'chair', label: 'Quiet writing desk, first', x: -2.2 * PCS, z: 2.94 * PCS, ry: S, seatY: SEAT_STUDY },
+  { id: 'quiet2', kind: 'chair', label: 'Quiet writing desk, second', x: -0.75 * PCS, z: 2.94 * PCS, ry: S, seatY: SEAT_STUDY },
+  { id: 'quiet3', kind: 'chair', label: 'Quiet writing desk, third', x: 0.7 * PCS, z: 2.94 * PCS, ry: S, seatY: SEAT_STUDY },
+  { id: 'quiet4', kind: 'chair', label: 'Quiet writing desk, fourth', x: 2.15 * PCS, z: 2.94 * PCS, ry: S, seatY: SEAT_STUDY },
+];
+
+export type LayoutId =
+  | 'library'
+  | 'park'
+  | 'train'
+  | 'greenhouse'
+  | 'lodge'
+  | 'observatory'
+  | 'petal'
+  | 'teahouse'
+  | 'parlour'
+  | 'paper'
+  | 'vinyl'
+  | 'custom';
+
+/* ------------------------------------------------------------------ *
+ * Petal & Stem Flower Shop.
+ *
+ * A 16 x 12 m neighbourhood florist with a quiet botanical study
+ * corner, from its environment spec. Page 03 gives the plan on a 16 x 12
+ * grid measured from the north-west corner; this is that grid resolved
+ * into world coordinates, where x = gridX - 8 and z = gridY - 6. North
+ * is -Z and east is +X, which is where the back wall and the plant-side
+ * tables land, and the camera's fixed three-quarter view comes in from
+ * the south-west.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The shop is drawn in the spec's metres and then set down this much
+ * larger, for the same reason the conservatory and the lodge are.
+ *
+ * Page 05 gives a 0.85 m study chair, which is a chair with its seat at
+ * about 0.43 m. The study buddies are knee-high animals who sit at 0.65
+ * in every other room in this game, and dropped onto a true-scale chair
+ * they hang twenty centimetres over the cushion. 0.43 x 1.5 is 0.65, so
+ * every length the spec gives is kept and multiplied by this one
+ * number: the proportions stay exactly page 03's and only the unit
+ * changes.
+ */
+export const PETAL_SCALE = 1.5;
+/** Short, because every number in this section is written through it. */
+const PS = PETAL_SCALE;
+
+/** Half the shop, inner faces: 16 m east-west, 12 m north-south. */
+export const PETAL_HALF_X = 8 * PS;
+export const PETAL_HALF_Z = 6 * PS;
+
+/**
+ * Seat anchors, zone by zone, in the plan's own metres before scaling.
+ *
+ * Page 03 fixes the counts and no others: window desks 4, botanical
+ * lounge 2, shared study 6, plant-side tables 2, quiet desks 4 —
+ * eighteen usable seats, with the wrapping bench excluded as staff-only.
+ *
+ * Where page 03's diagram and its text disagree, the text wins, as the
+ * project's rules require. The diagram draws zone 03's four seat dots
+ * along the zone's *southern* edge, which would face the sitters back
+ * into the room; the text calls them "window desks" with a "clear
+ * window sightline" (F04, page 05). So the desks stand against the
+ * north glazing and the sitters face north, out into the rain, and the
+ * dots are read as the seat count rather than as seat positions — which
+ * is what page 03 itself says they are ("18 seat markers, not NPCs...
+ * colored boxes indicate allocation zones, not literal furniture
+ * footprints").
+ */
+export const PETAL_SEATS: Seat[] = [
+  // 03 Window desks, zone (11,0) 5x4: four desks along the north
+  // glazing, each sitter looking out at the wet street.
+  { id: 'W01', kind: 'desk', label: 'Window desk, west end', x: 3.8 * PS, z: -5.0 * PS, ry: N, seatY: 0.65 },
+  { id: 'W02', kind: 'desk', label: 'Window desk, second', x: 4.95 * PS, z: -5.0 * PS, ry: N, seatY: 0.65 },
+  { id: 'W03', kind: 'desk', label: 'Window desk, third', x: 6.1 * PS, z: -5.0 * PS, ry: N, seatY: 0.65 },
+  { id: 'W04', kind: 'desk', label: 'Window desk, east end', x: 7.25 * PS, z: -5.0 * PS, ry: N, seatY: 0.65 },
+  // 04 Botanical lounge, zone (0,4) 4x4: two dusty-rose lounge chairs
+  // either side of the low table, as F07 asks ("facing low table").
+  { id: 'L01', kind: 'armchair', label: 'Lounge chair, north', x: -6.0 * PS, z: -1.0 * PS, ry: S, seatY: 0.7 },
+  { id: 'L02', kind: 'armchair', label: 'Lounge chair, south', x: -6.0 * PS, z: 1.0 * PS, ry: N, seatY: 0.7 },
+  // 05 Shared study, zone (5,4) 5x4: F06's 3.2 m of pale oak with three
+  // chairs a side, long axis east-west so the table sits across the
+  // middle of the room rather than blocking the central aisle.
+  //
+  // Set at the southern end of its zone rather than the middle of it.
+  // Centred, it left four clear metres of tile between the table and
+  // the quiet desks, and a 16 x 12 m shop with a void down the middle
+  // reads as a hall. Page 03 asks for 1.2 m clear routes; this leaves
+  // better than two, and the zone still contains the whole table.
+  { id: 'S01', kind: 'chair', label: 'Shared table, north side west', x: -1.6 * PS, z: -0.2 * PS, ry: S, seatY: 0.65 },
+  { id: 'S02', kind: 'chair', label: 'Shared table, north side middle', x: -0.5 * PS, z: -0.2 * PS, ry: S, seatY: 0.65 },
+  { id: 'S03', kind: 'chair', label: 'Shared table, north side east', x: 0.6 * PS, z: -0.2 * PS, ry: S, seatY: 0.65 },
+  { id: 'S04', kind: 'chair', label: 'Shared table, south side west', x: -1.6 * PS, z: 1.7 * PS, ry: N, seatY: 0.65 },
+  { id: 'S05', kind: 'chair', label: 'Shared table, south side middle', x: -0.5 * PS, z: 1.7 * PS, ry: N, seatY: 0.65 },
+  { id: 'S06', kind: 'chair', label: 'Shared table, south side east', x: 0.6 * PS, z: 1.7 * PS, ry: N, seatY: 0.65 },
+  // 06 Plant-side tables, zone (12,5) 4x4: two single desks against the
+  // east glazing, each with its own included chair (F08).
+  { id: 'P01', kind: 'desk', label: 'Plant-side desk, north', x: 7.0 * PS, z: 0.2 * PS, ry: E, seatY: 0.65 },
+  { id: 'P02', kind: 'desk', label: 'Plant-side desk, south', x: 7.0 * PS, z: 2.0 * PS, ry: E, seatY: 0.65 },
+  // 08 Quiet desks, zone (5,10) 6x2: four thin-drawer desks along the
+  // south wall. F09 fixes both the wall and the approach — "south;
+  // approach north" — so you walk up behind each chair from the aisle.
+  { id: 'Q01', kind: 'desk', label: 'Quiet desk, west end', x: -2.25 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q02', kind: 'desk', label: 'Quiet desk, second', x: -0.75 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q03', kind: 'desk', label: 'Quiet desk, third', x: 0.75 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
+  { id: 'Q04', kind: 'desk', label: 'Quiet desk, east end', x: 2.25 * PS, z: 5.05 * PS, ry: S, seatY: 0.65 },
+];
+
+
+/* ------------------------ The Floating Teahouse ----------------------- */
+
+/**
+ * The teahouse is laid out in the spec's own metres and then scaled up,
+ * the way the carriage, the conservatory and the lodge are: the avatar
+ * is a chunky 0.74-scaled animal rather than a 1.8 m human, so a room
+ * built at literal metres seats it like doll's furniture.
+ */
+export const TEAHOUSE_SCALE = 1.2;
+/** Short, because every number in this section is written through it. */
+const TH = TEAHOUSE_SCALE;
+
+/**
+ * Half the pavilion: a 10 x 8 m deck.
+ *
+ * Page 03 draws its zone plan on a 16 x 12 m footprint and in the same
+ * breath calls that plan "a conceptual zone map, not a construction
+ * drawing". Built at 16 x 12 the pavilion came out as a hall — eighteen
+ * seats pushed to the walls with forty square metres of bare cedar in
+ * the middle of every frame — which is the opposite of what this room
+ * was commissioned as. The footprint is cut to 10 x 8 — in three
+ * passes, each after looking at the last — the zones keep the order
+ * and the adjacencies page 03 gives them, the aisles between them stay
+ * at the 1.2 m it asks for, and everything else the spec fixes —
+ * eighteen seats, the furniture dimensions, the counts, the palette —
+ * is unchanged.
+ */
+export const TEAHOUSE_HALF_X = 5 * TH;
+export const TEAHOUSE_HALF_Z = 4 * TH;
+
+/**
+ * Coordinates in this section are the pavilion's own metres, measured
+ * from the middle of the deck: x east, z south, exactly as
+ * client/teahouse.ts builds them. Reading a seat back against the model
+ * is then a division, not a reconstruction.
+ */
+const t = (v: number): number => v * TH;
+
+/**
+ * Seat heights, measured off what client/teahouse.ts actually builds
+ * rather than guessed from the furniture page.
+ *
+ * Three of the five zones seat on the floor, which is the thing this
+ * room does that no other room does: a zabuton is 9 cm of cotton on a
+ * 5 cm tatami mat, so the sitter's weight goes at 14 cm, not at the
+ * 20 cm the shared cushion default assumes.
+ */
+/** F06 zabuton on a tatami mat: 0.05 mat + 0.09 cushion. */
+const SEAT_ZABUTON = 0.142 * TH;
+/** F07 tatami lounge chair: a padded seat pan on the mat. */
+const SEAT_LOUNGE = 0.207 * TH;
+/** F04 standard chair: a 0.43 frame plus the muted teal cushion. */
+const SEAT_CHAIR_TH = 0.476 * TH;
+/** F08 verandah chair: the same chair without the cushion. */
+const SEAT_VERANDAH = 0.44 * TH;
+
+/**
+ * Eighteen usable study seats, zone by zone, exactly the count page 03
+ * gives: 4 pond-view desks, 2 tatami lounge, 6 low shared tables, 2
+ * verandah tables, 4 quiet tatami desks. Zones 01, 02 and 07 — tea
+ * prep, tea service and the shoe entry — carry no seats, as it says.
+ *
+ * Page 03 calls its own dots schematic ("18 seat markers, not NPCs.
+ * Colored boxes indicate allocation zones, not literal furniture
+ * footprints"), and page 05 says where the furniture actually goes.
+ * Where the two disagree the text wins, per the project's rule: the
+ * four pond-view desks are strung along the east glazing because F03
+ * says "east glazing", not along the bottom edge of zone 03 where the
+ * diagram draws them.
+ */
+export const TEAHOUSE_SEATS: Seat[] = [
+  // 03 Pond-view desks: four raised cedar desks against the east
+  // glazing, every seat facing out over the koi.
+  { id: 'pond1', kind: 'desk', label: 'Pond-view desk, first', x: t(4.025), z: t(-3.3), ry: E, seatY: SEAT_CHAIR_TH },
+  { id: 'pond2', kind: 'desk', label: 'Pond-view desk, second', x: t(4.025), z: t(-2.35), ry: E, seatY: SEAT_CHAIR_TH },
+  { id: 'pond3', kind: 'desk', label: 'Pond-view desk, third', x: t(4.025), z: t(-1.4), ry: E, seatY: SEAT_CHAIR_TH },
+  { id: 'pond4', kind: 'desk', label: 'Pond-view desk, fourth', x: t(4.025), z: t(-0.45), ry: E, seatY: SEAT_CHAIR_TH },
+  // 04 Tatami lounge: two low-backed floor chairs either side of the
+  // small tea table, in the bay behind the west screens.
+  { id: 'lounge1', kind: 'cushion', label: 'Tatami lounge, north chair', x: t(-3.9), z: t(-0.9), ry: S, seatY: SEAT_LOUNGE },
+  { id: 'lounge2', kind: 'cushion', label: 'Tatami lounge, south chair', x: t(-3.9), z: t(0.9), ry: N, seatY: SEAT_LOUNGE },
+  // 05 Low shared tables: two 1.5 m tables side by side in the middle
+  // of the room, three zabuton each — two on the north side, one on
+  // the south, which is how three cushions fit a 1.5 x 0.75 m table
+  // without anybody sitting on a corner.
+  { id: 'share1', kind: 'cushion', label: 'Shared table one, north left', x: t(-1.7), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share2', kind: 'cushion', label: 'Shared table one, north right', x: t(-0.9), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share3', kind: 'cushion', label: 'Shared table one, south', x: t(-1.3), z: t(0.26), ry: N, seatY: SEAT_ZABUTON },
+  { id: 'share4', kind: 'cushion', label: 'Shared table two, north left', x: t(0.2), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share5', kind: 'cushion', label: 'Shared table two, north right', x: t(1.0), z: t(-1.1), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'share6', kind: 'cushion', label: 'Shared table two, south', x: t(0.6), z: t(0.26), ry: N, seatY: SEAT_ZABUTON },
+  // 06 Verandah tables: two small cedar tables on the open east deck,
+  // each with its chair turned to the rail and the pond beyond it.
+  { id: 'veranda1', kind: 'chair', label: 'Verandah table, north', x: t(3.47), z: t(1.9), ry: E, seatY: SEAT_VERANDAH },
+  { id: 'veranda2', kind: 'chair', label: 'Verandah table, south', x: t(3.47), z: t(3.1), ry: E, seatY: SEAT_VERANDAH },
+  // 08 Quiet tatami desks: a run of four low desks along the south
+  // wall, approached from the north, with two shoji dividers between.
+  { id: 'quiet1', kind: 'cushion', label: 'Quiet tatami desk, first', x: t(-1.875), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'quiet2', kind: 'cushion', label: 'Quiet tatami desk, second', x: t(-0.625), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'quiet3', kind: 'cushion', label: 'Quiet tatami desk, third', x: t(0.625), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+  { id: 'quiet4', kind: 'cushion', label: 'Quiet tatami desk, fourth', x: t(1.875), z: t(3.085), ry: S, seatY: SEAT_ZABUTON },
+];
+
+/* ---------------------- Vinyl & Velvet Record Shop --------------------- */
+
+/**
+ * The record shop is drawn in its spec's metres and set down this much
+ * larger, as the teahouse is: the study buddies are chunky animals, and a
+ * 0.47 m chair at true scale seats them like doll's furniture.
+ */
+export const VINYL_SCALE = 1.2;
+const VS = VINYL_SCALE;
+const v = (n: number): number => n * VS;
+
+/**
+ * Half the shop, inner faces: 11 x 8.5 m.
+ *
+ * Page 03 draws a 16 x 12 m footprint and calls it "a conceptual zone
+ * map, not a construction drawing", with "1.0 m grid gaps [that] are not
+ * final aisle widths". Built at 16 x 12 a neighbourhood record shop is a
+ * warehouse, and this room was commissioned to be small and cozy. So the
+ * plan is compressed to 11 x 8.5: every zone keeps page 03's order and
+ * neighbours, the primary routes keep the 1.2 m page 03 asks for, and the
+ * counts, furniture dimensions and palette are unchanged.
+ */
+export const VINYL_HALF_X = 5.5 * VS;
+export const VINYL_HALF_Z = 4.25 * VS;
+
+/** F05 desk chair: a 0.44 m frame and its 4.5 cm teal pad. */
+const SEAT_VV_CHAIR = 0.485 * VS;
+/** F07 velvet armchair: the cushion crown. */
+const SEAT_VV_ARM = 0.47 * VS;
+/** F08 booth seat: a padded 0.5 m stool pan. */
+const SEAT_VV_BOOTH = 0.475 * VS;
+
+/**
+ * Eighteen usable seats, page 03's counts exactly: 4 window desks, 2
+ * lounge armchairs, 6 at the shared table, 2 headphone booths, 4 quiet
+ * desks. Zones 01, 02 and 07 (bins, till, entry display) carry none.
+ *
+ * Coordinates are the shop's own metres from its middle, x east and z
+ * south, exactly as client/vinyl.ts builds them; `v()` scales them.
+ * Where page 03's dots and the furniture pages disagree the text wins:
+ * F04 puts the window desks on the "east glass side", so the four
+ * sitters face east into the rain rather than along the zone's edge.
+ */
+export const VINYL_SEATS: Seat[] = [
+  // 03 Window desks: four F04 desks against the east glazing.
+  { id: 'window1', kind: 'desk', label: 'Window desk, first', x: v(4.62), z: v(-3.5), ry: E, seatY: SEAT_VV_CHAIR },
+  { id: 'window2', kind: 'desk', label: 'Window desk, second', x: v(4.62), z: v(-2.45), ry: E, seatY: SEAT_VV_CHAIR },
+  { id: 'window3', kind: 'desk', label: 'Window desk, third', x: v(4.62), z: v(-1.4), ry: E, seatY: SEAT_VV_CHAIR },
+  { id: 'window4', kind: 'desk', label: 'Window desk, fourth', x: v(4.62), z: v(-0.35), ry: E, seatY: SEAT_VV_CHAIR },
+  // 04 Listening lounge: two F07 velvet armchairs angled to the table.
+  { id: 'lounge1', kind: 'armchair', label: 'Velvet armchair, north', x: v(-4.45), z: v(-0.55), ry: S + 0.42, seatY: SEAT_VV_ARM },
+  { id: 'lounge2', kind: 'armchair', label: 'Velvet armchair, south', x: v(-4.45), z: v(1.25), ry: N - 0.42, seatY: SEAT_VV_ARM },
+  // 05 Shared study: F06's 3.2 m walnut table, three places a side.
+  { id: 'shared1', kind: 'chair', label: 'Shared table, north west', x: v(-0.85), z: v(-0.41), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'shared2', kind: 'chair', label: 'Shared table, north middle', x: v(0.2), z: v(-0.41), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'shared3', kind: 'chair', label: 'Shared table, north east', x: v(1.25), z: v(-0.41), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'shared4', kind: 'chair', label: 'Shared table, south west', x: v(-0.85), z: v(1.11), ry: N, seatY: SEAT_VV_CHAIR },
+  { id: 'shared5', kind: 'chair', label: 'Shared table, south middle', x: v(0.2), z: v(1.11), ry: N, seatY: SEAT_VV_CHAIR },
+  { id: 'shared6', kind: 'chair', label: 'Shared table, south east', x: v(1.25), z: v(1.11), ry: N, seatY: SEAT_VV_CHAIR },
+  // 06 Headphone booths: two F08 booths on the east wall.
+  { id: 'booth1', kind: 'desk', label: 'Headphone booth, north', x: v(4.47), z: v(1.15), ry: E, seatY: SEAT_VV_BOOTH },
+  { id: 'booth2', kind: 'desk', label: 'Headphone booth, south', x: v(4.47), z: v(2.35), ry: E, seatY: SEAT_VV_BOOTH },
+  // 08 Quiet desks: four F09 desks on the south edge, approached from
+  // the north as page 06 asks.
+  { id: 'quiet1', kind: 'desk', label: 'Quiet desk, first', x: v(-1.875), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'quiet2', kind: 'desk', label: 'Quiet desk, second', x: v(-0.625), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'quiet3', kind: 'desk', label: 'Quiet desk, third', x: v(0.625), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+  { id: 'quiet4', kind: 'desk', label: 'Quiet desk, fourth', x: v(1.875), z: v(3.5), ry: S, seatY: SEAT_VV_CHAIR },
+];
+
 
 export type Layout = {
   id: LayoutId;
@@ -403,6 +975,31 @@ export type Layout = {
    * no room changes unless it asks to.
    */
   camMinArm?: number;
+  /**
+   * Whether furniture is allowed to shorten the camera arm.
+   *
+   * Set, it is not. A `camInside` room already works this way, and the
+   * reason is in `clearArmFraction`: sweeping the lens round a room full
+   * of chairs and partitions means the arm is blocked for part of every
+   * turn and clear for the rest, so the distance changes while the
+   * player is only rotating. That reads as the game zooming by itself,
+   * and next to a tall shelf it reads as the lens diving into the
+   * avatar's back.
+   *
+   * `camInside` buys that smoothness by making the camera box a hard
+   * wall, which is the other half of the problem: the lens can never get
+   * behind a wall, and a wall only fades once the lens is behind it. So
+   * the carriage and the lodge are smooth but sealed in.
+   *
+   * This flag is the half worth having on its own. The room keeps an
+   * open shell -- the camera flies out through the walls and whichever
+   * panel is in the way fades -- and the arm still stops jumping,
+   * because the only things left to clamp it are the camera box, which
+   * is a smooth geometric limit, and `camMinArm`.
+   *
+   * Left out, nothing changes for any room that does not ask.
+   */
+  camFreeArm?: boolean;
   /** Where a new arrival lands, and the yaw they land facing. */
   spawn: { x: number; z: number; yaw: number };
   /** Somewhere open, used when a seat's standing spot cannot be placed. */
@@ -494,7 +1091,20 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     // Outside the glass and well over the ridge: this is a room you are
     // meant to be able to look down into through its own roof, and the
     // panel in the way fades rather than blocking the shot.
-    camBounds: { x: 16.5, z: 13.5, minY: 0.9, maxY: 10.5 },
+    /*
+     * Well outside the shop on every side, and that margin is the
+     * point rather than slack.
+     *
+     * `cameraBlocked` treats the edge of this box as an obstacle, and
+     * `camMinArm` then collapses a blocked arm to 0.9 m. So a box only
+     * a little larger than the room does not give a camera that is
+     * "allowed out" — it gives one that is jammed against the player's
+     * back the moment the lens tries to leave, which is exactly what
+     * the faded wall exists to prevent. The room is 24 x 18 world
+     * units; this leaves about seven units of standing room outside
+     * every wall, which is more than the longest orbit.
+     */
+    camBounds: { x: 20.0, z: 16.0, minY: 0.9, maxY: 11.0 },
     /*
      * Not camInside: the cutaway camera is the whole point of a glass
      * house, and the wall it looks through fades. But the room is dense
@@ -576,6 +1186,316 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'ALCOVE', x: 7.2 * LS, z: 2.0 * LS },
       { name: 'ENTRY', x: -6.2 * LS, z: 5.4 * LS },
       { name: 'QUIET', x: 2.0 * LS, z: 5.3 * LS },
+    ],
+  }),
+  observatory: mkLayout('observatory', OBSERVATORY_SEATS, {
+    bounds: { x: OBS_HALF_X - 0.5, z: OBS_HALF_Z - 0.5 },
+    /*
+     * Deliberately wider and taller than the room, and deliberately not
+     * camInside.
+     *
+     * The lodge and the carriage hold the lens inside their shell. This
+     * room does the opposite on purpose: in a 12 x 9 m box with furniture
+     * against every wall, an arm that may not leave spends its time jammed
+     * into composite panelling. Letting it out means the panel between the
+     * lens and the player fades instead -- wall, glazing, the rail and the
+     * signage pinned to it, and the reef and the fish on the far side of
+     * it, all of which are listed as shell or glaze so they go together.
+     * What is left is a clean look into the gallery from the water.
+     */
+    camBounds: { x: OBS_HALF_X + 2.6, z: OBS_HALF_Z + 2.6, minY: 0.9, maxY: 4.2 },
+    // A 12 x 9 m room is small enough that the default 45% arm floor puts
+    // the lens inside the furniture it was backing away from.
+    camMinArm: 0.85,
+    /*
+     * The middle of the room, not the entry corner.
+     *
+     * The dry entry is in the south-west, and spawning in it put the
+     * player's back half a metre from two walls at once, so the camera
+     * had nowhere to stand. From the centre aisle there is open floor in
+     * every direction and the view north takes in the shared table, the
+     * reception desk and both panoramic panels at once.
+     */
+    spawn: { x: -0.9, z: 2.3, yaw: N },
+    fallback: { x: -0.9, z: 2.6 },
+    places: [
+      { name: 'SHELVES', x: -4.6, z: -4.0 },
+      { name: 'DESK', x: -1.4, z: -3.6 },
+      { name: 'PANORAMA', x: 3.4, z: -3.9 },
+      { name: 'LOUNGE', x: -5.2, z: -0.3 },
+      { name: 'STUDY', x: -0.9, z: 0.3 },
+      { name: 'SIDE', x: 5.3, z: 1.15 },
+      { name: 'ENTRY', x: -4.3, z: 3.8 },
+      { name: 'QUIET', x: 1.0, z: 4.0 },
+      { name: 'SERVICE', x: 5.2, z: 3.6 },
+    ],
+  }),
+  petal: mkLayout('petal', PETAL_SEATS, {
+    // The inside faces of the shell, less the player's own radius.
+    bounds: { x: 7.6 * PS, z: 5.6 * PS },
+    /*
+     * Wider and taller than the shop, deliberately.
+     *
+     * The lens is allowed out through the walls and up over the ceiling,
+     * and whichever panel it is looking through fades out of its way —
+     * the walls, the glazing set into them and everything hung on them
+     * together. A camera that is merely *stopped* by a wall ends up
+     * jammed into the player's back in a room this size.
+     */
+    /*
+     * Well outside the shop on every side, and that margin is the
+     * point rather than slack.
+     *
+     * `cameraBlocked` treats the edge of this box as an obstacle, and
+     * `camMinArm` then collapses a blocked arm to 0.9 m. So a box only
+     * a little larger than the room does not give a camera that is
+     * "allowed out" — it gives one that is jammed against the player's
+     * back the moment the lens tries to leave, which is exactly what
+     * the faded wall exists to prevent. The room is 24 x 18 world
+     * units; this leaves about seven units of standing room outside
+     * every wall, which is more than the longest orbit.
+     */
+    camBounds: { x: 20.0, z: 16.0, minY: 0.9, maxY: 11.0 },
+    /*
+     * The shop is dense — eighteen seats, three stem stands, a counter
+     * and twelve buckets — so the arm is allowed all the way in when
+     * something is in the way. Without a floor in world units it stops
+     * at 45% of its length, which in here is still inside the table it
+     * was trying to escape.
+     */
+    camMinArm: 0.9,
+    /*
+     * The middle of the shop, not the doorway corner.
+     *
+     * Page 03 puts the entrance at the south-west, beside the buckets,
+     * and the door is built there — but spawning in it would stand the
+     * player's back 0.6 m from two walls at once, with nowhere for the
+     * camera to go. This is the clear central aisle between the shared
+     * table and the quiet desks: better than three metres behind the
+     * lens in every direction, and the opening view takes in the
+     * wrapping counter, the stem racks and the window desks at once.
+     */
+    spawn: { x: 0, z: 3.0 * PS, yaw: N },
+    fallback: { x: -0.5 * PS, z: 2.6 * PS },
+    places: [
+      { name: 'STEMS', x: -5.5 * PS, z: -4.5 * PS },
+      { name: 'WRAP', x: 0, z: -4.5 * PS },
+      { name: 'WINDOW', x: 5.5 * PS, z: -4.6 * PS },
+      { name: 'LOUNGE', x: -6.0 * PS, z: 0 },
+      { name: 'SHARED', x: -0.5 * PS, z: 0.75 * PS },
+      { name: 'PLANTS', x: 7.0 * PS, z: 1.1 * PS },
+      { name: 'ENTRY', x: -6.0 * PS, z: 5.0 * PS },
+      { name: 'QUIET', x: 0, z: 5.05 * PS },
+    ],
+  }),
+  teahouse: mkLayout('teahouse', TEAHOUSE_SEATS, {
+    // The deck edge, less the player's own radius. Every walkable
+    // surface in the pavilion is deck: the verandah is deck under the
+    // eaves, and page 03's "no open water on navigable floor" is kept
+    // by this box rather than by a rail the player can be pushed
+    // through — which is also why the rail carries no collider.
+    bounds: { x: TEAHOUSE_HALF_X - 0.62, z: TEAHOUSE_HALF_Z - 0.62 },
+    /*
+     * Well outside the pavilion, and deliberately not `camInside`.
+     *
+     * The lodge pens its lens in because a camera loose outside a
+     * sixteen-metre cabin spends its time in the snow looking at
+     * clapboard. A teahouse is the opposite case: the whole point of
+     * the room is that it sits over water, and the view worth having
+     * is the one from out on the pond looking back in through the
+     * shoji. So the box is half as big again as the deck in each
+     * direction, the camera is free to leave, and whichever panel it
+     * is looking through fades.
+     *
+     * Nothing outside the deck carries a collider — not the piers, the
+     * lanterns, the bamboo, the cherry or the bridge — so there is
+     * nothing out there for the arm to snag on. The four walls are
+     * single boxes longer than twelve world units, which is the span
+     * cameraBlocked() already ignores in a shelled room, so standing
+     * against a screen does not fold the arm either.
+     *
+     * maxY clears the ridge (3.4 m x 1.2 = 4.08 world) so the lens can
+     * rise over the roof and look down through it.
+     */
+    /*
+     * Big enough that the orbit arm never reaches it.
+     *
+     * cameraBlocked() treats the box as geometry, and clearArmFraction
+     * collapses the arm to camMinArm the moment anything blocks it. So
+     * a box only a little outside the walls does not "let the camera
+     * out" at all: at full zoom the lens crosses it, reads as blocked
+     * and snaps back to a metre off the avatar's head, which is the
+     * stuck camera this room was asked to avoid. There is nothing
+     * outside the deck to collide with, so the box is drawn well past
+     * anything a zoomed-out arm can reach, and the wall the lens ends
+     * up behind fades instead.
+     */
+    camBounds: { x: 16, z: 14, minY: 0.9, maxY: 7.0 },
+    /*
+     * And no camMinArm. It reads as "how close the lens may come", but
+     * clearArmFraction uses it as the floor the arm collapses TO, so
+     * naming 1.0 here would pull the lens a metre from the avatar's
+     * head on every block. The default 45% of the arm keeps it further
+     * out, which is what this room wants.
+     */
+    /*
+     * The middle of the deck, not the footbridge.
+     *
+     * Page 03 lands the player at the south-west shoe step, which puts
+     * their back half a metre from two walls at once and opens the
+     * camera into the boards. The brief for this build asks for the
+     * entry point to be in the middle of the room instead, so the
+     * spawn is the open cross-aisle between the shared tables and the
+     * quiet desks, looking north up the room: both low tables, the
+     * pond-view desks and the tea counter in one view. The footbridge
+     * and the shoe cabinet are still built where page 03 puts them.
+     */
+    spawn: { x: t(0.4), z: t(1.5), yaw: N },
+    fallback: { x: t(2.8), z: t(1.5) },
+    places: [
+      { name: 'TEA PREP', x: t(-3.4), z: t(-3.2) },
+      { name: 'SERVICE', x: t(1.5), z: t(-3.2) },
+      { name: 'POND DESKS', x: t(3.8), z: t(-1.9) },
+      { name: 'LOUNGE', x: t(-3.9), z: 0 },
+      { name: 'LOW TABLES', x: t(-0.4), z: t(-0.45) },
+      { name: 'VERANDAH', x: t(4.0), z: t(2.5) },
+      { name: 'ENTRY', x: t(-3.6), z: t(3.5) },
+      { name: 'QUIET', x: t(0), z: t(3.5) },
+    ],
+  }),
+  parlour: mkLayout('parlour', PARLOUR_SEATS, {
+    // The inside faces of the shell, less the player's own radius.
+    bounds: { x: 4.65 * PQS, z: 3.35 * PQS },
+    /*
+     * Well outside the walls and up over the ceiling, on purpose.
+     *
+     * A wall only fades once the lens is behind it, so a box that stops
+     * at the plaster is a camera jammed against solid boards -- the
+     * failure the lodge comment describes. This is a shop with a street
+     * window: looking in from the sidewalk is the view it is for.
+     */
+    camBounds: { x: 7.4 * PQS, z: 6.0 * PQS, minY: 0.9, maxY: 4.6 * PQS },
+    /*
+     * camInside, with the box two and a half metres outside the walls.
+     *
+     * The flag does not mean "keep the lens indoors" -- it means the
+     * box is a hard stop rather than advice, and it is the one thing
+     * that stops furniture shortening the camera arm. Without it a room
+     * this dense snags the lens on every table it sweeps past: the arm
+     * collapses to its floor, and the shot becomes the back of the
+     * player's head. The box is drawn well outside the shell instead,
+     * so the camera can still get behind a wall -- and a wall only
+     * fades once the lens is behind it -- while nothing inside the room
+     * can ever pull it in.
+     */
+    camInside: true,
+    camMinArm: 0.9,
+    // The middle of the room, not the entry corner: a new arrival lands
+    // in the open floor between the shared table and the quiet desks,
+    // looking up the room at the gelato case, with better than three
+    // metres behind them for the camera.
+    spawn: { x: 0, z: 1.9 * PQS, yaw: N },
+    fallback: { x: -2.3 * PQS, z: 1.9 * PQS },
+    places: [
+      { name: 'GELATO', x: -3.4 * PQS, z: -3.0 * PQS },
+      { name: 'FOUNTAIN', x: 2.4 * PQS, z: -2.9 * PQS },
+      { name: 'WINDOWS', x: 4.3 * PQS, z: -0.6 * PQS },
+      { name: 'BOOTHS', x: -4.15 * PQS, z: 0.5 * PQS },
+      { name: 'SHARED', x: 0.1 * PQS, z: 0.1 * PQS },
+      { name: 'COUNTER', x: 4.3 * PQS, z: 2.6 * PQS },
+      { name: 'ENTRY', x: -3.4 * PQS, z: 3.0 * PQS },
+      { name: 'QUIET', x: 0.7 * PQS, z: 3.3 * PQS },
+    ],
+  }),
+  paper: mkLayout('paper', PAPER_SEATS, {
+    // The inside faces of the shell, less the player's own radius.
+    bounds: { x: 5.6 * PCS, z: 3.6 * PCS },
+    /*
+     * Well outside the shop, and over its roof.
+     *
+     * This room is meant to be looked into. Not `camInside`: the lens
+     * goes out through the walls and the panel in the way fades, which
+     * is the whole reason the shell is grouped into panels at all. The
+     * box is three and a half metres clear of every wall so the camera
+     * is properly behind one before it is asked to fade -- a box that
+     * stopped at the boards left the lens jammed against the inside of
+     * a wall that was still solid, which is the bug this avoids.
+     *
+     * maxY clears the 3.2 m ceiling by a good margin, so the lens can
+     * rise above the roof and look straight down into the shop with the
+     * ceiling faded out of the way.
+     */
+    camBounds: { x: 8.8 * PCS, z: 6.8 * PCS, minY: 0.9, maxY: 5.2 * PCS },
+    /*
+     * Eighteen seats, three paper racks, two cabinets and a 3.1 m craft
+     * table in the middle: the shop is dense, so the arm has to be
+     * allowed all the way in when something is in the way, or it stops
+     * half a desk short and the frame is the inside of a table.
+     */
+    camMinArm: 0.9,
+    // And nothing in the room is allowed to shorten it on its own. See
+    // the field's own note: this is what stops the view breathing in and
+    // out while the player stands still and turns.
+    camFreeArm: true,
+    /*
+     * The middle of the shop, not the doorway.
+     *
+     * The spec puts the entrance in the south-west corner and the door
+     * is built there, but spawning in it would put the player's back
+     * 0.6 m from two walls at once, so the camera would have nowhere to
+     * stand and would open into the boards. This is the clear 2 m
+     * east-west route between the craft table and the quiet desks, with
+     * better than four metres behind it: the view north takes in the
+     * craft table, the checkout and the paper wall at once, with the
+     * east windows throwing light across all three.
+     */
+    spawn: { x: -0.5 * PCS, z: 2.1 * PCS, yaw: N },
+    fallback: { x: -0.5 * PCS, z: 2.1 * PCS },
+    places: [
+      { name: 'PAPER', x: -3.8 * PCS, z: -3.3 * PCS },
+      { name: 'CHECKOUT', x: -0.1 * PCS, z: -3.0 * PCS },
+      { name: 'LETTERS', x: 5.4 * PCS, z: -1.8 * PCS },
+      { name: 'LOUNGE', x: -4.9 * PCS, z: 0 },
+      { name: 'CRAFT', x: 0, z: 0 },
+      { name: 'PENS', x: 5.5 * PCS, z: 1.6 * PCS },
+      { name: 'ENTRY', x: -4.4 * PCS, z: 3.0 * PCS },
+      { name: 'QUIET', x: 0, z: 3.5 * PCS },
+    ],
+  }),
+  vinyl: mkLayout('vinyl', VINYL_SEATS, {
+    // The inner faces of the shell, less the player's own radius.
+    bounds: { x: VINYL_HALF_X - v(0.42), z: VINYL_HALF_Z - v(0.42) },
+    /*
+     * Far outside the shop, and not camInside.
+     *
+     * The camera may leave through any wall or the ceiling; whatever is
+     * between it and the player fades, together with everything fixed to
+     * that wall. client/vinyl.ts gives the walls no collider and keeps
+     * every furniture collider below the lens's lowest height, so nothing
+     * can fold the arm up against the player's back: the box is drawn
+     * well past the longest orbit so the edge of it is never reached.
+     */
+    camBounds: { x: 18, z: 16, minY: 0.9, maxY: 9.0 },
+    /*
+     * The middle of the shop, as this build was asked for.
+     *
+     * Page 03 puts the door at the south-west, and it is built there, but
+     * landing on its mat stands the player's back against two walls. This
+     * is the clear cross-aisle between the shared table and the quiet
+     * desks, facing north: the table, the till and the turntable wall in
+     * one view.
+     */
+    spawn: { x: v(0.2), z: v(2.3), yaw: N },
+    fallback: { x: v(2.9), z: v(0.4) },
+    places: [
+      { name: 'RECORDS', x: v(-3.8), z: v(-3.0) },
+      { name: 'TILL', x: 0, z: v(-3.0) },
+      { name: 'WINDOW', x: v(4.4), z: v(-2.0) },
+      { name: 'LOUNGE', x: v(-4.0), z: v(0.35) },
+      { name: 'TABLE', x: v(0.2), z: v(0.35) },
+      { name: 'BOOTHS', x: v(4.4), z: v(1.75) },
+      { name: 'ENTRY', x: v(-4.3), z: v(3.5) },
+      { name: 'QUIET', x: 0, z: v(3.6) },
     ],
   }),
 };
@@ -665,7 +1585,7 @@ export type Theme = {
   wood2: number;
   sky: number[];
   fog: number;
-  outside: 'sunset' | 'night' | 'rain' | 'morning' | 'snow';
+  outside: 'sunset' | 'night' | 'rain' | 'morning' | 'snow' | 'ocean';
   accent: number;
 };
 
@@ -850,6 +1770,207 @@ export const LODGE_PALETTE = {
   focus: 0xf0a6a5,
 } as const;
 
+/**
+ * The observatory's sixteen locked tokens, straight off page 02 of its
+ * spec. Exact six-digit sRGB, treated as design tokens and not as
+ * approximate inspiration: lighting and shadow are separate layers that
+ * never replace one of these.
+ */
+export const OBS_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xe0f0ee,
+  /** Secondary wall / panel. */
+  panel: 0x176b87,
+  /** Floor / ground. */
+  floor: 0x35576b,
+  /** Main structural finish. */
+  wood: 0x24475c,
+  /** Secondary timber / finish. */
+  wood2: 0x6a9fa9,
+  /** Metal / hardware. */
+  metal: 0xa7c0c8,
+  /** Main textile. */
+  textile: 0x66c7c2,
+  /** Secondary textile. */
+  textile2: 0xe39a92,
+  /** Focal accent. */
+  accent: 0xe39a92,
+  /** Foliage / exterior plant. */
+  leaf: 0x508c82,
+  /** Paper / ceramic light. */
+  paper: 0xf0f5f1,
+  /** Deep shadow / outline. */
+  shadow: 0x102d46,
+  /** Exterior / sky or water. */
+  sky: 0x174d70,
+  /** Warm lamp emission. */
+  warm: 0xffe0b5,
+  /** Cool light emission. */
+  cool: 0x8ed9e5,
+  /** Focus / selection. */
+  focus: 0xffd59c,
+} as const;
+
+/**
+ * Petal & Stem's locked colour contract: the sixteen tokens off page 02
+ * of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule these are kept under — "treat these as design
+ * tokens, not approximate inspiration... any new material must
+ * reference one of these tokens or be approved explicitly". So nothing
+ * in the shop picks a colour; everything names a token. The handful of
+ * values the spec defines on its own asset pages — the petal and leaf
+ * HEXes on page 07, the food HEXes on pages 09-10, the fur and outfit
+ * HEXes on page 11 — are explicit per-asset overrides and are listed
+ * beside the asset that uses them rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions the build is composed to: 36%
+ * cream, 25% sage foliage and cabinets, 18% pale wood, 12% blush, 6%
+ * dusty rose, 3% brass and dark stems. That is why cream plaster and
+ * pale oak carry the room, sage appears on the cabinetry and the
+ * window frames, and the focal accent is on two lounge chairs and a
+ * handful of ribbon spools and nowhere else.
+ */
+export const PETAL_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xf6ebdd,
+  /** Secondary wall / panel. */
+  panel: 0x78947b,
+  /** Floor / ground. */
+  floor: 0xd5c0a4,
+  /** Main structural finish. */
+  wood: 0xa78868,
+  /** Secondary timber / finish. */
+  wood2: 0xe3d2ba,
+  /** Metal / hardware. */
+  metal: 0xb89d70,
+  /** Main textile. */
+  textile: 0xe9b5bf,
+  /** Secondary textile. */
+  textile2: 0xbd7791,
+  /** Focal accent. */
+  accent: 0x9b526c,
+  /** Foliage / exterior plant. */
+  leaf: 0x567758,
+  /** Paper / ceramic light. */
+  paper: 0xfff6e9,
+  /** Deep shadow / outline. */
+  shadow: 0x37423a,
+  /** Exterior / sky or water. */
+  sky: 0x819daa,
+  /** Warm lamp emission. */
+  warm: 0xffd9a8,
+  /** Cool light emission. */
+  cool: 0xc9dfe8,
+  /** Focus / selection. */
+  focus: 0x2c7165,
+} as const;
+
+/**
+ * Strawberry Scoop's locked colour contract: the sixteen tokens off page
+ * 02 of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02's rule, kept: "treat these as design tokens, not approximate
+ * inspiration... do not auto-generate a palette from adjectives". So
+ * nothing in the parlour picks a colour; everything names a token, and
+ * the explicit food, fur and topping HEXes pages 07-11 define are
+ * written beside the asset that uses them rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions -- 40% cream, 24% mint, 15%
+ * strawberry pink, 10% pale wood, 7% lavender, 4% cherry and metal --
+ * which is why the walls and floor carry the room, the mint is joinery
+ * and vinyl, and the cherry red appears on the queue rail, the menu
+ * headings and the clock and nowhere else.
+ */
+export const PARLOUR_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xfff1db,
+  /** Secondary wall / panel. */
+  panel: 0xa5d6c2,
+  /** Floor / ground. */
+  floor: 0xf5e5d5,
+  /** Main structural finish. */
+  wood: 0xd2a98c,
+  /** Secondary timber / finish. */
+  wood2: 0xe3c5ab,
+  /** Metal / hardware. */
+  metal: 0xa9b6b9,
+  /** Main textile. */
+  textile: 0xeda6b6,
+  /** Secondary textile. */
+  textile2: 0xb9a5d7,
+  /** Focal accent. */
+  accent: 0xc75d68,
+  /** Foliage / exterior plant. */
+  leaf: 0x779779,
+  /** Paper / ceramic light. */
+  paper: 0xfff8eb,
+  /** Deep shadow / outline. */
+  shadow: 0x493a48,
+  /** Exterior / sky. */
+  sky: 0x9ecbe1,
+  /** Warm lamp emission. */
+  warm: 0xffe5bc,
+  /** Cool light emission. */
+  cool: 0xe0f1fa,
+  /** Focus / selection. */
+  focus: 0x307c77,
+} as const;
+
+/**
+ * The Paper Corner's locked colour contract: the sixteen tokens off page
+ * 02 of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule they are kept under -- "Use the accompanying
+ * JSON tokens verbatim for unlit base colors. Lighting and shadows are
+ * separate layers, never replacements... Any new material must reference
+ * one of these tokens or be approved explicitly." So nothing in the shop
+ * picks a colour; everything names a token, and the handful of values
+ * the spec defines on its own asset pages (the food HEXes on pages 09
+ * and 10, the six NPC fur colours on page 11) are listed beside the
+ * asset that uses them rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions: 42% warm ivory, 22% light oak,
+ * 15% powder blue, 10% butter yellow, 7% dusty mauve, 4% dark ink and
+ * muted green. That is why ivory plaster and oak carry the room, the
+ * blue is the lower wall panels and the cabinet fronts and nothing else,
+ * and the mauve appears on two armchairs and the washi trays.
+ */
+export const PAPER_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xf5efe4,
+  /** Secondary wall / panel. */
+  panel: 0x91afcb,
+  /** Floor / ground. */
+  floor: 0xd8c6aa,
+  /** Main structural finish. */
+  wood: 0x82735e,
+  /** Secondary timber / finish. */
+  wood2: 0xcdb28c,
+  /** Metal / hardware. */
+  metal: 0xa58d72,
+  /** Main textile. */
+  textile: 0xe8cb85,
+  /** Secondary textile. */
+  textile2: 0xc69ab8,
+  /** Focal accent. */
+  accent: 0x537f91,
+  /** Foliage / exterior plant. */
+  leaf: 0x819b77,
+  /** Paper / ceramic light. */
+  paper: 0xfff8e8,
+  /** Deep shadow / outline. */
+  shadow: 0x393d42,
+  /** Exterior / sky. */
+  sky: 0xb6c9d7,
+  /** Warm lamp emission. */
+  warm: 0xffe0ad,
+  /** Cool light emission. */
+  cool: 0xd8e8f2,
+  /** Focus / selection. */
+  focus: 0x337f85,
+} as const;
+
 function parkTheme(
   id: string,
   name: string,
@@ -874,6 +1995,107 @@ function parkTheme(
     accent: time === 'night' ? PARK_PALETTE.lantern : PARK_PALETTE.rose,
   };
 }
+
+/**
+ * The Floating Teahouse's locked colour contract: the sixteen tokens off
+ * page 02 of its spec, verbatim, in the spec's own order.
+ *
+ * Page 02 states the rule these are kept under — "use the accompanying
+ * JSON tokens verbatim for unlit base colors. Lighting and shadows are
+ * separate layers, never replacements. Do not auto-generate a palette
+ * from adjectives." So nothing in the pavilion picks a colour; everything
+ * names a token, and the handful of values the spec defines on its own
+ * asset pages (the koi, the cherry trunk, the pond fixtures, the food
+ * HEXes on pages 09 and 10) are listed beside the asset that uses them
+ * rather than mixed in here.
+ *
+ * Page 02 also fixes the proportions: 35% tatami and cream paper, 23%
+ * cedar, 20% deep foliage, 12% pond teal, 7% blossom pink, 3% bronze and
+ * ink. That is why the mats, the shoji paper and the deck carry the room,
+ * the panel green is the screen frames and the pond edge, and the accent
+ * appears on the zabuton, the lounge backs and nowhere else.
+ */
+export const TEAHOUSE_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xd9c5a0,
+  /** Secondary wall / panel. */
+  panel: 0x354f43,
+  /** Floor / ground. */
+  floor: 0xc4b58f,
+  /** Main structural finish. */
+  wood: 0x884b39,
+  /** Secondary timber / finish. */
+  wood2: 0xb28a65,
+  /** Metal / hardware. */
+  metal: 0x776c54,
+  /** Main textile. */
+  textile: 0xdda6af,
+  /** Secondary textile. */
+  textile2: 0x82b5b0,
+  /** Focal accent. */
+  accent: 0xaf686f,
+  /** Foliage / exterior plant. */
+  leaf: 0x537c58,
+  /** Paper / ceramic light. */
+  paper: 0xf3e9d1,
+  /** Deep shadow / outline. */
+  shadow: 0x302d2a,
+  /** Exterior / sky or water. */
+  sky: 0xa7c7ce,
+  /** Warm lamp emission. */
+  warm: 0xffd8a3,
+  /** Cool light emission. */
+  cool: 0xc5e5ea,
+  /** Focus / selection. */
+  focus: 0x2f776c,
+} as const;
+
+/**
+ * Vinyl & Velvet's locked colour contract: the sixteen tokens off page
+ * 02, verbatim, in the spec's own order. Nothing in the shop picks a
+ * colour; it names one of these, and the few HEXes the spec gives on an
+ * asset's own line (food, fur) sit beside that asset instead.
+ *
+ * Page 02's balance — 35% dark walnut and floor, 30% parchment, 20% deep
+ * teal, 10% burgundy, 5% brass and mustard — is why the floor, the
+ * shelving and the counter carry the room, the plaster is the parchment,
+ * the teal is chairs, felt and booths, and burgundy is the dado, the
+ * velvet and the sign.
+ */
+export const VINYL_PALETTE = {
+  /** Primary wall / shell. */
+  wall: 0xe5d3ba,
+  /** Secondary wall / panel. */
+  panel: 0x803b48,
+  /** Floor / ground. */
+  floor: 0x493b38,
+  /** Main structural finish. */
+  wood: 0x392f2d,
+  /** Secondary timber / finish. */
+  wood2: 0x86634d,
+  /** Metal / hardware. */
+  metal: 0xcf9b55,
+  /** Main textile. */
+  textile: 0x355d58,
+  /** Secondary textile. */
+  textile2: 0x803b48,
+  /** Focal accent. */
+  accent: 0xcf9b55,
+  /** Foliage / exterior plant. */
+  leaf: 0x607b58,
+  /** Paper / ceramic light. */
+  paper: 0xf3e8d3,
+  /** Deep shadow / outline. */
+  shadow: 0x201c24,
+  /** Exterior / sky or water. */
+  sky: 0x526a85,
+  /** Warm lamp emission. */
+  warm: 0xffd2a0,
+  /** Cool light emission. */
+  cool: 0xb3c8e2,
+  /** Focus / selection. */
+  focus: 0xa7e3d3,
+} as const;
 
 export const THEMES: Theme[] = [
   {
@@ -1176,7 +2398,510 @@ export const THEMES: Theme[] = [
     outside: 'snow',
     accent: LODGE_PALETTE.accent,
   },
+  {
+    id: 'observatory',
+    name: 'The Underwater Observatory',
+    blurb:
+      'A sealed visitor gallery eight metres down on a shallow reef. Acrylic viewing panels, warm desk lamps, and fish that have no idea you are revising.',
+    layout: 'observatory',
+    // Shaded, not outlined. The whole room is one quiet blue, and what
+    // separates a pale composite wall from a blue-grey floor from a dark
+    // steel frame is falloff across a surface. An ink line around every
+    // box would flatten all three into the same cartoon.
+    look: 'pixel',
+    /**
+     * CLEAR SHALLOW OCEAN DAY, the spec's one default atmosphere, as a
+     * preset. Page 01 names it and page 14 gives the numbers.
+     *
+     * The key is page 14's "Exterior surface fill", #8ED9E5 at .58: blue
+     * daylight arriving from above and in through the three main panels,
+     * never from the side. The room's own broad light is the four ceiling
+     * diffusers at .35, which is a flat neutral and so lives in the
+     * ambient and the hemisphere rather than in a fixture. The eight task
+     * lamps at .55 are point lights in client/observatory.ts, where their
+     * radii can be the reading pools page 14 asks for.
+     *
+     * Page 14 forbids a blue or orange full-screen overlay, so the fill is
+     * the water's own colour bouncing off the floor rather than a tint on
+     * everything, and exposure stays near 1.
+     */
+    light: {
+      time: 'afternoon',
+      // Nearly overhead and a little north of it: at 8 m under a calm
+      // surface the sun is a bright patch above you, not a direction.
+      sunElev: 64,
+      sunBearing: 352,
+      sunColor: OBS_PALETTE.cool,
+      // Lifted from 1.12 after the first screenshot pass. At 1.12 the key
+      // was the only thing separating the pale composite wall from the
+      // blue-grey floor, and it was not enough: the ceiling read as wet
+      // concrete and every chair was a black silhouette. Page 02 allows
+      // this -- lighting is a separate layer that never changes a base
+      // token -- and the exposure stays where it was.
+      key: 1.55,
+      ambient: 0.56,
+      hemiSky: OBS_PALETTE.cool,
+      // The bounce comes off blue-grey rubber tile. Using the shadow
+      // token here put cold navy under every upward-facing surface and
+      // the pale composite ceiling resolved as wet concrete.
+      hemiGround: OBS_PALETTE.floor,
+      // 0.78: the hemisphere is the only thing reaching the pale band
+      // above the dado and the underside of the ceiling panels, and page
+      // 14 gives the four ceiling diffusers 0.35 of broad neutral room
+      // light that has to come from somewhere.
+      hemi: 0.78,
+      fillColor: OBS_PALETTE.cool,
+      fill: 0.42,
+      lantern: 1,
+      // Held just over 1. Page 02 forbids overexposed lighting and page 14
+      // forbids a colour overlay, and exposure is the one control that
+      // would undo the locked palette by lifting every surface at once.
+      exposure: 1.06,
+    },
+    floor: OBS_PALETTE.floor,
+    // No loose rugs on sealed rubber tile, so the rug role is the teal
+    // runner down the centre aisle.
+    rug: OBS_PALETTE.textile,
+    wall: OBS_PALETTE.wall,
+    wainscot: OBS_PALETTE.panel,
+    wood: OBS_PALETTE.wood,
+    wood2: OBS_PALETTE.wood2,
+    // Open water, read from the seabed up towards the surface glow.
+    // Atmosphere rather than a surface, so it sits outside the locked
+    // sixteen, as the lodge's twilight and the carriage's sea do.
+    sky: [0x0b2235, 0x133f5e, 0x23647c],
+    // game.ts paints the background with `fog`, so this is the water the
+    // player actually sees through the acrylic. Deliberately darker than
+    // the SKY token: a lit room only reads as lit against water that is
+    // darker than the room is.
+    fog: 0x113c58,
+    outside: 'ocean',
+    accent: OBS_PALETTE.accent,
+  },
+  {
+    id: 'petal',
+    name: 'Petal & Stem Flower Shop',
+    blurb:
+      'A neighbourhood florist of cream plaster, sage cabinets and overflowing buckets. Spring rain streaks the windows, the shop smells of eucalyptus, and there is a quiet desk free at the back.',
+    layout: 'petal',
+    /**
+     * Shaded, not outlined, for the same reason the conservatory is: an
+     * inked hull round every petal turns a rose into a cartoon blob,
+     * and page 01 asks for "rounded but physically plausible objects,
+     * textured matte materials, clean silhouettes" — which is soft
+     * falloff across cream plaster, not flat colour inside a line.
+     */
+    look: 'pixel',
+    /**
+     * GENTLE SPRING RAIN, the spec's one default atmosphere.
+     *
+     * Page 01 and page 14 both give it, and page 14 gives it as fixture
+     * levels rather than as a time of day: rainy glazing #C9DFE8 at
+     * .44, wrapping pendants and task lamps #FFD9A8 at .51 and .45,
+     * the flower shelf strip at .28, the lounge floor lamp at .43 — and
+     * the line the whole preset turns on, "no direct sun while
+     * raining".
+     *
+     * So the key is weak and cool and most of the light in the room is
+     * hemisphere: under a rainy spring sky there is no sun, only a
+     * bright window wall. All the warmth comes from the lamps, which is
+     * what keeps the shop cosy rather than grey. The user's brief and
+     * the project's own rules agree with page 02 here — dull, cosy and
+     * contrastive, never bright or saturated.
+     *
+     * The spec's optional CLEAR SPRING DAY is deliberately not built as
+     * a second room: one room, one atmosphere.
+     */
+    light: {
+      time: 'afternoon',
+      // High and from the north-east, so what little directional light
+      // there is arrives through the shop glazing rather than raking
+      // along the floor. Page 14 allows one soft primary daylight
+      // direction and no more.
+      sunElev: 58,
+      sunBearing: 25,
+      sunColor: PETAL_PALETTE.cool,
+      // .44 of a normal key, which is page 14's rainy-glazing level.
+      key: 0.52,
+      /*
+       * Deliberately low, and lower than the conservatory's.
+       *
+       * The first pass lit this room at ambient .4 and hemisphere .92
+       * and it came out washed: 36% cream walls and a pale limestone
+       * floor under an even wash have nothing to be lighter *than*, so
+       * the whole shop sat in one bright band with the lamps invisible
+       * inside it. Page 02 asks for a cosy, dull, contrastive room, not
+       * a bright one. Cutting the ambient fill is what gives the five
+       * warm lamp pools something to read against.
+       */
+      ambient: 0.26,
+      hemiSky: PETAL_PALETTE.cool,
+      /**
+       * The bounce off the floor, and the floor here is pale limestone
+       * tile (A03 #D5C0A4), not planting.
+       *
+       * Taking this from a green or a shadow token sends everything
+       * facing away from the windows to silhouette — the mistake the
+       * conservatory had to correct — so it is the floor's own colour,
+       * one step down in lightness.
+       */
+      hemiGround: 0x7d6e5c,
+      hemi: 0.58,
+      fillColor: PETAL_PALETTE.sky,
+      fill: 0.2,
+      // The lamps are the only warmth in a room with no sun, so they
+      // carry it. Raised with the ambient cut: the two have to move
+      // together or the room goes dim rather than contrastive.
+      lantern: 0.85,
+      // A touch under 1.0, and no further. Page 02 forbids a "glitter
+      // effect" and page 14 a full-screen tint, and exposure is the one
+      // control that would undo the locked palette by moving every
+      // surface at once — so the room is darkened by cutting its fill
+      // lights, not by pulling this down to hide them.
+      exposure: 0.96,
+    },
+    floor: PETAL_PALETTE.floor,
+    // No loose rugs on ceramic tile, so the rug role is the absorbent
+    // threshold mat inside the door (A04, P12).
+    rug: PETAL_PALETTE.panel,
+    wall: PETAL_PALETTE.wall,
+    wainscot: PETAL_PALETTE.panel,
+    wood: PETAL_PALETTE.wood,
+    wood2: PETAL_PALETTE.wood2,
+    // Wet spring overcast: the exterior token at the top, hazing paler
+    // towards the far side of the street. Atmosphere, not a surface, so
+    // it sits outside the locked sixteen. game.ts paints the background
+    // with `fog` rather than `sky`, and rain on glass reads darker than
+    // the sky behind it, so the fog is a shade deeper than the envelope
+    // or the whole weather layer disappears.
+    sky: [0x6f8795, 0x819daa, 0x9db3ba],
+    fog: 0x7d94a0,
+    outside: 'rain',
+    accent: PETAL_PALETTE.accent,
+  },
+  {
+    id: 'teahouse',
+    name: 'The Floating Teahouse',
+    blurb:
+      'A cedar pavilion on piers over a koi pond. Tatami, paper screens, an open verandah, and water moving under the floor all afternoon.',
+    layout: 'teahouse',
+    // Shaded, not outlined. Page 01 asks for "soft stylized 3D... rounded
+    // but physically plausible objects, textured matte materials, clean
+    // silhouettes and distinct warm/cool light", and an ink line around
+    // every rafter would read as a cartoon, not a pavilion. The room is
+    // carried by falloff across cedar and rush matting.
+    look: 'pixel',
+    /**
+     * CLEAR SPRING AFTERNOON, page 01's one default atmosphere, as a
+     * preset.
+     *
+     * Page 14 gives these as normalised weights rather than as a time of
+     * day: pond daylight #C5E5EA at 0.62 from three sides, paper pendants
+     * #FFD8A3 at 0.42, tea counter at 0.45, desk lamps at 0.36, and a
+     * water-reflected fill #C5E5EA at 0.12. The two that belong to the
+     * room as a whole are here; the pendants, the counter and the desk
+     * lamps are point lights in client/teahouse.ts, where their radii can
+     * be what page 14 asks for.
+     *
+     * The key is high and soft rather than a sunbeam: page 14 says
+     * "diffuse reflected blue-green fill... no sharp sunbeam", so the sun
+     * is a warm-neutral wash from the south-west — the three-quarter view
+     * page 01 frames the room from — and the cool half of the contrast
+     * comes off the water as fill, not as a filter over everything.
+     */
+    light: {
+      time: 'afternoon',
+      sunElev: 54,
+      sunBearing: 218,
+      // Warm-neutral spring daylight, not the orange of a golden hour.
+      // Page 02 forbids a generic orange tint, and this is the one value
+      // that would put one over every surface at once.
+      sunColor: 0xfff1dc,
+      // Well under the library's 2.1. The brief asks for dull,
+      // contrastive, cozy colour, and a hot key flattens matte cedar
+      // into tan card.
+      key: 1.06,
+      ambient: 0.26,
+      hemiSky: TEAHOUSE_PALETTE.cool,
+      /*
+       * The bounce comes off cedar, not out of the shadow token.
+       *
+       * With shadow here the cream shoji paper saw cool sky above and
+       * near-black below and resolved as concrete. With the floor
+       * token the sand walls still read olive, because the only other
+       * thing reaching them was the cyan of the pond: a cool sky over
+       * a pale ground turns #D9C5A0 green. The deck timber is what
+       * actually bounces light up a wall in this room, and 0.38 is
+       * low enough that the hemisphere is fill rather than the key.
+       */
+      hemiGround: TEAHOUSE_PALETTE.wood2,
+      hemi: 0.38,
+      // Page 14's "water reflected fill": the pond throwing cool light up
+      // under the eaves from the open east side.
+      fillColor: TEAHOUSE_PALETTE.cool,
+      fill: 0.24,
+      lantern: 1,
+      // Deliberately under the library's 1.12. Exposure is the one
+      // control that would undo the whole locked palette by lifting
+      // every surface at once.
+      exposure: 0.95,
+    },
+    floor: TEAHOUSE_PALETTE.floor,
+    // The tatami mats are modelled where page 04 puts them, so the rug
+    // role here is the zabuton textile rather than a floor covering.
+    rug: TEAHOUSE_PALETTE.textile,
+    wall: TEAHOUSE_PALETTE.wall,
+    wainscot: TEAHOUSE_PALETTE.wood2,
+    wood: TEAHOUSE_PALETTE.wood,
+    wood2: TEAHOUSE_PALETTE.wood2,
+    // Pale spring overcast down to haze on the far bank. Atmosphere, not
+    // a surface, so it sits outside the locked set — as the carriage's
+    // sea and the lodge's dusk do.
+    sky: [0x8fb0bb, 0xa7c7ce, 0xcfe0e2],
+    fog: 0xa3bec4,
+    outside: 'morning',
+    accent: TEAHOUSE_PALETTE.accent,
+  },
+  {
+    id: 'parlour',
+    name: 'Strawberry Scoop',
+    blurb:
+      'A retro ice cream parlour on a summer afternoon. Pastel booths, a soda fountain, twelve pans of gelato under the glass, and the street going by outside the window.',
+    layout: 'parlour',
+    /**
+     * Shaded, not outlined. Page 01 asks for "soft stylized 3D...
+     * rounded but physically plausible objects, textured matte
+     * materials" and forbids exaggerated bloom; an ink hull round every
+     * scoop and chrome tap turns the display case into a sticker. This
+     * room is carried by soft falloff across pale cream surfaces.
+     */
+    look: 'pixel',
+    /**
+     * SUNNY SUMMER AFTERNOON, page 01's default atmosphere, as a preset.
+     *
+     * Page 14 gives it as five fixtures with relative levels: window
+     * daylight #E0F1FA at .64 with "soft shadow to west, no direct
+     * sun", two booth pendants #FFE5BC at .47, two display strips
+     * #E0F1FA at .48, eight task lamps #FFE5BC at .43 and four ceiling
+     * diffusers #FFF8EB at .34. The two that belong to the room as a
+     * whole are here; the pendants, the strips and the lamps are in
+     * client/parlour.ts, where their pools can be the size page 14
+     * asks for.
+     *
+     * The key comes from the east because that is where the glazing is,
+     * and it is cool and weak rather than a hard summer sun: page 14's
+     * "soft shadow to west, no direct sun" plus page 02's ban on "pure
+     * white glare". All the warmth in the room is a filament.
+     */
+    light: {
+      time: 'afternoon',
+      // High and from the street side, so the daylight rakes in through
+      // the three east windows and falls west across the floor.
+      /*
+        * East by north, which is what puts the fill on the shopfittings.
+        *
+        * game.ts aims the fill light at the opposite corner from the
+        * key, so the two together decide which way a surface may face
+        * and still be lit. Every counter front in this room faces
+        * south, into the camera: with the key swung round to the
+        * south-east the fill went north with it and the case, the
+        * service counter and the fountain all resolved on ambient
+        * alone -- #A5D6C2 mint reading as dark teal. From the
+        * east-north-east the key still arrives through the street
+        * glazing and still throws its shadow west, as page 14
+        * requires, and the fill lands square on the fronts.
+        */
+      sunElev: 44,
+      sunBearing: 112,
+      sunColor: PARLOUR_PALETTE.cool,
+      // .8 and not the 1.1 the first pass used. Page 14 asks for "soft
+      // shadow to west, no direct sun" and page 02 for cosy, dull and
+      // contrastive: at full strength 40% cream walls and a cream floor
+      // simply clipped, and the room photographed at luma 160 with no
+      // shadow left in it to read shape by.
+      key: 1.05,
+      // .26 and not lower. With shadow maps off, ambient is the only
+      // light a south-facing vertical surface gets at all -- and every
+      // shopfitting in this room faces south, into the camera. At .2
+      // the mint case front resolved as dark teal.
+      ambient: 0.36,
+      hemiSky: PARLOUR_PALETTE.sky,
+      // The bounce comes off cream and blush porcelain tiles, so the
+      // ground half of the hemisphere is the floor token. The shadow
+      // token here put a plum cast under every cream surface and the
+      // whole room resolved grey.
+      hemiGround: PARLOUR_PALETTE.floor,
+      // The hemisphere is what was blowing the room out: it reaches
+      // every upward face at once, and in a room whose walls, ceiling
+      // and floor are all pale there is nothing for it to fall off
+      // against. Down from .74, with the warm fill up to carry the
+      // afternoon instead, which is where page 14 puts the warmth.
+      hemi: 0.42,
+      fillColor: PARLOUR_PALETTE.warm,
+      // The fill comes from opposite the key, so it is what lifts the
+      // faces the key never reaches: the counter fronts, the case and
+      // the booth, which are the room.
+      fill: 0.58,
+      lantern: 1,
+      /*
+        * Under 1.0, deliberately.
+        *
+        * Page 02 forbids "pure white glare" and asks for cosy, dull and
+        * contrastive. Shadow maps are off across this game for frame
+        * budget, so nothing in the room is cast into shade by geometry:
+        * the only separation between a cream wall, a cream ceiling and a
+        * cream floor is how steeply each faces the key. At exposure 1.0
+        * with a strong hemisphere all three resolved to the same pale
+        * value and the room photographed hazy. The hemisphere is down,
+        * the key is up, and this takes the top off what is left.
+        */
+      exposure: 0.95,
+    },
+    floor: PARLOUR_PALETTE.floor,
+    // No rugs on a tiled parlour floor, so the rug role is the entry mat
+    // inside the door.
+    rug: PARLOUR_PALETTE.accent,
+    wall: PARLOUR_PALETTE.wall,
+    wainscot: PARLOUR_PALETTE.panel,
+    wood: PARLOUR_PALETTE.wood,
+    wood2: PARLOUR_PALETTE.wood2,
+    // Summer afternoon sky: the exterior token in the middle, deeper
+    // overhead and hazing pale towards the storefronts. Atmosphere
+    // rather than a surface, so it sits outside the locked sixteen.
+    sky: [0x7fb4cf, 0x9ecbe1, 0xc9e3ef],
+    fog: 0xaed3e3,
+    outside: 'morning',
+    accent: PARLOUR_PALETTE.accent,
+  },
+  {
+    id: 'paper',
+    name: 'The Paper Corner',
+    blurb:
+      'A Japanese-inspired stationery shop. Slanted racks of paper, a long craft table, test pens on a string, and a quiet street through the glass on an overcast morning.',
+    layout: 'paper',
+    // Shaded, not outlined. Page 01 asks for "rounded but physically
+    // plausible objects, textured matte materials, clean silhouettes",
+    // and page 02 forbids a flat recolour; a room of ivory plaster and
+    // pale oak inside a thick ink line reads as a cartoon, and the one
+    // thing carrying a 42%-ivory room is falloff across a surface.
+    look: 'pixel',
+    /**
+     * OVERCAST MORNING, the spec's one default atmosphere, as a preset.
+     *
+     * Page 14 gives these as normalised weights rather than as a time of
+     * day: overcast window #D8E8F2 at 0.58, ceiling diffusers #FFF8E8 at
+     * 0.35, task lamps #FFE0AD at 0.48, checkout pendants at 0.42, a
+     * display strip at 0.22. The two that belong to the room as a whole
+     * are here; the lamps, the pendants and the strip are lights in
+     * client/paper.ts, where their radii can be what page 14 asks for.
+     *
+     * The key comes from the east at a low angle because that is where
+     * the glass is, and page 14 says so in as many words: "Diffuse from
+     * east; no hard shadows". It is cool and weak on purpose -- an
+     * overcast sky is a big soft source, not a sun -- and the warmth in
+     * the room comes from the lamps rather than from a filter over
+     * everything, which page 02 forbids outright.
+     */
+    light: {
+      time: 'morning',
+      // Low and from the east: a bright overcast sky seen through a
+      // shopfront, not a sun. High enough to reach the back of the room
+      // across sixteen metres, low enough to rake the floorboards.
+      sunElev: 27,
+      sunBearing: 90,
+      sunColor: PAPER_PALETTE.cool,
+      // 0.58 is page 14's overcast window level. It is the brightest
+      // thing in the room, as it should be in a shop with one glass
+      // wall, but it is under a sun's intensity because there is no sun.
+      key: 0.58,
+      // 0.35, page 14's ceiling diffusers: "Broad neutral light; no
+      // blowout on paper". The room is 42% ivory and 15% paper white, so
+      // this is the number that decides whether the shop reads as paper
+      // or as a lightbox. It is deliberately low.
+      ambient: 0.35,
+      hemiSky: PAPER_PALETTE.cool,
+      // The bounce comes off a pale oak floor. With the shadow token
+      // here the ivory plaster saw cool sky above and charcoal below and
+      // resolved as wet concrete; the floor token puts the timber back
+      // under it without touching a base colour.
+      hemiGround: PAPER_PALETTE.floor,
+      hemi: 0.52,
+      // Warm fill, not a warm filter. Page 02 forbids an orange wash and
+      // page 14 repeats it, so this is the lamps' bounce off the oak at
+      // the back of the shop rather than a tint on the whole frame.
+      fillColor: PAPER_PALETTE.warm,
+      fill: 0.3,
+      lantern: 1,
+      // Under 1.0 on purpose. The brief asks for calm, muted, contrastive
+      // colour, and exposure is the one control that would undo the whole
+      // palette by lifting every surface at once -- which in a room this
+      // pale means blowing the paper out to white, the single thing page
+      // 02 forbids by name ("No pure white glare").
+      exposure: 0.96,
+    },
+    floor: PAPER_PALETTE.floor,
+    // There is no rug in the shop. Page 05's main textile is the butter
+    // yellow on fourteen chair pads, so the rug role carries that.
+    rug: PAPER_PALETTE.textile,
+    wall: PAPER_PALETTE.wall,
+    // Page 04 A02: a 1.0 m dusty blue lower panel under ivory plaster.
+    wainscot: PAPER_PALETTE.panel,
+    wood: PAPER_PALETTE.wood,
+    wood2: PAPER_PALETTE.wood2,
+    // A flat overcast morning: pale grey-blue all the way down, with no
+    // sun anywhere in it. Atmosphere rather than a surface, so it sits
+    // outside the locked set, as the lodge's dusk and the carriage's sea
+    // do.
+    sky: [0xa8bccc, 0xb6c9d7, 0xcfdce4],
+    fog: 0xbcccd6,
+    outside: 'morning',
+    accent: PAPER_PALETTE.accent,
+  },
+  {
+    id: 'vinyl',
+    name: 'Vinyl & Velvet Record Shop',
+    blurb:
+      'A neighbourhood record shop at rainy blue hour. Walnut bins, a turning record, velvet armchairs and amber desk lamps against the wet street.',
+    layout: 'vinyl',
+    look: 'pixel',
+    /**
+     * RAINY BLUE HOUR, page 01's one default atmosphere.
+     *
+     * Page 14: one soft daylight direction — the window fill, #B3C8E2 at
+     * 0.40 from the east, no direct sun in rain — plus the local lamp
+     * pools. So the key is the cool window fill and it is low; the warm
+     * half of the contrast is the lamps in client/vinyl.ts, and the
+     * hemisphere bounces off walnut so the parchment walls do not go grey.
+     */
+    light: {
+      time: 'afternoon',
+      sunElev: 22,
+      sunBearing: 90,
+      sunColor: VINYL_PALETTE.cool,
+      key: 0.78,
+      ambient: 0.36,
+      hemiSky: VINYL_PALETTE.cool,
+      hemiGround: VINYL_PALETTE.wood2,
+      hemi: 0.58,
+      fillColor: VINYL_PALETTE.warm,
+      fill: 0.16,
+      lantern: 1,
+      exposure: 0.98,
+    },
+    floor: VINYL_PALETTE.floor,
+    rug: VINYL_PALETTE.panel,
+    wall: VINYL_PALETTE.wall,
+    wainscot: VINYL_PALETTE.panel,
+    wood: VINYL_PALETTE.wood,
+    wood2: VINYL_PALETTE.wood2,
+    // Wet blue-hour air beyond the glass. Atmosphere, not a surface.
+    sky: [0x3e4f66, 0x526a85, 0x687e98],
+    fog: 0x3a4a5e,
+    outside: 'rain',
+    accent: VINYL_PALETTE.accent,
+  },
 ];
+
 
 /**
  * The theme a custom room plays under, from its design: the light preset
@@ -1195,6 +2920,9 @@ export function customTheme(design: CustomDesign): Theme {
     rain: [0x8fa3b0, 0x6d8392, 0x4a5a66],
     morning: [0xffe6a8, 0xffc98a, 0xa8d8e8],
     snow: [0xc9d6e2, 0xaabccb, 0x8aa8c4],
+    // Only the observatory sits under water; a custom room never does,
+    // but the record wants every backdrop, so it borrows a deep blue.
+    ocean: [0x2a5a72, 0x1d4458, 0x10283a],
   };
   return {
     id: 'custom',

@@ -2,7 +2,13 @@ import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import {
   createGreenhousePost,
+  createPetalPost,
+  createPaperPost,
+  createParlourPost,
   createLodgePost,
+  createObservatoryPost,
+  createTeahousePost,
+  createVinylPost,
   createParkPosts,
   createRoomPost,
   createTrainPost,
@@ -77,6 +83,20 @@ menu.post('/greenhouse-create', async (c) => {
   }
 });
 
+/** Petal & Stem Flower Shop: one florist, one post. */
+menu.post('/petal-create', async (c) => {
+  try {
+    const post = await createPetalPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('petal-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the flower shop post.' }, 400);
+  }
+});
+
 /** Snowfall Lodge: one room, one post. */
 menu.post('/lodge-create', async (c) => {
   try {
@@ -88,6 +108,75 @@ menu.post('/lodge-create', async (c) => {
   } catch (error) {
     console.error('lodge-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the lodge post.' }, 400);
+  }
+});
+/** The Underwater Observatory: one room, one post. */
+menu.post('/observatory-create', async (c) => {
+  try {
+    const post = await createObservatoryPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('observatory-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the observatory post.' }, 400);
+  }
+});
+
+/** The Floating Teahouse: one room, one post. */
+menu.post('/teahouse-create', async (c) => {
+  try {
+    const post = await createTeahousePost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('teahouse-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the teahouse post.' }, 400);
+  }
+});
+
+/** Strawberry Scoop: one room, one post. */
+menu.post('/parlour-create', async (c) => {
+  try {
+    const post = await createParlourPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('parlour-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the parlour post.' }, 400);
+  }
+});
+
+/** The Paper Corner: one room, one post. */
+menu.post('/paper-create', async (c) => {
+  try {
+    const post = await createPaperPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('paper-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the shop post.' }, 400);
+  }
+});
+
+/** Vinyl & Velvet Record Shop: one shop, one post. */
+menu.post('/vinyl-create', async (c) => {
+  try {
+    const post = await createVinylPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('vinyl-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the record shop post.' }, 400);
   }
 });
 

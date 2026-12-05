@@ -742,6 +742,15 @@ const LODGE_SPECS: Spec[] = [
   },
 ];
 const CASTS: Record<LayoutId, RoomCast> = {
+  /**
+   * The observatory's six named NPCs are specified on page 11 but not
+   * built yet: the gallery has been modelled first, and its cast comes
+   * with the gameplay pass. An empty cast is a room with nobody in it,
+   * not a crash. The steam marker is parked over the reception desk's
+   * bottle tray, which is where a hot drink will be handed over once
+   * there is a visitor guide to hand it.
+   */
+  observatory: { specs: [], steam: [-0.45, 1.05, -3.9] },
   library: { specs: LIBRARY_SPECS, steam: [2.8, 1.5, 6.4] },
   park: { specs: PARK_SPECS, steam: [-11.4, 1.7, 6.5] },
   /**
@@ -751,6 +760,39 @@ const CASTS: Record<LayoutId, RoomCast> = {
    * The steam marker is parked over the service cabinet's flask recess,
    * which is where it will belong once there is an attendant to pour one.
    */
+  /**
+   * The Paper Corner's six named NPCs are specified on page 11 but not
+   * built yet: the shop has been modelled first, and its cast comes
+   * with the gameplay pass, as the carriage's did. An empty cast is a
+   * room with nobody in it, not a crash.
+   *
+   * Two of the six are staff and belong here rather than in
+   * server/core/npc.ts, because page 11 gives them non-study anchors:
+   * N01 Emi Rabbit, who keeps the checkout, stamps receipts and wraps
+   * notebooks, and N05 Finn Mouse, who restocks the paper rack and
+   * aligns the tape trays. The other four take seats.
+   *
+   * The steam marker is parked over the checkout's wrapping end, where
+   * page 09's lidded cups are handed over. Page 16 keeps liquid away
+   * from merchandise, so this is the one place in the shop a hot drink
+   * is allowed to sit uncapped, and it runs on a duty cycle like the
+   * lodge's kettle rather than steaming all day.
+   */
+  paper: {
+    specs: [],
+    steam: [0.9, 1.4, -6.09],
+    steamDuty: { on: 6, gap: [50, 110] },
+  },
+  /**
+   * The parlour's six named NPCs are specified on page 11 but not built
+   * yet: the room is modelled and signed off first, and the cast comes
+   * with the gameplay pass. An empty cast is a quiet shop, not a crash.
+   *
+   * The steam marker is parked over the mixer, and will stay unused:
+   * page 16's location rule is that "cold desserts must not emit
+   * steam", and the only warm thing on the menu is an iced coffee.
+   */
+  parlour: { specs: [], steam: [1.5, 1.9, -7.5] },
   train: { specs: [], steam: [8.9, 1.2, -1.4] },
   /**
    * The steam marker stands over the cocoa station's kettle. Page 11's
@@ -760,6 +802,29 @@ const CASTS: Record<LayoutId, RoomCast> = {
    */
   lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
   greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.9] },
+  /**
+   * The flower shop's six named NPCs are specified on page 11 but not
+   * built yet: the shop has been modelled first, and its cast comes with
+   * the gameplay pass. An empty cast is a room with nobody in it, not a
+   * crash. The steam marker is parked over the clear end of the wrapping
+   * counter, where page 09's rose and jasmine teas get poured once there
+   * is somebody behind the bench to pour them.
+   */
+  petal: { specs: [], steam: [1.2, 1.46, -6.5] },
+  /**
+   * Page 11's six named animals are specified but not built yet: the
+   * pavilion is modelled and signed off first, and the cast comes with
+   * the gameplay pass. The steam marker stands over the tetsubin on the
+   * prep counter, in the room's own scaled metres, which is where it
+   * will belong once there is a fox to pour from it.
+   */
+  // Over the tetsubin on the tea counter, which sits at local
+  // (-2.85, -3.49) in teahouse.ts and x1.2 into world metres.
+  teahouse: { specs: [], steam: [-3.42, 1.46, -4.19], steamDuty: { on: 6, gap: [45, 100] } },
+  // Page 11's six (Otis, June, Milo, Nora, Ellis, Pip) come with the
+  // logic pass, once the modelled shop is signed off. No counter steam:
+  // page 13 steams only a hot drink that is actually shown.
+  vinyl: { specs: [], steam: [0, -2, 0], steamDuty: { on: 0, gap: [1e6, 1e6] } },
   // A custom room has no staff: its furniture moves whenever its owner
   // likes, so there is nowhere fixed for a resident to stand. The steam
   // marker is parked under the floor, where it is never seen.

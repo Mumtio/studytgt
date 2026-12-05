@@ -10,6 +10,7 @@
  *
  *   npm run build
  *   npm run audit                      # game HUD + splash, desktop & mobile
+ *   npm run audit -- --surfaces        # ...and every drawer and modal, opened
  *   npm run audit -- --theme train
  *   npm run audit -- --page splash
  *   npm run audit -- --page build     # the custom room maker, opened
@@ -61,6 +62,27 @@ const PREPARE = {
   },
 };
 
+/**
+ * The HUD surfaces that stay hidden until the player opens them, and the
+ * buttons that open each one. Without this, a game run measures the ten
+ * elements of the resting HUD and reports a clean bill of health for a
+ * drawer nobody looked at.
+ *
+ * The clicks go through `el.click()` rather than a real pointer press: the
+ * menu panel covers the button that opened it, and an occluded element is
+ * not something Playwright will click.
+ */
+const SURFACES = [
+  { name: 'resting', opens: [] },
+  { name: 'menu', opens: ['#bMenu'] },
+  { name: 'seats', opens: ['#bMenu', '#bSeats'] },
+  { name: 'tray', opens: ['#bMenu', '#bTray'] },
+  { name: 'shop', opens: ['#bMenu', '#bShop'] },
+  { name: 'board', opens: ['#bMenu', '#bBoard'] },
+  { name: 'help', opens: ['#bMenu', '#bHelp'] },
+  { name: 'maker', opens: ['#bMenu', '#bMe'] },
+];
+
 /** The same two viewports the screenshot harness uses, so runs line up. */
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800, mobile: false },
@@ -82,6 +104,7 @@ const PORT = Number(many('port')[0] ?? 5179);
 const themes = many('theme').length ? many('theme') : ['library', 'train'];
 const pages = many('page').length ? many('page') : ['game', 'splash', 'build'];
 const headed = flag('headed');
+const surfaces = flag('surfaces');
 const settleMs = Number(many('settle')[0] ?? 2500);
 
 /** Start the stub server and wait for it to say it is listening. */
@@ -124,32 +147,85 @@ async function audit(browser, pageName, theme, viewport) {
   await page.waitForTimeout(settleMs);
   await PREPARE[pageName]?.(page);
 
-  const results = await new AxeBuilder({ page })
-    .withTags(TAGS)
-    .exclude('canvas')
-    .analyze();
+  const measure = async (surface) => {
+    const results = await new AxeBuilder({ page }).withTags(TAGS).exclude('canvas').analyze();
+    return {
+      page: pageName,
+      theme: pageName === 'game' ? theme : null,
+      surface,
+      viewport: viewport.name,
+      passes: results.passes.length,
+      incomplete: results.incomplete.map((i) => i.id),
+      violations: results.violations.map((v) => ({
+        id: v.id,
+        impact: v.impact,
+        help: v.help,
+        nodes: v.nodes.map((n) => ({
+          target: n.target.join(' '),
+          summary: (n.failureSummary ?? '').replace(/\s+/g, ' ').trim(),
+        })),
+      })),
+      offscreen: await offscreen(page, viewport.width),
+      consoleErrors: [...consoleErrors],
+    };
+  };
+
+  const rows = [];
+  if (surfaces && pageName === 'game') {
+    for (const s of SURFACES) {
+      await closeEverything(page);
+      for (const sel of s.opens) {
+        const found = await page.evaluate((q) => {
+          const el = document.querySelector(q);
+          if (!el) return false;
+          el.click();
+          return true;
+        }, sel);
+        if (!found) consoleErrors.push(`no element ${sel} for surface ${s.name}`);
+        await page.waitForTimeout(300);
+      }
+      rows.push(await measure(s.name));
+    }
+  } else {
+    rows.push(await measure(null));
+  }
 
   await context.close();
+  return rows;
+}
 
-  const violations = results.violations.map((v) => ({
-    id: v.id,
-    impact: v.impact,
-    help: v.help,
-    nodes: v.nodes.map((n) => ({
-      target: n.target.join(' '),
-      summary: (n.failureSummary ?? '').replace(/\s+/g, ' ').trim(),
-    })),
-  }));
+/** Put the HUD back to rest, whatever the last surface left open. */
+async function closeEverything(page) {
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('.drawer, .modal, #menu, #paint')) {
+      el.classList.remove('on', 'open');
+      el.style.display = '';
+    }
+  });
+  await page.waitForTimeout(150);
+}
 
-  return {
-    page: pageName,
-    theme: pageName === 'game' ? theme : null,
-    viewport: viewport.name,
-    passes: results.passes.length,
-    incomplete: results.incomplete.map((i) => i.id),
-    violations,
-    consoleErrors,
-  };
+/**
+ * Anything whose box leaves the viewport sideways. axe does not look at
+ * layout, and a caption that is two pixels too wide for a phone is exactly
+ * the kind of regression a type-size change causes.
+ */
+function offscreen(page, width) {
+  return page.evaluate((w) => {
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      // Nametags and speech bubbles are placed by the scene, not by the
+      // layout: one belonging to an avatar off to the side is meant to
+      // leave the viewport.
+      if (el.closest('.nametag, .bubble, #bubbles')) continue;
+      const b = el.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0) continue;
+      if (b.right > w + 1 || b.left < -1) {
+        out.push(`${el.id || el.className || el.tagName} ${Math.round(b.left)}..${Math.round(b.right)}`);
+      }
+    }
+    return out.slice(0, 10);
+  }, width);
 }
 
 async function main() {
@@ -162,19 +238,25 @@ async function main() {
       const forThemes = pageName === 'game' ? themes : [null];
       for (const theme of forThemes) {
         for (const viewport of VIEWPORTS) {
-          const row = await audit(browser, pageName, theme, viewport);
-          report.push(row);
-          const label = `${pageName}${theme ? `/${theme}` : ''} ${viewport.name}`;
-          const bad = row.violations.length;
-          const contrast = row.violations.find((v) => v.id === 'color-contrast');
-          console.log(
-            `${label.padEnd(28)} ${String(row.passes).padStart(3)} passes, ` +
-              `${bad} violation${bad === 1 ? '' : 's'}` +
-              (contrast ? ` (contrast: ${contrast.nodes.length} node(s))` : '') +
-              (row.consoleErrors.length ? ` [${row.consoleErrors.length} console error(s)]` : '')
-          );
-          for (const v of row.violations) {
-            console.log(`    ${v.impact ?? '?'}: ${v.id} — ${v.help} (${v.nodes.length})`);
+          const got = await audit(browser, pageName, theme, viewport);
+          for (const row of got) {
+            report.push(row);
+            const label =
+              `${pageName}${theme ? `/${theme}` : ''}` +
+              `${row.surface ? `:${row.surface}` : ''} ${viewport.name}`;
+            const bad = row.violations.length;
+            const contrast = row.violations.find((v) => v.id === 'color-contrast');
+            console.log(
+              `${label.padEnd(34)} ${String(row.passes).padStart(3)} passes, ` +
+                `${bad} violation${bad === 1 ? '' : 's'}` +
+                (contrast ? ` (contrast: ${contrast.nodes.length} node(s))` : '') +
+                (row.offscreen?.length ? ` [offscreen: ${row.offscreen.length}]` : '') +
+                (row.consoleErrors.length ? ` [${row.consoleErrors.length} console error(s)]` : '')
+            );
+            for (const v of row.violations) {
+              console.log(`    ${v.impact ?? '?'}: ${v.id} — ${v.help} (${v.nodes.length})`);
+            }
+            for (const o of row.offscreen ?? []) console.log(`    offscreen: ${o}`);
           }
         }
       }

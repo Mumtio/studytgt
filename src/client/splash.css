@@ -109,7 +109,7 @@ html, body {
 }
 
 #eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--paper2);
@@ -171,16 +171,14 @@ html, body {
 button {
   font: inherit;
   font-weight: 800;
-  /* DESIGN.md: an accent fill takes --ink, never white. White on --pink
-     measures 2.83:1; ink on it clears 5:1, which axe confirms. */
   color: var(--ink);
   background: var(--pink);
   border: 3px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 11px 26px;
   margin: 10px 0 5px;
   cursor: pointer;
-  box-shadow: 0 4px 0 var(--wood2), 0 0 22px rgba(255, 95, 162, 0.35);
+  box-shadow: 0 4px 0 var(--wood2);
   font-size: 16px;
   letter-spacing: 0.02em;
 }

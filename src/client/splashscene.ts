@@ -98,6 +98,28 @@ const SHOTS = {
     eye: { x: -5.2, z: 10.5, swingX: 4.2, swingZ: 1.4, y: 3.0 },
     lap: { x: -4.0, z: 5.6, rx: 3.0, rz: 2.0 },
   },
+  teahouse: {
+    // From the south-west, which is the three-quarter view page 01 frames
+    // the whole room from: the low tables in the middle, the pond-view
+    // desks and the open verandah behind them, the tea counter off to
+    // the left. A view along either wall would be a screen and a roof.
+    //
+    // In the teahouse's scaled metres, the same ones its seats are in.
+    // Re-framed for the 10 x 8 m deck: the half-extents are 6 and 4.8
+    // world metres, so the eye sits just off the south-west corner.
+    target: new THREE.Vector3(1.6, 1.3, -1.6),
+    eye: { x: -4.2, z: 7.4, swingX: 2.8, swingZ: 1.2, y: 2.8 },
+    lap: { x: -2.0, z: 3.4, rx: 2.4, rz: 1.3 },
+  },
+  vinyl: {
+    // Page 01's fixed three-quarter view from the south-west: the bins and
+    // the till ahead, the turntable wall behind, the rain on the east
+    // glass to the right. Inside the shell, in the shop's scaled metres
+    // (half-extents 6.6 x 5.1).
+    target: new THREE.Vector3(1.2, 1.2, -2.6),
+    eye: { x: -4.4, z: 4.0, swingX: 1.4, swingZ: 0.6, y: 2.9 },
+    lap: { x: 0.2, z: 2.6, rx: 2.2, rz: 0.6 },
+  },
   lodge: {
     // From the south-east, looking across the long table at the hearth:
     // the fire, the beams, the window desks and the snow behind them in
@@ -108,6 +130,52 @@ const SHOTS = {
     target: new THREE.Vector3(-4.6, 1.5, -4.0),
     eye: { x: 4.4, z: 8.4, swingX: 3.6, swingZ: 1.6, y: 3.4 },
     lap: { x: -2.2, z: 3.0, rx: 3.4, rz: 1.8 },
+  },
+  observatory: {
+    // From the south-east corner, looking north-west across the shared
+    // table at the panoramic desks and both main panels, with the reef
+    // behind them. A view down either wall is composite panelling and a
+    // row of desks, which is not what the card is selling.
+    //
+    // In the observatory's true metres, the same ones its seats are in.
+    target: new THREE.Vector3(2.4, 1.3, -4.0),
+    eye: { x: -1.6, z: 6.2, swingX: 2.8, swingZ: 1.2, y: 2.4 },
+    lap: { x: -0.9, z: 1.4, rx: 2.6, rz: 1.6 },
+  },
+  petal: {
+    // From the south-west, the fixed three-quarter page 01 specifies:
+    // the entry buckets in the foreground, the shared table across the
+    // middle, and the stem racks and the rain-streaked north windows
+    // closing the back of the shop. A view along the quiet desks would
+    // be four desks and a wall, which is not what the card is selling.
+    //
+    // In the shop's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(0, 1.5, -2.2),
+    eye: { x: -6.0, z: 11.0, swingX: 3.8, swingZ: 1.5, y: 3.2 },
+    lap: { x: -5.0, z: 5.4, rx: 3.0, rz: 2.0 },
+  },
+  parlour: {
+    // From the south-east, looking across the shared table at the
+    // gelato case: the case, the menu boards, the booths beyond and the
+    // street glazing down the right of frame, all in one shot. A view
+    // along the windows would be four desks and a wall.
+    //
+    // In the parlour's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(-4.2, 1.3, -4.3),
+    eye: { x: 3.4, z: 4.0, swingX: 2.2, swingZ: 0.8, y: 2.6 },
+    lap: { x: -0.4, z: 2.4, rx: 2.0, rz: 1.0 },
+  },
+  paper: {
+    // From the south-west, looking across the craft table at the paper
+    // wall and the east glass: the racks, the public table, the
+    // checkout and the daylight coming in over the letter desks, all in
+    // one frame. A view down the length would be the quiet desks and a
+    // shopfront, which is the one wall of this room with nothing on it.
+    //
+    // In the shop's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(0.2, 1.4, -3.0),
+    eye: { x: -3.4, z: 6.6, swingX: 3.0, swingZ: 1.2, y: 2.9 },
+    lap: { x: -0.5, z: 2.2, rx: 2.6, rz: 1.2 },
   },
   // A custom room is at most 21 x 16, centred: look in from the south.
   custom: {
@@ -139,6 +207,20 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'lodge') return [];
   // A custom room's seats are wherever its owner put them.
   if (theme.layout === 'custom') return [];
+  // Nor the parlour's: page 11 specifies six, and the room is signed
+  // off before they are built.
+  if (theme.layout === 'parlour') return [];
+  // Nor the observatory's: page 11 names six, and they come with the
+  // gameplay pass once the gallery itself has been signed off.
+  if (theme.layout === 'observatory') return [];
+  // Nor the flower shop's. Page 11 names its six, and they are built
+  // with the rest of its logic once the modelling is approved.
+  if (theme.layout === 'petal') return [];
+  // Nor the teahouse's, for the same reason: the room is signed off
+  // first and page 11's six animals come with the gameplay pass.
+  if (theme.layout === 'teahouse') return [];
+  // Nor the record shop's: modelled first, cast with the logic pass.
+  if (theme.layout === 'vinyl') return [];
   return LIBRARY_CAST;
 }
 
