@@ -2673,17 +2673,8 @@ export function buildGreenhouse(theme: Theme): RoomBuild {
     group.add(succulent(-5.72, 0.903, -4.34, 0x6102));
 
     // F10, the tea counter.
-    /*
-     * Pulled 0.2 m off the north bed.
-     *
-     * Clover works in the gap behind this counter, and at z -4.6 that
-     * gap was 0.465 m -- narrower than the animal standing in it, so
-     * she clipped through the counter from every angle. Moving the
-     * counter forward opens it to 0.665 m, which fits her with room to
-     * stand. The walkway in front loses 0.2 m of a 2.4 m aisle.
-     */
-    place(teaCounter(kit), 4.5, -4.4, 0);
-    add(4.5, 0.46, -4.4, 2.02, 0.92, 0.67);
+    place(teaCounter(kit), 4.5, -4.6, 0);
+    add(4.5, 0.46, -4.6, 2.02, 0.92, 0.67);
     // P11: the service, the cups and the carafes.
     group.add(teaService(3.95, 0.923, -4.6));
     group.add(teaService(5.05, 0.923, -4.6));

@@ -171,7 +171,9 @@ html, body {
 button {
   font: inherit;
   font-weight: 800;
-  color: #fff;
+  /* DESIGN.md: an accent fill takes --ink, never white. White on --pink
+     measures 2.83:1; ink on it clears 5:1, which axe confirms. */
+  color: var(--ink);
   background: var(--pink);
   border: 3px solid var(--ink);
   border-radius: 6px;

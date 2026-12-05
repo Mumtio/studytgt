@@ -109,6 +109,12 @@ const SHOTS = {
     eye: { x: 4.4, z: 8.4, swingX: 3.6, swingZ: 1.6, y: 3.4 },
     lap: { x: -2.2, z: 3.0, rx: 3.4, rz: 1.8 },
   },
+  // A custom room is at most 21 x 16, centred: look in from the south.
+  custom: {
+    target: new THREE.Vector3(0, 1.0, -1.0),
+    eye: { x: 0.8, z: 5.2, swingX: 3.0, swingZ: 0.8, y: 2.8 },
+    lap: { x: -1.5, z: 3.0, rx: 2.0, rz: 1.2 },
+  },
 } as const;
 
 const WANDERER: Avatar = {
@@ -131,6 +137,8 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'greenhouse') return [];
   // Nor the lodge's, for the same reason: the room is signed off first.
   if (theme.layout === 'lodge') return [];
+  // A custom room's seats are wherever its owner put them.
+  if (theme.layout === 'custom') return [];
   return LIBRARY_CAST;
 }
 

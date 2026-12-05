@@ -1072,6 +1072,8 @@ const SCORES: Record<LayoutId, Score> = {
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  // A furnished room is an indoor study room: the library's score suits it.
+  custom: LIBRARY_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;

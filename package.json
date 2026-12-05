@@ -6,13 +6,14 @@
   "scripts": {
     "build": "vite build",
     "type-check": "tsc --build",
-    "test": "npm run type-check && node src/client/move.test.mjs && node src/client/rooms.test.mjs && node src/client/studio.test.mjs",
+    "test": "npm run type-check && node src/client/move.test.mjs && node src/client/rooms.test.mjs && node src/client/studio.test.mjs && node src/client/custom.test.mjs",
     "check": "npm test && vite build",
     "dev": "devvit playtest",
     "upload": "npm run type-check && vite build && devvit upload",
     "login": "devvit login",
     "preview": "node tools/preview-server.mjs",
     "shots": "node tools/shoot.mjs",
+    "shots:pieces": "node tools/shoot-pieces.mjs",
     "audit": "node tools/audit-ui.mjs"
   },
   "engines": {

@@ -1,4 +1,6 @@
-import type { Theme } from '../shared/rooms';
+import { layoutForTheme, type Layout, type Theme } from '../shared/rooms';
+import { customLayout, starterDesign, type CustomDesign } from '../shared/custom';
+import { buildCustom } from './custom';
 import { buildGreenhouse } from './greenhouse';
 import { buildLodge } from './lodge';
 import { buildPark } from './park';
@@ -6,6 +8,23 @@ import { buildTrain } from './train';
 import { buildRoom } from './scene';
 import { setShading } from './mats';
 import type { RoomBuild } from './voxel';
+
+/**
+ * The design a custom room is built from. Set from /api/init (and by the
+ * build mode as its owner edits), read whenever the room is rebuilt.
+ */
+let design: CustomDesign = starterDesign();
+export function setCustomDesign(next: CustomDesign): void {
+  design = next;
+}
+export function customDesign(): CustomDesign {
+  return design;
+}
+
+/** The layout a theme plays as; a custom room's comes from its design. */
+export function layoutFor(theme: Theme): Layout {
+  return theme.layout === 'custom' ? customLayout(design) : layoutForTheme(theme);
+}
 
 /**
  * Builds whichever room this theme is set in. A theme names its layout, so
@@ -19,5 +38,6 @@ export function buildWorld(theme: Theme): RoomBuild {
   if (theme.layout === 'train') return buildTrain(theme);
   if (theme.layout === 'greenhouse') return buildGreenhouse(theme);
   if (theme.layout === 'lodge') return buildLodge(theme);
+  if (theme.layout === 'custom') return buildCustom(theme, design);
   return buildRoom(theme);
 }

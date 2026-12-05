@@ -125,7 +125,9 @@ export async function claimSeat(
 ): Promise<{ ok: boolean; reason?: string }> {
   // Validated against this room's own seat list, not every seat in the game:
   // a park post must not hand out a library chair.
-  if (!LAYOUTS[layout].seatById[seatId]) {
+  // A custom room's seats come from its saved design, which the route has
+  // already checked this seat against; LAYOUTS only holds its starter.
+  if (layout !== 'custom' && !LAYOUTS[layout].seatById[seatId]) {
     return { ok: false, reason: 'That seat does not exist.' };
   }
   if (npcsFor(layout).some((n) => n.seatId === seatId)) {

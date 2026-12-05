@@ -2230,13 +2230,24 @@ export function buildLodge(theme: Theme): RoomBuild {
     ry: number,
     w: number,
     color: number,
-    drop: number
+    drop: number,
+    /**
+     * How deep the folded top is, across the edge it hangs over.
+     *
+     * It used to be 0.42 for all four, which is a seat cushion's depth
+     * and nothing else's. On the sofa's arm — 0.2 m across — that put a
+     * slab standing 0.11 proud on both sides, hanging in the air over
+     * the seat with nothing under it. The depth is the surface's now.
+     */
+    d = 0.42
   ): void => {
     const g = place(x, z, ry);
     const tex = knitTexture(color);
-    const top = panel(w, 0.05, 0.42, tex, color, 0, y, 0, [3, 1]);
+    const top = panel(w, 0.05, d, tex, color, 0, y, 0, [3, 1]);
     g.add(top);
     // The end hanging over the edge, falling in three softening steps.
+    // The steps start at the top's own edge, so the fall begins where the
+    // fabric actually ends rather than somewhere out in front of it.
     for (let i = 0; i < 3; i++) {
       const t = (i + 1) / 3;
       g.add(
@@ -2248,14 +2259,16 @@ export function buildLodge(theme: Theme): RoomBuild {
           color,
           0,
           y - drop * (t - 1 / 6),
-          0.21 + i * 0.012,
+          d / 2 + i * 0.012,
           [3, 1]
         )
       );
     }
-    g.add(b(w + 0.02, 0.012, 0.44, shade(hex(color), -0.13), 0, y + 0.03, 0));
+    g.add(b(w + 0.02, 0.012, d + 0.02, shade(hex(color), -0.13), 0, y + 0.03, 0));
   };
-  throwOver(-4.74, 0.47, 1.68, Math.PI, 0.78, P.paper, 0.42);
+  // Two of page 07's four, for the reason given above the alcove
+  // cushions: the mudroom bench and the alcove seat, and nothing draped
+  // over the lounge furniture.
   /*
    * Off the armchairs entirely: over the sofa's near arm, and folded on
    * the mudroom bench.
@@ -2269,7 +2282,6 @@ export function buildLodge(theme: Theme): RoomBuild {
    * it stood up like a plank. An arm and a bench both have the edge it
    * wants, and an armchair keeps its cushion to itself.
    */
-  throwOver(-4.63, 0.74, 1.6, Math.PI / 2, 0.5, P.accent, 0.3);
   throwOver(-4.2, 0.52, IZ - WT / 2 - 0.25, 0, 0.5, P.paper, 0.26);
   throwOver(7.32, 0.53, 2.4, -Math.PI / 2, 0.52, P.accent, 0.3);
 
@@ -2307,15 +2319,24 @@ export function buildLodge(theme: Theme): RoomBuild {
     g.add(b(size - 0.04, 0.012, 0.14, shade(hex(color), -0.12), 0, y + size * 0.36, 0));
     g.add(b(size - 0.04, 0.012, 0.14, shade(hex(color), -0.12), 0, y - size * 0.36, 0));
   };
-  // Sofa: two navy, one cranberry, one cream.
-  cushion(-6.16, 0.56, 1.3, Math.PI - 0.2, P.textile, 0.36, -0.42);
-  cushion(-5.84, 0.55, 1.33, Math.PI + 0.16, P.textile, 0.34, -0.4);
-  cushion(-5.1, 0.56, 1.3, Math.PI - 0.1, P.accent, 0.36, -0.44);
-  cushion(-4.6, 0.55, 1.32, Math.PI + 0.22, P.paper, 0.32, -0.4);
-  // One in the back of each armchair, and a cream in the west one.
-  cushion(-6.83, 0.58, -0.76, 2.9, P.textile, 0.34, -0.46);
-  cushion(-3.99, 0.58, -0.76, -2.84, P.textile, 0.34, -0.46);
-  cushion(-6.72, 0.54, -0.63, 2.9 + 0.5, P.paper, 0.28, -0.5);
+  /*
+   * The lounge seating carries none.
+   *
+   * Page 07 inventories fourteen scatter cushions and four throws, and
+   * seven of the cushions and two of the throws used to sit on the sofa
+   * and the two armchairs. At this texel density a leaning 0.36 x 0.28 x
+   * 0.13 pad does not read as wool: it reads as a crate, and three of
+   * them on one sofa read as a stack of crates somebody left on the
+   * furniture. The sofa and the armchairs are upholstered pieces with
+   * their own seat and back cushions already modelled, and they look
+   * like sofas without anything loose on top.
+   *
+   * So the count is deliberately short of page 07 here, on the user's
+   * instruction. The seven that remain are the ones that are seating
+   * rather than decoration: four in the alcove, where the bench has no
+   * back of its own, and three on the hearth rug, where they are what
+   * you sit on.
+   */
   // The alcove: navy against the back, cranberry in the corner.
   cushion(7.72, 0.62, 1.6, -Math.PI / 2, P.textile, 0.32, -0.5);
   cushion(7.72, 0.62, 2.4, -Math.PI / 2, P.textile, 0.32, -0.5);

@@ -66,6 +66,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/lodge-create"
+      },
+      {
+        "label": "Study Together: make my own study room",
+        "description": "Create your own room post and furnish it with any piece from every room",
+        "location": "subreddit",
+        "forUserType": "user",
+        "endpoint": "/internal/menu/custom-create"
       }
     ]
   },

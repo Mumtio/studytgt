@@ -1,4 +1,5 @@
 import type { LayoutId } from './rooms';
+import type { CustomDesign } from './custom';
 
 export type Species = 'cat' | 'dog' | 'panda' | 'bunny';
 export type Mode = 'idle' | 'studying' | 'break';
@@ -70,7 +71,13 @@ export type InitResponse = {
   leaders: LeaderRow[];
   channels: { room: string; brk: string };
   serverTime: number;
+  /** Only in a custom room: its design, who owns it, and whether you may edit. */
+  custom?: CustomInfo;
 };
+
+export type CustomInfo = { design: CustomDesign; owner: string; canEdit: boolean };
+export type CustomSaveResponse = { ok: boolean; reason?: string; design?: CustomDesign };
+export type CustomCreateResponse = { ok: boolean; reason?: string; url?: string; reused?: boolean };
 
 export type SitResponse = { ok: boolean; reason?: string; seats: Record<string, string> };
 export type TickResponse = {

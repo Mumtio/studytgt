@@ -755,3 +755,103 @@ button.ghost {
   color: var(--ink);
   resize: vertical;
 }
+
+/* ---- build mode --------------------------------------------------- */
+/* Furnishing a custom room. Same panels, buttons and swatches as the HUD;
+   the tray is a left column on a wide screen and a bottom sheet on a
+   phone. Accent fills carry ink text, never white. */
+#build { display: none; }
+#build.on { display: block; }
+#build .bbar {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  z-index: 30;
+  max-width: calc(100% - 20px);
+}
+#build .btitle { font-size: 13px; font-weight: 700; color: var(--paper2); letter-spacing: 0.1em; }
+#build input {
+  font: inherit;
+  font-size: 13px;
+  width: 200px;
+  min-width: 0;
+  padding: 5px 6px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+}
+#build button { font-size: 13px; padding: 5px 9px; }
+#build button.pink { color: var(--ink); }
+#build .bside {
+  position: fixed;
+  left: 10px;
+  top: 70px;
+  bottom: 10px;
+  width: 300px;
+  padding: 8px;
+  overflow: auto;
+  z-index: 30;
+}
+#build .btabs { display: flex; gap: 6px; margin-bottom: 10px; }
+#build .btabs button { flex: 1; }
+#build .btabs button.on, #build .row-list button.on { background: var(--pink); color: var(--ink); }
+#build .row-list { margin-bottom: 8px; }
+#build .row-list button { font-size: 12px; padding: 4px 8px; }
+#build h4 { margin: 10px 0 6px; font-size: 12px; color: var(--paper2); letter-spacing: 0.1em; }
+#build .bgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+#build .bcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+#build .bcard img { width: 72px; height: 72px; image-rendering: auto; }
+#build .bcard small { font-size: 12px; font-weight: 400; color: var(--wood2); }
+#build .bempty, #build .bcount, #build .bhelp { font-size: 12px; color: #bda98a; line-height: 1.5; }
+#build .bcount { margin-top: 10px; }
+#build .bhelp {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  max-width: 260px;
+  padding: 6px 8px;
+  background: rgba(42, 31, 45, 0.88);
+  border-radius: 4px;
+  z-index: 29;
+}
+#build .bsel {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 8px;
+  display: none;
+  z-index: 31;
+  max-width: calc(100% - 340px);
+}
+#build .bsel.on { display: block; }
+#build .bselname { font-size: 13px; font-weight: 700; color: var(--paper); margin-bottom: 6px; }
+#build .bselrow { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+#build .bselrow:last-child { margin-bottom: 0; }
+
+@media (max-width: 700px) {
+  #build .bbar { top: 6px; gap: 6px; padding: 4px 6px; }
+  #build .btitle { display: none; }
+  #build input { width: 110px; font-size: 12px; }
+  #build button { font-size: 12px; padding: 4px 7px; }
+  #build .bside { top: auto; left: 6px; right: 6px; bottom: 6px; width: auto; height: 40%; }
+  #build .bgrid { grid-template-columns: repeat(3, 1fr); }
+  #build .bcard img { width: 56px; height: 56px; }
+  #build .bsel { bottom: calc(40% + 18px); max-width: calc(100% - 12px); }
+  #build .bhelp { display: none; }
+}

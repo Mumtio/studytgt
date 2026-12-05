@@ -6,7 +6,9 @@ import {
   createParkPosts,
   createRoomPost,
   createTrainPost,
+  createCustomPost,
 } from '../core/post';
+import { context } from '@devvit/web/server';
 
 export const menu = new Hono();
 
@@ -86,5 +88,26 @@ menu.post('/lodge-create', async (c) => {
   } catch (error) {
     console.error('lodge-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the lodge post.' }, 400);
+  }
+});
+
+/**
+ * Any member's own room. One each: asking again opens the one you have.
+ */
+menu.post('/custom-create', async (c) => {
+  const username = context.username;
+  if (!username) return c.json<UiResponse>({ showToast: 'Sign in to make a room.' }, 400);
+  try {
+    const post = await createCustomPost(username);
+    return c.json<UiResponse>(
+      {
+        navigateTo: post.url,
+        showToast: post.reused ? 'Opening your study room.' : 'Made your study room. Press Build to furnish it.',
+      },
+      200
+    );
+  } catch (error) {
+    console.error('custom-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create your room.' }, 400);
   }
 });

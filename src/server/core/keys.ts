@@ -28,6 +28,13 @@ export const K = {
   /** number: photos this user has posted today */
   photoDay: (name: string, dayKey: string) => `u:${name}:ph:${dayKey}`,
 
+  /** string: a custom room's design, as sanitized JSON */
+  custom: (postId: string) => `r:${postId}:cd`,
+  /** string: the postId of the custom room a user owns */
+  customOwned: (name: string) => `u:${name}:cr`,
+  /** number: custom-room saves this user made recently, for the rate limit */
+  customRate: (name: string) => `u:${name}:cs`,
+
   /** string: postId of the room created for a given day */
   dayPost: (dayKey: string) => `day:${dayKey}`,
 } as const;

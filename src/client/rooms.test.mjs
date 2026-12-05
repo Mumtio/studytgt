@@ -628,7 +628,7 @@ function insideSolid(boxes, x, z, stationary, feet = 0) {
 
 // The train is not here yet: page 10 names six for the carriage and they
 // arrive with the gameplay pass, so it has no cast to stand anywhere.
-for (const id of ['library', 'park', 'greenhouse']) {
+for (const id of ['library', 'park', 'greenhouse', 'lodge']) {
   const theme = THEMES.find((t) => t.layout === id);
   const built = buildWorld(theme);
   const solids = solidsOf(built.group);
@@ -637,7 +637,39 @@ for (const id of ['library', 'park', 'greenhouse']) {
   for (const r of people.all) {
     // Ducks swim where nothing is built, which is the whole point.
     if (r.kind === 'swim') continue;
+    /*
+     * Everywhere this one actually ends up, not just where they were put.
+     *
+     * A barista sways 0.45 either side of their anchor every few
+     * seconds, so an anchor that clears a counter by 0.3 is an anchor
+     * that puts their head inside it twice a minute. A keeper on an
+     * errand walks a straight line to it and back, so the line counts
+     * too. Both were untested, and both are how a resident ended up
+     * standing in the cocoa station.
+     */
     const spots = r.path ?? [[r.home.x, r.home.z]];
+    const extra = [];
+    if (!r.path && r.kind === 'barista') {
+      extra.push([r.home.x - 0.45, r.home.z], [r.home.x + 0.45, r.home.z]);
+    }
+    if (r.errand) {
+      const steps = 20;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        extra.push([
+          r.home.x + (r.errand.at[0] - r.home.x) * t,
+          r.home.z + (r.errand.at[1] - r.home.z) * t,
+        ]);
+      }
+    }
+    for (const [x, z] of extra) {
+      const hit = insideSolid(solids, x, z, false, r.home.y);
+      ok(
+        !hit,
+        `${id}/${r.id}: inside the scenery at ${x.toFixed(1)}, ${z.toFixed(1)}` +
+          (hit ? ` (a solid spanning ${hit.min.x.toFixed(1)},${hit.min.z.toFixed(1)} to ${hit.max.x.toFixed(1)},${hit.max.z.toFixed(1)})` : '')
+      );
+    }
     for (let i = 0; i < spots.length; i++) {
       const a = spots[i];
       const b = spots[(i + 1) % spots.length];
@@ -1023,12 +1055,71 @@ for (const theme of THEMES) {
     LAYOUTS.greenhouse.camMinArm === 0.9,
     `greenhouse: camMinArm is ${LAYOUTS.greenhouse.camMinArm}, so the arm cannot clear its own furniture`
   );
+  // A custom room asks for one too: players stand furniture wherever they
+  // like, so it has the greenhouse's problem by construction.
+  ok(LAYOUTS.custom.camMinArm === 1.2, `custom: camMinArm is ${LAYOUTS.custom.camMinArm}`);
   for (const [id, layout] of Object.entries(LAYOUTS)) {
-    if (id === 'greenhouse') continue;
+    if (id === 'greenhouse' || id === 'custom') continue;
     ok(
       layout.camMinArm === undefined,
       `${id}: has picked up a camMinArm it never asked for`
     );
+  }
+}
+
+/**
+ * No resident stands inside the furniture.
+ *
+ * Checked as a box against a box, not as a point against a collider.
+ * Clover was placed "behind the tea counter" at a point that cleared
+ * every collider centre, in a 0.72 m gap -- and she is 1.16 m deep, so
+ * she was inside the counter from every angle. A spawn that misses the
+ * colliders is not the same as a body that fits.
+ */
+/*
+ * Greenhouse only, deliberately. Every other room has staff who stand
+ * behind a counter and overlap its box on purpose -- that is what being
+ * behind a counter is. Clover was not that: the counter is 1.38 tall
+ * with 0.72 m behind it, so she was buried in it rather than serving
+ * over it. Widening this to the other rooms would need each of their
+ * placements judged, which is not this change.
+ */
+{
+  const theme = THEME_BY_ID['greenhouse'];
+  const room = buildWorld(theme);
+  const people = buildResidents(new THREE.Scene(), theme.layout);
+  /*
+   * Driven, not posed. A resident's rest position is not where they
+   * spend their time: a barista paces 0.45 m along x, and the first
+   * version of this check passed Clover standing still at the end of a
+   * counter she walked into two seconds later. Two minutes of real
+   * updates covers every cycle in the room several times over.
+   */
+  const swept = new Map();
+  for (let i = 0; i < 2400; i++) {
+    people.update(i * 0.05, 0.05);
+    for (const person of people.all) {
+      const rig = person.rig && person.rig.group;
+      if (!rig) continue;
+      rig.updateMatrixWorld(true);
+      const body = new THREE.Box3().setFromObject(rig);
+      const seen = swept.get(person);
+      if (seen) seen.union(body);
+      else swept.set(person, body.clone());
+    }
+  }
+  for (const [person, body] of swept) {
+    // Their own feet are on the floor, and the floor is not furniture.
+    body.min.y += 0.05;
+    for (const box of room.colliders) {
+      if (box.max.y < 0.35) continue;
+      ok(
+        !body.intersectsBox(box),
+        `greenhouse/${person.name ?? person.id}: moves through furniture, sweeping ` +
+          `x ${body.min.x.toFixed(2)}..${body.max.x.toFixed(2)}, ` +
+          `z ${body.min.z.toFixed(2)}..${body.max.z.toFixed(2)}`
+      );
+    }
   }
 }
 

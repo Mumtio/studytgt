@@ -1,3 +1,5 @@
+import { customLayout, starterDesign, FLOOR_COLORS, TRIM_COLORS, WALL_COLORS, type CustomDesign } from './custom';
+
 export type SeatKind =
   | 'desk'
   | 'chair'
@@ -365,7 +367,7 @@ export const LODGE_SEATS: Seat[] = [
   { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 4.5 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [4.37 * LS, 5.4 * LS], snack: [4.63 * LS, 5.4 * LS] } },
 ];
 
-export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge';
+export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge' | 'custom';
 
 export type Layout = {
   id: LayoutId;
@@ -422,6 +424,10 @@ function mkLayout(
 }
 
 export const LAYOUTS: Record<LayoutId, Layout> = {
+  // A custom room's real layout comes from its saved design (customLayout
+  // in shared/custom.ts). This entry is the starter design's, so code that
+  // only knows a layout id still has a room-shaped answer for 'custom'.
+  custom: customLayout(starterDesign()),
   library: mkLayout('library', LIBRARY_SEATS, {
     bounds: { x: 9.4, z: 7.1 },
     // Wider and taller than the room, on purpose: the camera is allowed out
@@ -537,7 +543,18 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     // maxY is the overhead limit: at 2.5 the lens could not rise far enough
     // to look down on the room at all. 2.7 * LS is 3.92 world, under the
     // tie beams at 4.02 and still clear of the chimney breast.
-    camBounds: { x: 7.7 * LS, z: 5.7 * LS, minY: 0.9, maxY: 2.7 * LS },
+    /*
+     * Well outside the walls, not hard up against them.
+     *
+     * At 7.7 / 5.7 the box stopped a tenth of a metre past the walkable
+     * floor, so the lens could never get behind a wall -- and a wall only
+     * fades when the lens is behind it. The result was a camera jammed
+     * against the inside of the boards with the boards still solid. The
+     * carriage needs a tight box because it is 1.5 m across; a 16 x 12 m
+     * lodge does not, and the whole point of the fade is the view in from
+     * outside.
+     */
+    camBounds: { x: 9.8 * LS, z: 7.8 * LS, minY: 0.9, maxY: 2.7 * LS },
     camInside: true,
     /*
      * The middle of the room, not the mudroom corner.
@@ -1161,9 +1178,51 @@ export const THEMES: Theme[] = [
   },
 ];
 
-export const THEME_BY_ID: Record<string, Theme> = Object.fromEntries(
-  THEMES.map((t) => [t.id, t])
-);
+/**
+ * The theme a custom room plays under, from its design: the light preset
+ * for its time of day and its own wall, trim and floor colours. Kept out of
+ * THEMES, which is the daily rotation; a custom room is never a daily room.
+ */
+export function customTheme(design: CustomDesign): Theme {
+  const light = PRESETS[design.time];
+  const night = design.time === 'night';
+  const wall = WALL_COLORS[design.wall] ?? WALL_COLORS[0]!;
+  const trim = TRIM_COLORS[design.trim] ?? TRIM_COLORS[0]!;
+  const floor = FLOOR_COLORS[design.floor] ?? FLOOR_COLORS[0]!;
+  const SKY: Record<Theme['outside'], number[]> = {
+    sunset: [0xffb46b, 0xff7a94, 0x4a3a6a],
+    night: [0x1b2340, 0x2a2a52, 0x11162a],
+    rain: [0x8fa3b0, 0x6d8392, 0x4a5a66],
+    morning: [0xffe6a8, 0xffc98a, 0xa8d8e8],
+    snow: [0xc9d6e2, 0xaabccb, 0x8aa8c4],
+  };
+  return {
+    id: 'custom',
+    name: design.name,
+    blurb: 'A study room someone furnished themselves.',
+    layout: 'custom',
+    look: 'pixel',
+    // Indoors, the lamps are the room's own: light them in the evening.
+    light: { ...light, lantern: night ? 1 : light.time === 'golden' ? 0.7 : 0.35 },
+    floor,
+    rug: floor,
+    wall,
+    wainscot: trim,
+    wood: 0x8a5a3b,
+    wood2: 0x5a3a28,
+    sky: SKY[design.outside],
+    fog: night ? 0x15121c : 0x2a1f2d,
+    outside: design.outside,
+    accent: 0xff5fa2,
+  };
+}
+
+export const CUSTOM_THEME: Theme = customTheme(starterDesign());
+
+export const THEME_BY_ID: Record<string, Theme> = {
+  ...Object.fromEntries(THEMES.map((t) => [t.id, t])),
+  custom: CUSTOM_THEME,
+};
 
 /** The four park rooms, in the order they are posted. */
 export const PARK_THEME_IDS = [

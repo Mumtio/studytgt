@@ -7,6 +7,7 @@ import {
   themeForDay,
 } from '../../shared/rooms';
 import { K } from './keys';
+import { NAME_MAX, sanitizeDesign, starterDesign, type CustomDesign } from '../../shared/custom';
 
 /**
  * Creates one room post. The theme is stored in postData so the client can
@@ -147,4 +148,50 @@ async function createSet(themeIds: readonly string[]): Promise<RoomSet> {
     }
   }
   return { posts, failed };
+}
+
+/**
+ * A custom room, for one player to furnish.
+ *
+ * Any member may make one from the subreddit menu or from inside a room.
+ * One each: asking again hands back the room you already have rather than
+ * filling the feed with empty rooms. The post is submitted by the app, as
+ * every room is; the owner is recorded in the room's meta, and only the
+ * owner (or a moderator) may save a design to it.
+ */
+export async function createCustomPost(owner: string): Promise<{
+  id: string;
+  url: string;
+  reused: boolean;
+}> {
+  const subredditName = context.subredditName;
+  const urlOf = (id: string): string =>
+    `https://reddit.com/r/${subredditName}/comments/${id.replace('t3_', '')}`;
+  const existing = await redis.get(K.customOwned(owner));
+  if (existing) return { id: existing, url: urlOf(existing), reused: true };
+
+  const design = starterDesign(`${owner}'s study room`.slice(0, NAME_MAX));
+  const post = await reddit.submitCustomPost({
+    subredditName,
+    title: `Study TGT — ${design.name}`,
+    postData: { themeId: 'custom', dayKey: dayKeyFor(new Date()) },
+    textFallback: {
+      text: `A study room furnished by u/${owner}. Pick a seat, start your timer, and study together. Open on a platform that supports interactive posts to join.`,
+    },
+  });
+  await redis.hSet(K.meta(post.id), { themeId: 'custom', dayKey: dayKeyFor(new Date()), owner });
+  await redis.set(K.custom(post.id), JSON.stringify(design));
+  await redis.set(K.customOwned(owner), post.id);
+  return { id: post.id, url: urlOf(post.id), reused: false };
+}
+
+/** A custom room's design, sanitized, or the starter if none was saved. */
+export async function readDesign(postId: string): Promise<CustomDesign> {
+  const raw = await redis.get(K.custom(postId));
+  if (!raw) return starterDesign();
+  try {
+    return sanitizeDesign(JSON.parse(raw));
+  } catch {
+    return starterDesign();
+  }
 }

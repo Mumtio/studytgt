@@ -10,7 +10,11 @@ import type {
   SitResponse,
   TickResponse,
   TrayResponse,
+  CustomInfo,
+  CustomSaveResponse,
+  CustomCreateResponse,
 } from '../shared/types';
+import type { CustomDesign } from '../shared/custom';
 
 export class NetError extends Error {
   status: number;
@@ -70,12 +74,17 @@ export const Api = {
   /** A decorated photo, on its way to being a post in the subreddit. */
   photo: (image: string, caption: string) =>
     post<PhotoResponse>('/api/photo', { image, caption }),
+  customGet: () => call<{ custom: CustomInfo | null }>('/api/custom'),
+  customSave: (design: CustomDesign) => post<CustomSaveResponse>('/api/custom/save', { design }),
+  customCreate: () => post<CustomCreateResponse>('/api/custom/create'),
 };
 
 /** Presence and the room total are public, so they ride the shared channel. */
 export type RoomMessage =
   | { type: 'presence'; entry: PresenceEntry & { gone?: boolean } }
-  | { type: 'focus'; minutes: number };
+  | { type: 'focus'; minutes: number }
+  /** A custom room's owner saved a new design: fetch it and rebuild. */
+  | { type: 'design' };
 
 export function joinRoomChannel(channel: string, onMessage: (msg: RoomMessage) => void): () => void {
   connectRealtime<RoomMessage>({ channel, onMessage });

@@ -12,6 +12,7 @@
  *   npm run audit                      # game HUD + splash, desktop & mobile
  *   npm run audit -- --theme train
  *   npm run audit -- --page splash
+ *   npm run audit -- --page build     # the custom room maker, opened
  *   npm run audit -- --headed
  *
  * Writes audit/axe-report.json. The canvas itself is excluded: axe has
@@ -42,6 +43,22 @@ const PAGES = {
   game: (theme) => `game.html?shot=1&theme=${encodeURIComponent(theme)}`,
   splash: () => `splash.html`,
   photo: () => `photo.html`,
+  build: () => `game.html?shot=1&theme=custom`,
+};
+
+/**
+ * Pages that need driving into a state before there is anything to audit.
+ * Build mode is hidden until its owner opens it, so it is opened here the
+ * way a player opens it: the menu, then Build.
+ */
+const PREPARE = {
+  build: async (page) => {
+    await page.click('#bMenu');
+    await page.waitForTimeout(250);
+    await page.click('#bBuild');
+    await page.waitForSelector('#build.on', { state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(800);
+  },
 };
 
 /** The same two viewports the screenshot harness uses, so runs line up. */
@@ -63,7 +80,7 @@ const many = (name) =>
 
 const PORT = Number(many('port')[0] ?? 5179);
 const themes = many('theme').length ? many('theme') : ['library', 'train'];
-const pages = many('page').length ? many('page') : ['game', 'splash'];
+const pages = many('page').length ? many('page') : ['game', 'splash', 'build'];
 const headed = flag('headed');
 const settleMs = Number(many('settle')[0] ?? 2500);
 
@@ -105,6 +122,7 @@ async function audit(browser, pageName, theme, viewport) {
   const url = `http://127.0.0.1:${PORT}/${PAGES[pageName](theme)}`;
   await page.goto(url, { waitUntil: 'load', timeout: 45000 });
   await page.waitForTimeout(settleMs);
+  await PREPARE[pageName]?.(page);
 
   const results = await new AxeBuilder({ page })
     .withTags(TAGS)

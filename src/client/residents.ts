@@ -624,13 +624,25 @@ const GREENHOUSE_SPECS: Spec[] = [
       face: '',
       neck: '',
     },
-    // Behind the tea counter, in the gap between it and the north bed.
-    // On the near side she would be standing in the walkway; on the
-    // floor behind it she is invisible, because the counter top is at
-    // 1.38 and a standing animal is about a metre.
-    at: [6.75, -7.60],
-    y: 0.2,
-    yaw: 0,
+    /*
+     * At the open east end of the counter, not behind it.
+     *
+     * She used to stand in the gap between the counter and the north
+     * bed, raised 0.2 so she cleared the 1.38 top. That gap is 0.72 m
+     * and she is 1.16 m deep, so she was inside the counter from every
+     * angle -- no shuffling along it helps, and widening the gap only
+     * eats the aisle. The end of the counter is open floor, she is
+     * fully visible standing on it, and she is still at her station.
+     *
+     * Set out far enough for the pacing, not just for standing still: a
+     * barista slides 0.45 m along x every few seconds, which is pacing
+     * *behind* a counter where that is open floor. At the end of one it
+     * is a walk into the side of it, so the whole 0.45 has to clear the
+     * counter, not just her resting pose.
+     */
+    at: [9.85, -6.9],
+    y: 0,
+    yaw: -Math.PI / 2,
     lines: [
       'Tea station. Mint, jasmine, hibiscus, iced matcha. None of it costs anything.',
       'Hot drinks steam, cold ones sweat. I am quite proud of that.',
@@ -678,10 +690,16 @@ const LODGE_SPECS: Spec[] = [
       face: '',
       neck: '',
     },
-    at: [-1.35, -7.05],
-    yaw: Math.PI,
+    // 0.95 clear of the counter's front face at z = -7.57. The body
+    // cleared it at -7.05, but a resolver works on the body's 0.42
+    // radius and an animal's muzzle reaches past that, so at -7.05 his
+    // head was inside the cupboard doors while his feet were outside
+    // them. Turned a few degrees off square as well, so he reads as
+    // somebody working at a counter rather than facing it head-on.
+    at: [-1.35, -6.62],
+    yaw: Math.PI - 0.22,
     // A08: to the hearth and back, every five to eight minutes.
-    errand: { at: [-7.98, -5.48], yaw: Math.PI, every: [6, 9], dwell: 5 },
+    errand: { at: [-7.98, -5.48], yaw: Math.PI, every: [300, 480], dwell: 5 },
     lines: [
       'Snowfall Lodge. Eighteen seats, and the fire does not go out.',
       'Sofa and two armchairs at the hearth, four at the window, six at the long table, two in the alcove, four at the quiet desk.',
@@ -704,16 +722,16 @@ const LODGE_SPECS: Spec[] = [
       face: '',
       neck: '',
     },
-    at: [0.2, -7.05],
-    yaw: Math.PI,
+    at: [0.2, -6.62],
+    yaw: Math.PI + 0.18,
     speed: 0.45,
     // Up and down the east half of the counter, wiping it: page 10's
     // "wipes counter every 4-6 min", as a slow patrol rather than a
     // timer, because a mouse standing still for five minutes reads as
     // a bug.
     path: [
-      [0.2, -7.05],
-      [1.65, -7.05],
+      [0.2, -6.62],
+      [1.65, -6.62],
     ],
     lines: [
       'Kettle is on. It is always on. That is the whole job.',
@@ -741,10 +759,50 @@ const CASTS: Record<LayoutId, RoomCast> = {
    * cycle: six seconds of wisps, then a minute or two of nothing.
    */
   lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
-  greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.6] },
+  greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.9] },
+  // A custom room has no staff: its furniture moves whenever its owner
+  // likes, so there is nowhere fixed for a resident to stand. The steam
+  // marker is parked under the floor, where it is never seen.
+  custom: { specs: [], steam: [0, -5, 0] },
 };
 
+/**
+ * Every fixed point a room's cast stands on or walks through.
+ *
+ * The runtime resolver pushes a resident out of anything they end up
+ * inside, which keeps them out of the furniture but hides a spec point
+ * that was wrong to begin with: a keeper whose anchor is inside a
+ * counter is shoved half a metre sideways on frame one and stands
+ * somewhere nobody chose. The tests check these against the room's own
+ * colliders so a bad anchor fails the build instead.
+ */
+export function residentAnchors(id: LayoutId): [number, number][] {
+  const out: [number, number][] = [];
+  for (const spec of CASTS[id].specs) {
+    // A duck's loop is the pond, which is solid to everything else.
+    if (spec.shape === 'duck' || spec.kind === 'swim') continue;
+    out.push(spec.at);
+    if (spec.path) out.push(...spec.path);
+    if (spec.errand) out.push(spec.errand.at);
+  }
+  return out;
+}
 export type ResidentWorld = {
+  /**
+   * Hands the cast the room's solid geometry.
+   *
+   * Residents used to be the only things in the room that walked through
+   * furniture. The player has been pushed out of colliders since the
+   * first build and so has the camera, but the staff and the locals were
+   * posed straight from their spec and moved by lerping between points,
+   * so a keeper on an errand walked through whatever stood on the line
+   * and a barista swaying at a counter could put their head inside it.
+   *
+   * The resolver is the player's own, passed in rather than copied:
+   * one definition of what is solid, and it already carries the room's
+   * walkable bounds with it.
+   */
+  setSolid: (resolve: ((p: THREE.Vector3) => void) | null) => void;
   all: Resident[];
   /** Nearest resident within reach, or null. */
   nearest: (x: number, z: number, reach?: number) => Resident | null;
@@ -758,6 +816,20 @@ export type ResidentWorld = {
 
 export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): ResidentWorld {
   let all: Resident[] = [];
+  let solid: ((p: THREE.Vector3) => void) | null = null;
+  /**
+   * Push one resident out of anything they have ended up inside.
+   *
+   * Swimmers are exempt: a duck's whole route is the pond, and the pond
+   * has a collider so nobody walks into the water.
+   */
+  function unstick(r: Resident): void {
+    if (!solid || r.kind === 'swim') return;
+    const p = r.rig.group.position;
+    const y = p.y;
+    solid(p);
+    p.y = y;
+  }
 
   /* ---- steam off the coffee machine ---- */
   const STEAM = 26;
@@ -805,6 +877,8 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
       rig.group.position.set(spec.at[0], spec.y ?? 0, spec.at[1]);
       rig.group.rotation.y = spec.yaw;
       scene.add(rig.group);
+      // Checked once on arrival too, so a spec point that is a few
+      // centimetres inside a counter is corrected rather than held.
       all.push({
         id: spec.id,
         name: spec.name,
@@ -882,6 +956,7 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
       const x = a[0] + (b[0] - a[0]) * r.legT;
       const z = a[1] + (b[1] - a[1]) * r.legT;
       r.rig.group.position.set(x, r.home.y, z);
+      unstick(r);
       r.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
       r.moving = true;
     }
@@ -916,10 +991,12 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
     const dist = Math.hypot(dx, dz);
     if (dist < 0.06) {
       pos.set(tx, r.home.y, tz);
+      unstick(r);
       return true;
     }
     const step = Math.min(dist, r.speed * dt);
     pos.set(pos.x + (dx / dist) * step, r.home.y, pos.z + (dz / dist) * step);
+    unstick(r);
     face(r, Math.atan2(dx, dz), dt);
     return false;
   }
@@ -995,6 +1072,7 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
       r.rig.group.rotation.y = r.yaw + sway;
       if (r.kind === 'barista') {
         r.rig.group.position.x = r.home.x + Math.sin(t * 0.45 + r.phase) * 0.45;
+        unstick(r);
       }
       animateAvatar(r.rig, t, {
         seated: false,
@@ -1052,8 +1130,13 @@ export function buildResidents(scene: THREE.Scene, room: LayoutId = 'library'): 
       r.said += 1;
       return line;
     },
+    setSolid(resolve) {
+      solid = resolve;
+      for (const r of all) unstick(r);
+    },
     setRoom(id) {
       populate(id);
+      for (const r of all) unstick(r);
     },
     update,
     dispose() {

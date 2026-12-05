@@ -85,6 +85,9 @@ const PROFILE = {
  */
 let LAYOUTS_BY_THEME = null;
 let NPCS_FOR = null;
+/** A custom room's design, kept in memory so Save round-trips in a preview. */
+let DESIGN = null;
+let SANITIZE = (d) => d;
 function layoutFor(theme) {
   if (LAYOUTS_BY_THEME) return LAYOUTS_BY_THEME[theme] ?? 'library';
   return theme.startsWith('park') ? 'park' : 'library';
@@ -94,8 +97,16 @@ async function loadLayouts() {
   try {
     const rooms = await import('../dist/types/shared/rooms.js');
     LAYOUTS_BY_THEME = Object.fromEntries(rooms.THEMES.map((t) => [t.id, t.layout]));
+    LAYOUTS_BY_THEME.custom = 'custom';
   } catch {
     // Types not built yet: the fallback above still serves the old rooms.
+  }
+  try {
+    const custom = await import('../dist/types/shared/custom.js');
+    SANITIZE = custom.sanitizeDesign;
+    DESIGN = custom.starterDesign('Preview study room');
+  } catch {
+    // No custom rooms in an old build.
   }
   try {
     const npc = await import('../dist/types/server/core/npc.js');
@@ -147,6 +158,9 @@ function initPayload(theme) {
     ],
     channels: { room: 'preview-room', brk: 'preview-brk' },
     serverTime: Date.now(),
+    ...(theme === 'custom' && DESIGN
+      ? { custom: { design: DESIGN, owner: 'preview', canEdit: true } }
+      : {}),
   };
 }
 
@@ -164,6 +178,13 @@ function apiReply(pathname, theme, sent) {
   switch (pathname) {
     case '/api/init':
       return initPayload(theme);
+    case '/api/custom':
+      return { custom: DESIGN ? { design: DESIGN, owner: 'preview', canEdit: true } : null };
+    case '/api/custom/save':
+      DESIGN = SANITIZE(sent?.design);
+      return { ok: true, design: DESIGN };
+    case '/api/custom/create':
+      return { ok: true, url: '/game.html?theme=custom', reused: true };
     case '/api/avatar':
       return { ok: true };
     case '/api/sit':
@@ -227,7 +248,8 @@ const server = createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     // Only /api/tray needs to know what was asked for, and it needs it so
     // the order you placed is the order that comes back.
-    const sent = url.pathname === '/api/tray' ? await readBody(req) : null;
+    const sent =
+      url.pathname === '/api/tray' || url.pathname === '/api/custom/save' ? await readBody(req) : null;
     const body = JSON.stringify(apiReply(url.pathname, theme, sent));
     res.writeHead(200, {
       'content-type': 'application/json; charset=utf-8',

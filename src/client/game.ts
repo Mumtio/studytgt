@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import type { Avatar, Bubble, LeaderRow, Mode, PresenceEntry, Profile, ShopItem } from '../shared/types';
-import { THEMES, THEME_BY_ID, layoutForTheme } from '../shared/rooms';
+import { THEMES, THEME_BY_ID, customTheme } from '../shared/rooms';
+import { PIECE_BY_ID, sanitizeDesign, type CustomDesign } from '../shared/custom';
+import { navigateTo } from '@devvit/web/client';
+import { makeBuildMode } from './buildmode';
 import type { Layout } from '../shared/rooms';
 import type { Theme } from '../shared/rooms';
 import { disposeRoom, setTextureAnisotropy, type RoomBuild, type SeatProp } from './scene';
-import { buildWorld } from './world';
+import { buildWorld, customDesign, layoutFor, setCustomDesign } from './world';
 import { animateAvatar, buildAvatar, type AvatarRig } from './avatar3d';
 import { Pomodoro, chime, loadSettings } from './pomodoro';
 import { setupTimerWindow } from './timerwin';
@@ -122,7 +125,7 @@ $('bShot').addEventListener('click', () => {
 
 let theme: Theme = THEME_BY_ID[themeIdOf()] ?? THEMES[0]!;
 /** The room this theme is set in: its seats, its walls and its spawn. */
-let layout: Layout = layoutForTheme(theme);
+let layout: Layout = layoutFor(theme);
 
 /* ---------------------------- renderer -------------------------------- */
 
@@ -287,9 +290,9 @@ for (const s of room.seats) seatById.set(s.id, s);
 const minimap = buildMinimap($<HTMLCanvasElement>('map'));
 minimap.setRoom(room, layout, layout.places);
 
-function rebuildRoom(next: Theme): void {
+function rebuildRoom(next: Theme, keepPlayer = false): void {
   theme = next;
-  layout = layoutForTheme(theme);
+  layout = layoutFor(theme);
   scene.remove(room.group);
   disposeRoom(room);
   room = buildWorld(theme);
@@ -308,9 +311,20 @@ function rebuildRoom(next: Theme): void {
     rain: theme.outside === 'rain',
   });
   residents.setRoom(layout.id);
+  residents.setSolid(resolveCollision);
   trays.setLayout(layout.id);
   shown.clear();
   myTray = { ...EMPTY_TRAY };
+  // A custom room rebuilt around you (its owner moved a sofa) leaves you
+  // where you stand, unless your seat went with it.
+  if (keepPlayer) {
+    if (mySeat && !seatById.has(mySeat)) {
+      mySeat = null;
+      glide = null;
+    }
+    resolveCollision(player);
+    return;
+  }
   // The two rooms are different shapes, so a spot that was fine in one can be
   // inside a pond in the other. Start again at the door.
   player.set(layout.spawn.x, 0, layout.spawn.z);
@@ -318,11 +332,63 @@ function rebuildRoom(next: Theme): void {
   resolveCollision(player);
 }
 
+/* ---------------------------- custom rooms ---------------------------- */
+
+/** Whether this player owns the custom room they are in. */
+let canBuild = false;
+
+/** Rebuilds a custom room from a design, keeping everyone where they are. */
+function applyDesign(design: CustomDesign): void {
+  setCustomDesign(design);
+  rebuildRoom(customTheme(design), true);
+}
+
+const HUD_IDS = ['timer', 'topright', 'chatbar', 'bShot', 'map', 'prompt', 'talkprompt', 'bubbles'];
+const hudWas = new Map<string, string>();
+const build = makeBuildMode({
+  canvas,
+  camera,
+  room: () => room,
+  design: () => customDesign(),
+  apply: (d) => {
+    setCustomDesign(d);
+    rebuildRoom(customTheme(d), true);
+  },
+  save: async (d) => {
+    const res = await Api.customSave(d);
+    if (res.ok && res.design) applyDesign(res.design);
+    return res;
+  },
+  enter: () => {
+    if (mySeat) void standUp();
+    keys.clear();
+    for (const id of HUD_IDS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      hudWas.set(id, el.style.display);
+      el.style.display = 'none';
+    }
+    for (const id of ['seats', 'shop', 'board', 'help', 'tray']) $(id).style.display = 'none';
+    $('menu').classList.remove('on');
+  },
+  leave: () => {
+    for (const [id, v] of hudWas) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = v;
+    }
+    hudWas.clear();
+  },
+  toast: (msg) => toast(msg),
+});
+
 
 /* ---------------------------- the regulars ---------------------------- */
 
 // Staff and locals: not players, not server presence, part of the room.
 const residents = buildResidents(scene, layout.id);
+// `resolveCollision` is a hoisted declaration, so this is the same
+// resolver the player gets, handed over before the first frame.
+residents.setSolid(resolveCollision);
 
 /* ------------------------------- page 09 ------------------------------ */
 
@@ -859,6 +925,38 @@ function assignGlaze(): void {
   }
 }
 
+/**
+ * Is the lens on the far side of this wall, looking in?
+ *
+ * The segment test alone was not enough. A panel's box is the union of
+ * everything on that wall -- the boards, the cream band above them, the
+ * skirting, and the window reveals and head beams that stand proud of
+ * the plaster -- so it reaches a good way into the room. Stand with your
+ * back to the north wall and the camera, six metres behind you and still
+ * indoors, is inside that box: the segment "hits" it and the wall you
+ * are facing vanished while you looked straight at it.
+ *
+ * A wall should only disappear when it is between the lens and the
+ * player, which means the lens has to be past it. The room's own
+ * walkable bounds are where "past it" starts: the player can never be
+ * outside them, the walls stand just beyond them, so a camera beyond
+ * them on this wall's side is behind this wall and nowhere else.
+ */
+function outsideOf(panel: ShellPanel, cam: THREE.Vector3): boolean {
+  switch (panel.side) {
+    case 'n':
+      return cam.z < -layout.bounds.z;
+    case 's':
+      return cam.z > layout.bounds.z;
+    case 'w':
+      return cam.x < -layout.bounds.x;
+    case 'e':
+      return cam.x > layout.bounds.x;
+    // The roof, which is only ever in the way from above it.
+    default:
+      return cam.y > (room.ceilingY ?? 2.2);
+  }
+}
 /** Does the line from the camera to the player pass through this box? */
 function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): boolean {
   let tmin = 0;
@@ -889,7 +987,7 @@ function segmentHitsBox(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): bo
  */
 function fadeShell(dt: number, from: THREE.Vector3, to: THREE.Vector3, off: boolean): void {
   for (const panel of shellPanels) {
-    const want = !off && segmentHitsBox(from, to, panel.box) ? 0 : 1;
+    const want = !off && outsideOf(panel, from) && segmentHitsBox(from, to, panel.box) ? 0 : 1;
     const rate = want < panel.fade ? 10 : 2.8;
     panel.fade += (want - panel.fade) * Math.min(1, dt * rate);
     if (Math.abs(panel.fade - want) < 0.01) panel.fade = want;
@@ -941,6 +1039,26 @@ function clearArmFraction(anchor: THREE.Vector3, wanted: THREE.Vector3): number 
   const floor =
     minArm !== undefined ? (len > 1e-4 ? Math.min(1, minArm / len) : 1) : 0.45;
   const limit = inside ? boundsFraction(anchor, wanted) : 1;
+  /*
+   * Indoors, furniture does not shorten the arm.
+   *
+   * It used to. Sweeping the camera round a room full of chairs, tables
+   * and partitions meant the arm was blocked for part of every turn and
+   * clear for the rest, so the distance changed while the player was
+   * only rotating. That reads as the game zooming by itself, and beside
+   * the hearth armchairs it read as the lens diving into the avatar's
+   * back.
+   *
+   * A room with `camInside` already has a hard box the lens may not
+   * leave, and `fadeShell` already fades whatever wall is between the
+   * lens and the player. Between them there is nothing left for the
+   * furniture test to protect against: the worst it can do is put a
+   * sofa in the foreground for a moment, which is what a camera in a
+   * real room does. The distance is now the player's to set, with the
+   * wheel, and the room's to clamp, which is a smooth geometric limit
+   * rather than a step that flips frame to frame.
+   */
+  if (inside) return limit;
   /*
    * The floor may not push the lens back into something solid.
    *
@@ -1536,7 +1654,7 @@ setMap(((): boolean => {
  * change that did not work from a change that never reached the post — a
  * cached webview looks exactly like a broken feature.
  */
-const BUILD = 'build 16 · see-through walls';
+const BUILD = 'build 19 · nobody walks through furniture';
 $('buildTag').textContent = BUILD;
 
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-close]')) {
@@ -1565,6 +1683,26 @@ $('bBoard').addEventListener('click', () => {
   toggleDrawer('board');
 });
 $('bHelp').addEventListener('click', () => toggleDrawer('help'));
+$('bBuild').addEventListener('click', () => {
+  if (canBuild && layout.id === 'custom') build.open();
+});
+$('bMyRoom').addEventListener('click', () => {
+  const btn = $<HTMLButtonElement>('bMyRoom');
+  btn.disabled = true;
+  void Api.customCreate()
+    .then((res) => {
+      if (res.ok && res.url) {
+        toast(res.reused ? 'Opening your study room.' : 'Made your study room. Press Build to furnish it.');
+        navigateTo(res.url);
+      } else {
+        toast(res.reason ?? 'Could not make your room.');
+      }
+    })
+    .catch(() => toast('Could not make your room.'))
+    .finally(() => {
+      btn.disabled = false;
+    });
+});
 
 $('bTray').addEventListener('click', () => {
   refreshTrayPanel();
@@ -1748,7 +1886,14 @@ async function boot(): Promise<void> {
     lastBubbleTs = init.serverTime - 60_000;
 
     const t = THEME_BY_ID[init.room.themeId];
-    if (t && t.id !== theme.id) rebuildRoom(t);
+    if (init.custom) {
+      // A custom room: build it from its saved design, whatever was shown
+      // while /api/init was on its way.
+      canBuild = init.custom.canEdit;
+      setCustomDesign(sanitizeDesign(init.custom.design));
+      rebuildRoom(customTheme(customDesign()));
+    } else if (t && t.id !== theme.id) rebuildRoom(t);
+    $('bBuild').style.display = canBuild ? '' : 'none';
     // The room's name and today's focus total used to sit in a card in the
     // top-left corner. It covered the view and said nothing you needed twice.
 
@@ -1784,6 +1929,14 @@ function onRoomMessage(msg: RoomMessage): void {
   // The room's running focus total is still broadcast and still counted on
   // the server; there is just nothing on screen showing it any more.
   if (msg.type === 'focus') return;
+  if (msg.type === 'design') {
+    // Its owner saved. The owner already has it; everyone else fetches it.
+    if (canBuild || layout.id !== 'custom') return;
+    void Api.customGet().then((r) => {
+      if (r.custom) applyDesign(sanitizeDesign(r.custom.design));
+    });
+    return;
+  }
   if (msg.type === 'presence') {
     const entry = msg.entry;
     if (entry.username === profile.username) return;
@@ -1893,6 +2046,18 @@ function placeAvatar(
     const home = r?.home ?? loungeSpot(entry.username, index);
     const sway = Math.sin(t * 0.5 + (r?.wander ?? 0)) * 0.45;
     rig.group.position.set(home.x + sway, 0, home.z + Math.cos(t * 0.4 + (r?.wander ?? 0)) * 0.3);
+    /*
+     * Somebody standing about is still standing somewhere.
+     *
+     * `loungeSpot` picks a spot from a hash of the name, and the drift
+     * added here moves it 0.45 x 0.3 on top of that, neither of which
+     * knows what is in the room. In a sixteen-metre lodge full of
+     * furniture that put people inside the cocoa station and the
+     * sideboard. The player has been pushed out of colliders since the
+     * first build; everyone else is now too.
+     */
+    resolveCollision(rig.group.position);
+    rig.group.position.y = 0;
     rig.group.rotation.y = Math.atan2(-sway, 1) + Math.PI;
     animateAvatar(rig, t, {
       seated: false,
@@ -1948,7 +2113,7 @@ function frame(now: number): void {
     else leaveBreak();
   }
 
-  movePlayer(dt);
+  if (!build.isOpen()) movePlayer(dt);
   residents.update(t, dt);
   trays.update(dt);
   roomSound(dt, Boolean(mySeat) && pomo.running && !pomo.isBreak);
@@ -2003,7 +2168,16 @@ function frame(now: number): void {
   const headY = settled && seat ? seat.seatY + 0.66 : 0.78;
   const anchorX = settled && seat ? seat.x : player.x;
   const anchorZ = settled && seat ? seat.z : player.z;
-  if (firstPerson) {
+  if (shotView) {
+    // The screenshot tool's framed view of one piece.
+    camera.position.copy(shotView.pos);
+    camera.lookAt(shotView.look);
+    fadeShell(dt, camera.position, shotView.look, false);
+  } else if (build.isOpen()) {
+    // Build mode flies its own camera over the room.
+    const look = build.updateCamera(dt);
+    fadeShell(dt, camera.position, look, false);
+  } else if (firstPerson) {
     const yaw = pointerLocked || dragging ? camYaw : (settled && seat ? seat.ry : playerYaw) + Math.PI;
     camYaw = yaw;
     // Nudged forward out of its own skull so the muzzle never clips the lens.
@@ -2034,7 +2208,12 @@ function frame(now: number): void {
     // camera went straight through.
     camAnchor.set(anchorX, headY + 0.3, anchorZ);
     const want = clearArmFraction(camAnchor, camWanted);
-    camArm = want < camArm ? want : Math.min(want, camArm + dt * 0.7);
+    // Eased both ways. A hard snap inwards is the other half of what
+    // reads as the camera zooming on its own.
+    camArm =
+      want < camArm
+        ? Math.max(want, camArm - dt * 1.6)
+        : Math.min(want, camArm + dt * 0.7);
     if (camArm < 1) camWanted.lerpVectors(camAnchor, camWanted, camArm);
     const ease = Math.min(1, Math.max(0, 1 - Math.pow(0.0015, dt)));
     if (!Number.isFinite(camera.position.x)) camera.position.copy(camWanted);
@@ -2222,6 +2401,9 @@ function takeShot(): void {
  * a carriage or into a bay. `tools/shoot.mjs` drives this to take the same
  * framed views every run, which is what makes two runs comparable.
  */
+/** A fixed camera the shot tool can set; null in every real post. */
+let shotView: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+
 if (new URLSearchParams(location.search).has('shot')) {
   type Pose = {
     x?: number;
@@ -2256,6 +2438,42 @@ if (new URLSearchParams(location.search).has('shot')) {
         if (on) room.group.add(s.marker);
         else s.marker.removeFromParent();
       }
+    },
+    /** Builds a custom room from any design and drops the framed view. */
+    design(d: unknown): void {
+      shotView = null;
+      applyDesign(sanitizeDesign(d));
+    },
+    /**
+     * One piece alone in a small plain room, framed from its front right,
+     * for checking each catalog piece on its own. Returns its bounding box
+     * so the tool can report the piece's size.
+     */
+    piece(id: string, opts: { tone?: number; time?: string } = {}): { size: number[]; ok: boolean } {
+      const d = sanitizeDesign({
+        v: 1, name: id, size: 's', wallStyle: 'plaster', wall: 4, trim: 4, floorStyle: 'boards', floor: 0,
+        time: opts.time ?? 'afternoon', outside: 'morning',
+        items: [{ i: 'a', p: id, x: 0, z: PIECE_BY_ID[id]?.mount === 'wall' ? -5 : 0, y: 0, r: 0, c: opts.tone ?? -1 }],
+      });
+      if (opts.tone === undefined) {
+        const it = d.items[0];
+        if (it) it.c = PIECE_BY_ID[id]?.tone ?? 0;
+      }
+      applyDesign(d);
+      player.set(-5, 0, 4.2);
+      const holder = room.group.children.find((o) => o.userData['item'] === 'a');
+      if (!holder) return { size: [0, 0, 0], ok: false };
+      const box = new THREE.Box3().setFromObject(holder);
+      const c = box.getCenter(new THREE.Vector3());
+      const s = box.getSize(new THREE.Vector3());
+      const r = Math.max(s.x, s.y, s.z, 0.25);
+      const dir = new THREE.Vector3(0.55, 0.42, 0.72).normalize();
+      if (PIECE_BY_ID[id]?.mount === 'ceiling') dir.set(0.5, -0.12, 0.86).normalize();
+      shotView = { pos: c.clone().addScaledVector(dir, r * 1.7 + 0.6), look: c };
+      return { size: [s.x, s.y, s.z].map((v) => Math.round(v * 100) / 100), ok: true };
+    },
+    clearView(): void {
+      shotView = null;
     },
     hideUi(): void {
       const ids =

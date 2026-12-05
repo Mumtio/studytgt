@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "src/client/game.html"
+        ],
+        "createdAt": "2026-12-04T06:41:01.713Z",
+        "reason": "DESIGN.md line 94 sets the type scale: 13-16px for body and controls, 11-12px for captions and stats. Every hit is .drawer .hint at 11px, which is a caption and is the documented size."
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "src/client/game.html"
+        ],
+        "createdAt": "2026-12-04T06:41:11.824Z",
+        "reason": "Static guess, contradicted by measurement. CLAUDE.md makes npm run audit the authority here because it reads the contrast the browser resolved; it reports 0 color-contrast violations on game.html. DESIGN.md line 49 records .drawer .hint at 6.91:1 on --ink."
+      }
+    ]
+  }
+}

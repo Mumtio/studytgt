@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { context, reddit, redis } from '@devvit/web/server';
+import { context, realtime, reddit, redis } from '@devvit/web/server';
 import type {
   BuyResponse,
   ChatResponse,
@@ -9,6 +9,9 @@ import type {
   SitResponse,
   TickResponse,
   TrayResponse,
+  CustomInfo,
+  CustomSaveResponse,
+  CustomCreateResponse,
 } from '../../shared/types';
 import {
   DAILY_MINUTE_CAP,
@@ -18,7 +21,9 @@ import {
 } from '../../shared/types';
 import { SHOP, SHOP_BY_ID } from '../../shared/shop';
 import { formatTray, parseTray } from '../../shared/menu';
-import type { LayoutId } from '../../shared/rooms';
+import type { Layout, LayoutId } from '../../shared/rooms';
+import { customLayout, sanitizeDesign } from '../../shared/custom';
+import { createCustomPost, readDesign } from '../core/post';
 import { LAYOUTS, THEME_BY_ID, THEMES, dayKeyFor, themeForDay } from '../../shared/rooms';
 import {
   K,
@@ -103,6 +108,21 @@ async function layoutFor(postId: string): Promise<LayoutId> {
   return (await themeFor(postId)).layout;
 }
 
+/**
+ * The seat list a post validates against. Every authored room has a fixed
+ * one; a custom room's comes from its saved design, so it is read here.
+ */
+async function seatLayout(postId: string, layout: LayoutId): Promise<Layout> {
+  return layout === 'custom' ? customLayout(await readDesign(postId)) : LAYOUTS[layout];
+}
+
+/** A custom room's design, owner, and whether this user may edit it. */
+async function customInfo(postId: string, username: string): Promise<CustomInfo> {
+  const [design, meta] = await Promise.all([readDesign(postId), redis.hGetAll(K.meta(postId))]);
+  const owner = meta?.['owner'] ?? '';
+  return { design, owner, canEdit: !!owner && owner === username };
+}
+
 api.get('/init', async (c) => {
   const ctx = await requireCtx();
   if (isErr(ctx)) return c.json<ErrorResponse>(ctx, ctx.message === 'login-required' ? 401 : 400);
@@ -111,11 +131,12 @@ api.get('/init', async (c) => {
   try {
     const theme = await themeFor(postId);
     const dayKey = dayKeyFor(new Date());
-    const [profile, pres, focus, leaders] = await Promise.all([
+    const [profile, pres, focus, leaders, custom] = await Promise.all([
       getProfile(username, dayKey),
       readPresence(postId, { withNpcs: true, layout: theme.layout }),
       roomFocusMinutes(postId),
       leaderboard(postId),
+      theme.layout === 'custom' ? customInfo(postId, username) : Promise.resolve(undefined),
     ]);
 
     return c.json<InitResponse>({
@@ -123,7 +144,7 @@ api.get('/init', async (c) => {
       room: {
         postId,
         themeId: theme.id,
-        themeName: theme.name,
+        themeName: custom ? custom.design.name : theme.name,
         layout: theme.layout,
         dayKey: theme.dayKey,
         focusMinutesToday: focus,
@@ -136,6 +157,7 @@ api.get('/init', async (c) => {
       leaders,
       channels: { room: channelRoom(postId), brk: channelBreak(postId) },
       serverTime: Date.now(),
+      ...(custom ? { custom } : {}),
     });
   } catch (error) {
     console.error('init failed', error);
@@ -252,7 +274,7 @@ api.post('/sit', async (c) => {
   const body = await c.req.json<{ seatId?: string }>().catch(() => ({ seatId: '' }));
   const seatId = body.seatId ?? '';
   const layout = await layoutFor(postId);
-  if (!LAYOUTS[layout].seatById[seatId]) {
+  if (!(await seatLayout(postId, layout)).seatById[seatId]) {
     const snapshot = await readPresence(postId, { withNpcs: true, layout });
     return c.json<SitResponse>({ ok: false, reason: 'No such seat.', seats: snapshot.seats }, 400);
   }
@@ -687,6 +709,71 @@ api.get('/rooms', (c) => {
     { themes: THEMES.map((t) => ({ id: t.id, name: t.name, blurb: t.blurb })) },
     200
   );
+});
+
+/* ---------------------------- custom rooms ---------------------------- */
+
+api.get('/custom', async (c) => {
+  const ctx = await requireCtx();
+  if (isErr(ctx)) return c.json<ErrorResponse>(ctx, 401);
+  const layout = await layoutFor(ctx.postId);
+  if (layout !== 'custom') return c.json({ custom: null }, 200);
+  return c.json({ custom: await customInfo(ctx.postId, ctx.username) }, 200);
+});
+
+/**
+ * Saves a custom room's design. Owner only, sanitized before it is
+ * stored, and at most one save every two seconds per owner. Anyone
+ * sitting in a seat the new design removed is stood up, and the room is
+ * told to rebuild.
+ */
+api.post('/custom/save', async (c) => {
+  const ctx = await requireCtx();
+  if (isErr(ctx)) return c.json<ErrorResponse>(ctx, 401);
+  const { postId, username } = ctx;
+  if ((await layoutFor(postId)) !== 'custom') {
+    return c.json<CustomSaveResponse>({ ok: false, reason: 'This is not a custom room.' }, 400);
+  }
+  const meta = await redis.hGetAll(K.meta(postId));
+  if (!meta?.['owner'] || meta['owner'] !== username) {
+    return c.json<CustomSaveResponse>({ ok: false, reason: 'Only the room owner can change it.' }, 403);
+  }
+  const rateKey = K.customRate(username);
+  if (await redis.get(rateKey)) {
+    return c.json<CustomSaveResponse>({ ok: false, reason: 'Saving too fast. Try again in a moment.' }, 429);
+  }
+  await redis.set(rateKey, '1', { expiration: new Date(Date.now() + 2000) });
+  const body = await c.req.json<{ design?: unknown }>().catch(() => ({ design: null }));
+  const design = sanitizeDesign(body.design);
+  await redis.set(K.custom(postId), JSON.stringify(design));
+
+  // Seats the new layout no longer has are freed, and their sitters stood up.
+  const seatIds = new Set(customLayout(design).seats.map((s) => s.id));
+  const held = (await redis.hGetAll(K.seats(postId))) ?? {};
+  for (const [sid, who] of Object.entries(held)) {
+    if (seatIds.has(sid)) continue;
+    await releaseSeat(postId, who, sid);
+    const p = await getPresence(postId, who);
+    if (p) {
+      await setPresence(postId, who, { ...p, seatId: null, ts: Date.now() });
+      await broadcastPresence(postId, { username: who, avatar: p.avatar, seatId: null, mode: p.mode });
+    }
+  }
+  await realtime.send(channelRoom(postId), { type: 'design' });
+  return c.json<CustomSaveResponse>({ ok: true, design }, 200);
+});
+
+/** Makes (or finds) the caller's own custom room post. */
+api.post('/custom/create', async (c) => {
+  const username = context.username;
+  if (!username) return c.json<CustomCreateResponse>({ ok: false, reason: 'login-required' }, 401);
+  try {
+    const post = await createCustomPost(username);
+    return c.json<CustomCreateResponse>({ ok: true, url: post.url, reused: post.reused }, 200);
+  } catch (error) {
+    console.error('custom create failed', error);
+    return c.json<CustomCreateResponse>({ ok: false, reason: 'Could not create your room.' }, 500);
+  }
 });
 
 api.get('/npc-names', (c) => c.json({ names: [...NPC_NAMES] }, 200));

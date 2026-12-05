@@ -249,6 +249,9 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   train: [],
   greenhouse: GREENHOUSE_NPCS,
   lodge: LODGE_NPCS,
+  // A custom room's seats are its owner's to move, so no ambient buddy
+  // holds one: every seat in it is free for a real person.
+  custom: [],
 };
 
 export function npcsFor(layout: LayoutId): Npc[] {
