@@ -77,37 +77,37 @@ const PS = (n) => n * 1.5;
 const LS = (n) => n * 1.45;
 
 /** And the parlour's, from PARLOUR_SCALE. */
-const PS = (n) => n * 1.45;
+const QS = (n) => n * 1.45;
 
 /** And the stationery shop's, from PAPER_SCALE. */
-const PS = (n) => n * 1.45;
+const CS = (n) => n * 1.45;
 
 const PAPER_POSES = [
   // Up the shop from the spawn: the craft table, the checkout and the
   // paper wall in one frame, with the east glass lighting all three.
   // The view the room is sold on.
-  { name: 'room', pose: { x: PS(3.2), z: PS(2.6), yaw: -2.4, camYaw: -2.4, camPitch: -0.04, first: true } },
+  { name: 'room', pose: { x: CS(3.2), z: CS(2.6), yaw: -2.4, camYaw: -2.4, camPitch: -0.04, first: true } },
   // The paper wall close enough to read a slot: three racks, the blue
   // dividers and thirty-six notebooks.
-  { name: 'paperwall', pose: { x: PS(-3.8), z: PS(-1.4), yaw: Math.PI, camYaw: Math.PI, camPitch: 0.02, first: true } },
+  { name: 'paperwall', pose: { x: CS(-3.8), z: CS(-1.4), yaw: Math.PI, camYaw: Math.PI, camPitch: 0.02, first: true } },
   // The letter desks against the east glass, looking out at the street.
-  { name: 'letters', pose: { x: PS(3.6), z: PS(-1.8), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.04, first: true } },
+  { name: 'letters', pose: { x: CS(3.6), z: CS(-1.8), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.04, first: true } },
   // The craft table from its north side, close enough to read a desk kit.
-  { name: 'craft', pose: { x: PS(0), z: PS(-2.0), yaw: 0, camYaw: 0, camPitch: -0.14, first: true } },
+  { name: 'craft', pose: { x: CS(0), z: CS(-2.0), yaw: 0, camYaw: 0, camPitch: -0.14, first: true } },
   // The checkout and the wrapping station.
-  { name: 'checkout', pose: { x: PS(-0.1), z: PS(-1.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.02, first: true } },
+  { name: 'checkout', pose: { x: CS(-0.1), z: CS(-1.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.02, first: true } },
   // The journal lounge and the entry rack, which is what a player walks
   // past on the way in.
-  { name: 'entry', pose: { x: PS(-3.0), z: PS(3.3), yaw: -2.7, camYaw: -2.7, camPitch: -0.03, first: true } },
+  { name: 'entry', pose: { x: CS(-3.0), z: CS(3.3), yaw: -2.7, camYaw: -2.7, camPitch: -0.03, first: true } },
   // The pen-testing counter and its pegboard, on the east wall.
-  { name: 'pens', pose: { x: PS(3.4), z: PS(1.6), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.03, first: true } },
+  { name: 'pens', pose: { x: CS(3.4), z: CS(1.6), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.03, first: true } },
   // And one from outside the avatar, because how big a study buddy is
   // against its own chair is only visible from behind it.
-  { name: 'third', pose: { x: PS(0), z: PS(2.2), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
+  { name: 'third', pose: { x: CS(0), z: CS(2.2), yaw: Math.PI, camYaw: 0.6, camPitch: -0.12, dist: 4.2, first: false } },
   // From outside the east glass, looking in. This is the one view that
   // proves the wall fade: the camera is out on the pavement and the
   // shopfront it is looking through has to be gone.
-  { name: 'outside', pose: { x: PS(4.6), z: PS(0.2), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.14, dist: 9.0, first: false } },
+  { name: 'outside', pose: { x: CS(4.6), z: CS(0.2), yaw: 1.5708, camYaw: 1.5708, camPitch: -0.14, dist: 9.0, first: false } },
 ];
 
 const LODGE_POSES = [
@@ -128,42 +128,6 @@ const LODGE_POSES = [
 ];
 
 /**
-  // The parlour is laid out in its spec's metres multiplied through by
-  paper: PAPER_POSES,
-  // PARLOUR_SCALE, so these views are written in the plan's own numbers
-  // and scaled the same way.
-  parlour: [
-    // What a player walks into: the middle of the room looking north at
-    // the gelato case, the menu boards and the service counter.
-    { name: 'room', pose: { x: 0, z: PS(1.9), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
-    // The case close enough to count the twelve pans.
-    { name: 'gelato', pose: { x: PS(-3.4), z: PS(-1.1), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.08, first: true } },
-    // The soda fountain, the mixer and the back bar.
-    { name: 'fountain', pose: { x: PS(2.4), z: PS(-0.6), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
-    // The street glazing: four window desks, four lamps, the awning and
-    // the sidewalk beyond.
-    { name: 'windows', pose: { x: PS(3.1), z: PS(-0.8), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.04, first: true } },
-    // The booth, from the aisle, with both benches and the pendants.
-    { name: 'booth', pose: { x: PS(-2.4), z: PS(0.5), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.05, first: true } },
-    // The shared table across its long axis and off-square, so three
-    // chairs, the top and the east glazing land in the same frame.
-    { name: 'table', pose: { x: PS(-2.3), z: PS(-1.5), yaw: 1.1, camYaw: 1.1, camPitch: -0.08, first: true } },
-    // The quiet desks and the stool counter, the two south-east zones.
-    { name: 'quiet', pose: { x: PS(0.7), z: PS(1.6), yaw: 0, camYaw: 0, camPitch: -0.1, first: true } },
-    { name: 'stools', pose: { x: PS(2.6), z: PS(2.6), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.05, first: true } },
-    // The entry, the mat, the queue rail and the sign beside the door.
-    { name: 'entry', pose: { x: PS(-1.9), z: PS(1.9), yaw: 0.9, camYaw: 0.9, camPitch: -0.05, first: true } },
-    // And one from behind the buddy: how big a study animal is against
-    // its own chair is only visible from outside it.
-    { name: 'third', pose: { x: PS(0.1), z: PS(1.7), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.12, dist: 4.4, first: false } },
-    // The camera out in the street, looking back in through the glazing.
-    // The east wall, its three windows, the awning and the sidewalk all
-    // have to fade together, or this frame is a pavement.
-    { name: 'outside', pose: { x: PS(3.2), z: PS(-0.8), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.06, dist: 9.0, first: false } },
-    // And the same question from over the ceiling, which is the view the
-    // spec's three-quarter cutaway actually is.
-    { name: 'cutaway', pose: { x: 0, z: PS(1.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.8, dist: 9.0, first: false } },
-  ],
  * The observatory's views.
  *
  * Written in plain metres, because the gallery is built at OBS_SCALE 1
@@ -266,6 +230,42 @@ const VINYL_POSES = [
 
 const POSES = {
   vinyl: VINYL_POSES,
+  paper: PAPER_POSES,
+  // The parlour is laid out in its spec's metres multiplied through by
+  // PARLOUR_SCALE, so these views are written in the plan's own numbers
+  // and scaled the same way.
+  parlour: [
+    // What a player walks into: the middle of the room looking north at
+    // the gelato case, the menu boards and the service counter.
+    { name: 'room', pose: { x: 0, z: QS(1.9), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
+    // The case close enough to count the twelve pans.
+    { name: 'gelato', pose: { x: QS(-3.4), z: QS(-1.1), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.08, first: true } },
+    // The soda fountain, the mixer and the back bar.
+    { name: 'fountain', pose: { x: QS(2.4), z: QS(-0.6), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.05, first: true } },
+    // The street glazing: four window desks, four lamps, the awning and
+    // the sidewalk beyond.
+    { name: 'windows', pose: { x: QS(3.1), z: QS(-0.8), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.04, first: true } },
+    // The booth, from the aisle, with both benches and the pendants.
+    { name: 'booth', pose: { x: QS(-2.4), z: QS(0.5), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.05, first: true } },
+    // The shared table across its long axis and off-square, so three
+    // chairs, the top and the east glazing land in the same frame.
+    { name: 'table', pose: { x: QS(-2.3), z: QS(-1.5), yaw: 1.1, camYaw: 1.1, camPitch: -0.08, first: true } },
+    // The quiet desks and the stool counter, the two south-east zones.
+    { name: 'quiet', pose: { x: QS(0.7), z: QS(1.6), yaw: 0, camYaw: 0, camPitch: -0.1, first: true } },
+    { name: 'stools', pose: { x: QS(2.6), z: QS(2.6), yaw: Math.PI / 2, camYaw: Math.PI / 2, camPitch: -0.05, first: true } },
+    // The entry, the mat, the queue rail and the sign beside the door.
+    { name: 'entry', pose: { x: QS(-1.9), z: QS(1.9), yaw: 0.9, camYaw: 0.9, camPitch: -0.05, first: true } },
+    // And one from behind the buddy: how big a study animal is against
+    // its own chair is only visible from outside it.
+    { name: 'third', pose: { x: QS(0.1), z: QS(1.7), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.12, dist: 4.4, first: false } },
+    // The camera out in the street, looking back in through the glazing.
+    // The east wall, its three windows, the awning and the sidewalk all
+    // have to fade together, or this frame is a pavement.
+    { name: 'outside', pose: { x: QS(3.2), z: QS(-0.8), yaw: -Math.PI / 2, camYaw: -Math.PI / 2, camPitch: -0.06, dist: 9.0, first: false } },
+    // And the same question from over the ceiling, which is the view the
+    // spec's three-quarter cutaway actually is.
+    { name: 'cutaway', pose: { x: 0, z: QS(1.2), yaw: Math.PI, camYaw: Math.PI, camPitch: -0.8, dist: 9.0, first: false } },
+  ],
   teahouse: TEAHOUSE_POSES,
   lodge: LODGE_POSES,
   observatory: OBSERVATORY_POSES,
