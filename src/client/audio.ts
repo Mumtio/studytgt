@@ -1160,12 +1160,50 @@ const PARLOUR_SCORE: Score = {
   phrase: 0.34,
 };
 
+/**
+ * The Paper Corner: the brightest of the set, and the one with a street
+ * outside it.
+ *
+ * Page 15 asks for an "optional gentle instrumental, no vocals", and
+ * page 01 for Japanese-inspired paper goods on an overcast morning. So
+ * this is the only score in the game built on a pentatonic scale --
+ * D, E, F sharp, A, B, with no fourth and no seventh, which is what
+ * stops it resolving anywhere and keeps it from sounding like a tune
+ * you are meant to follow.
+ *
+ * Six bars, so the phrase is longer than anyone counts, at 66: slower
+ * than the park, a shade quicker than the lodge, because a shop has
+ * people moving through it and a fireside does not.
+ *
+ * Almost no crackle, unlike the lodge. Vinyl hiss reads as a fire under
+ * a timber roof; in a room with a glass wall onto a street it reads as
+ * a fault, and this room already has a bed of its own -- page 15's
+ * STREET bus, window-filtered, running the whole time.
+ */
+const PAPER_SCORE: Score = {
+  bpm: 66,
+  chords: [
+    [293.66, 369.99, 440.0, 659.25], // Dadd9     D F# A E
+    [293.66, 369.99, 493.88, 659.25], // Bm11     D F# B E
+    [329.63, 392.0, 493.88, 587.33], // Gmaj9     E G B D
+    [293.66, 329.63, 440.0, 659.25], // Asus4     D E A E
+    [369.99, 440.0, 493.88, 659.25], // F#m7      F# A B E
+    [293.66, 392.0, 440.0, 587.33], // Gadd9      D G A D
+  ],
+  bass: [73.42, 61.74, 49.0, 55.0, 46.25, 49.0],
+  melody: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25],
+  crackle: 0.02,
+  kit: 0.3,
+  phrase: 0.3,
+};
+
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  paper: PAPER_SCORE,
   parlour: PARLOUR_SCORE,
   observatory: OBSERVATORY_SCORE,
   petal: PETAL_SCORE,

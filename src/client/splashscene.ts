@@ -156,6 +156,18 @@ const SHOTS = {
     eye: { x: 3.4, z: 4.0, swingX: 2.2, swingZ: 0.8, y: 2.6 },
     lap: { x: -0.4, z: 2.4, rx: 2.0, rz: 1.0 },
   },
+  paper: {
+    // From the south-west, looking across the craft table at the paper
+    // wall and the east glass: the racks, the public table, the
+    // checkout and the daylight coming in over the letter desks, all in
+    // one frame. A view down the length would be the quiet desks and a
+    // shopfront, which is the one wall of this room with nothing on it.
+    //
+    // In the shop's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(0.2, 1.4, -3.0),
+    eye: { x: -3.4, z: 6.6, swingX: 3.0, swingZ: 1.2, y: 2.9 },
+    lap: { x: -0.5, z: 2.2, rx: 2.6, rz: 1.2 },
+  },
 } as const;
 
 const WANDERER: Avatar = {

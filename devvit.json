@@ -68,6 +68,13 @@
         "endpoint": "/internal/menu/petal-create"
       },
       {
+        "label": "Study Together: open The Paper Corner",
+        "description": "Post the stationery shop, paper sorted and the street quiet outside",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/paper-create"
+      },
+      {
         "label": "Study Together: open Strawberry Scoop",
         "description": "Post the ice cream parlour, on a sunny summer afternoon",
         "location": "subreddit",

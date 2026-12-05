@@ -1018,7 +1018,8 @@ for (const theme of THEMES) {
     theme.layout === 'observatory' ||
     theme.layout === 'petal' ||
     theme.layout === 'teahouse' ||
-    theme.layout === 'parlour'
+    theme.layout === 'parlour' ||
+    theme.layout === 'paper'
   ) continue;
   const built = buildWorld(theme);
   ok(
@@ -1227,8 +1228,14 @@ for (const theme of THEMES) {
     LAYOUTS.parlour.camMinArm === 0.9,
     `parlour: camMinArm is ${LAYOUTS.parlour.camMinArm}, so the arm cannot clear its own furniture`
   );
+  // The paper corner lets the lens outside its walls rather than sealing
+  // it in, and is full of furniture, so the arm must come all the way in.
+  ok(
+    LAYOUTS.paper.camMinArm === 0.9,
+    `paper: camMinArm is ${LAYOUTS.paper.camMinArm}, so the arm cannot clear its own furniture`
+  );
   for (const [id, layout] of Object.entries(LAYOUTS)) {
-    if (id === 'greenhouse' || id === 'observatory' || id === 'petal' || id === 'parlour') continue;
+    if (id === 'greenhouse' || id === 'observatory' || id === 'petal' || id === 'parlour' || id === 'paper') continue;
     ok(
       layout.camMinArm === undefined,
       `${id}: has picked up a camMinArm it never asked for`
@@ -1276,6 +1283,32 @@ for (const theme of THEMES) {
       spawn.z <= c.max.z + 0.6
   );
   ok(!blockedAtSpawn, 'parlour: the spawn is inside the furniture');
+}
+
+/**
+ * A free-arm room has to be a room the camera can actually leave.
+ *
+ * `camFreeArm` stops furniture shortening the arm, which leaves the
+ * camera box as the only thing holding the lens in. If that box were
+ * inside the walls the lens could never get behind one, and a wall only
+ * fades once the lens is behind it -- so the player would be left
+ * staring at a solid wall from a camera jammed against it, which is the
+ * exact bug the flag exists to remove. The box must clear the walls.
+ */
+for (const [id, layout] of Object.entries(LAYOUTS)) {
+  if (layout.camFreeArm !== true) continue;
+  ok(
+    layout.camInside !== true,
+    `${id}: is both camFreeArm and camInside, so nothing can ever shorten its arm`
+  );
+  ok(
+    layout.camBounds.x > layout.bounds.x + 1 && layout.camBounds.z > layout.bounds.z + 1,
+    `${id}: camFreeArm but the camera box stops at the walls, so no wall can ever fade`
+  );
+  ok(
+    layout.camMinArm !== undefined,
+    `${id}: camFreeArm with no camMinArm, so the arm falls back to 45% of an unknown length`
+  );
 }
 
 console.log(`rooms ok: ${checks} checks across ${Object.keys(LAYOUTS).length} layouts`);

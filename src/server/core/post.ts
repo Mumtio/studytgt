@@ -192,6 +192,24 @@ export async function createParlourPost(): Promise<{
   return createRoomPost({ themeId: 'parlour' });
 }
 
+/**
+ * The Paper Corner, as one post.
+ *
+ * One room, not four. Page 01 of its spec makes OVERCAST MORNING the
+ * single default atmosphere and calls rainy morning an option on that
+ * same room rather than a room of its own -- page 14 is explicit that
+ * a preset change crossfades the sky and the lighting in place. Four
+ * posts would be four copies of one shop.
+ */
+export async function createPaperPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'paper' });
+}
+
 type RoomSet = {
   posts: { id: string; url: string; themeName: string }[];
   failed: string[];
