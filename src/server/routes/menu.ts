@@ -6,6 +6,7 @@ import {
   createParkPosts,
   createRoomPost,
   createTrainPost,
+  createWillowPost,
 } from '../core/post';
 
 export const menu = new Hono();
@@ -86,5 +87,19 @@ menu.post('/lodge-create', async (c) => {
   } catch (error) {
     console.error('lodge-create failed', error);
     return c.json<UiResponse>({ showToast: 'Could not create the lodge post.' }, 400);
+  }
+});
+
+/** The Willow Library: one reading room, one post. */
+menu.post('/willow-create', async (c) => {
+  try {
+    const post = await createWillowPost();
+    return c.json<UiResponse>(
+      { navigateTo: post.url, showToast: `Opened ${post.themeName}` },
+      200
+    );
+  } catch (error) {
+    console.error('willow-create failed', error);
+    return c.json<UiResponse>({ showToast: 'Could not create the library post.' }, 400);
   }
 });

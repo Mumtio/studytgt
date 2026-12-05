@@ -742,6 +742,12 @@ const CASTS: Record<LayoutId, RoomCast> = {
    */
   lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
   greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.6] },
+  /**
+   * The Willow Library's six named NPCs (page 10) arrive with the gameplay
+   * pass, after the room itself is signed off. The steam marker waits over
+   * the librarian's desk, in the room's scaled metres.
+   */
+  willow: { specs: [], steam: [1.3, 1.25, -4.8] },
 };
 
 export type ResidentWorld = {

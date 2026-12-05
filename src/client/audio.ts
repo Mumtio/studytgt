@@ -1072,6 +1072,9 @@ const SCORES: Record<LayoutId, Score> = {
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  // The Willow Library's own score comes with its audio pass (page 13);
+  // until the room is signed off it plays the original library's.
+  willow: LIBRARY_SCORE,
 };
 
 let score: Score = LIBRARY_SCORE;

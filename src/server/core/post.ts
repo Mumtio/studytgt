@@ -104,6 +104,19 @@ export async function createGreenhousePost(): Promise<{
   return createRoomPost({ themeId: 'greenhouse' });
 }
 
+/**
+ * The Willow Library, as one post. One room under one rainy afternoon: the
+ * spec's four times of day are not posted as four rooms.
+ */
+export async function createWillowPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'willow' });
+}
+
 export async function createTrainPost(): Promise<{
   id: string;
   url: string;

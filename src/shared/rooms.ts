@@ -365,7 +365,77 @@ export const LODGE_SEATS: Seat[] = [
   { id: 'quiet4', kind: 'chair', label: 'Quiet desk, fourth', x: 4.5 * LS, z: 4.95 * LS, ry: S, seatY: SEAT_PADDED, rest: { y: 0.752 * LS, drink: [4.37 * LS, 5.4 * LS], snack: [4.63 * LS, 5.4 * LS] } },
 ];
 
-export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge';
+/* ------------------------------------------------------------------ *
+ * The Willow Library.
+ *
+ * Dark academia on a rainy afternoon, from its environment spec. Like the
+ * lodge it is drawn in the spec's metres and set down larger, for the
+ * same reason: page 05's study chair seats at 0.45 m and the study
+ * buddies sit at 0.65, so every length is multiplied by one number and
+ * the proportions stay the spec's.
+ *
+ * One deliberate departure, recorded here because everything below
+ * depends on it: page 03 gives a 16 x 12 m footprint, and this room is
+ * built at 13 x 10 m. The player asked for a room that is not too big --
+ * realistic and cosy to study in -- and at 16 x 12 x 1.45 the shell would
+ * be 23 world units across, a third larger than the original library.
+ * Every asset keeps the count and the dimensions pages 04-08 give, every
+ * zone keeps its place on the plan relative to the others, and only the
+ * empty floor between them is taken in. 13 x 10 x 1.45 is 18.9 x 14.5,
+ * which is the original library's own size.
+ * ------------------------------------------------------------------ */
+
+export const WILLOW_SCALE = 1.45;
+const WS = WILLOW_SCALE;
+
+/** Half the library's inner footprint, in the spec's metres. */
+export const WILLOW_IX = 6.5;
+export const WILLOW_IZ = 5;
+
+/*
+ * Seat heights, measured off what client/willow.ts builds: the study and
+ * carrel chairs share one frame with its cushion top at 0.47 m, the
+ * tufted armchairs and the fireplace chairs sit at 0.45.
+ */
+const W_CHAIR = 0.47 * WS;
+const W_ARM = 0.45 * WS;
+
+/**
+ * Eighteen usable seats, zone by zone as page 03 counts them: 4 window
+ * desks, 2 reading nook, 6 long study table, 2 fireplace lounge, 4 quiet
+ * carrels. The stacks, the librarian and the entry carry none.
+ */
+export const WILLOW_SEATS: Seat[] = [
+  // 05 Long study table, 3.6 m of walnut in the middle of the room: three
+  // chairs a side.
+  { id: 'tbl1', kind: 'chair', label: 'Long table, north west', x: -1.2 * WS, z: -1.4 * WS, ry: S, seatY: W_CHAIR },
+  { id: 'tbl2', kind: 'chair', label: 'Long table, north middle', x: 0, z: -1.4 * WS, ry: S, seatY: W_CHAIR },
+  { id: 'tbl3', kind: 'chair', label: 'Long table, north east', x: 1.2 * WS, z: -1.4 * WS, ry: S, seatY: W_CHAIR },
+  { id: 'tbl4', kind: 'chair', label: 'Long table, south west', x: -1.2 * WS, z: 0.2 * WS, ry: N, seatY: W_CHAIR },
+  { id: 'tbl5', kind: 'chair', label: 'Long table, south middle', x: 0, z: 0.2 * WS, ry: N, seatY: W_CHAIR },
+  { id: 'tbl6', kind: 'chair', label: 'Long table, south east', x: 1.2 * WS, z: 0.2 * WS, ry: N, seatY: W_CHAIR },
+  // 03 Window desks: four under the two northern arched windows on the
+  // east wall, every chair facing the rain.
+  { id: 'win1', kind: 'chair', label: 'Window desk, first', x: 5.63 * WS, z: -4.2 * WS, ry: E, seatY: W_CHAIR },
+  { id: 'win2', kind: 'chair', label: 'Window desk, second', x: 5.63 * WS, z: -3.1 * WS, ry: E, seatY: W_CHAIR },
+  { id: 'win3', kind: 'chair', label: 'Window desk, third', x: 5.63 * WS, z: -2.0 * WS, ry: E, seatY: W_CHAIR },
+  { id: 'win4', kind: 'chair', label: 'Window desk, fourth', x: 5.63 * WS, z: -0.9 * WS, ry: E, seatY: W_CHAIR },
+  // 04 Reading nook: two tufted armchairs against the west wall.
+  { id: 'nook1', kind: 'armchair', label: 'Reading nook, north armchair', x: -5.95 * WS, z: -1.75 * WS, ry: E, seatY: W_ARM },
+  { id: 'nook2', kind: 'armchair', label: 'Reading nook, south armchair', x: -5.95 * WS, z: 0.35 * WS, ry: E, seatY: W_ARM },
+  // 06 Fireplace lounge: two green chairs angled in at the hearth from
+  // either side, so neither stands in front of it.
+  { id: 'hearth1', kind: 'armchair', label: 'Fireplace chair, north', x: 4.5 * WS, z: 0.2 * WS, ry: 0.865, seatY: W_ARM },
+  { id: 'hearth2', kind: 'armchair', label: 'Fireplace chair, south', x: 4.5 * WS, z: 2.5 * WS, ry: Math.PI - 0.865, seatY: W_ARM },
+  // 08 Quiet carrels: four along the south wall, each facing its own
+  // cork-lined partition.
+  { id: 'carrel1', kind: 'chair', label: 'Quiet carrel 1', x: -1.5 * WS, z: 4.1 * WS, ry: S, seatY: W_CHAIR },
+  { id: 'carrel2', kind: 'chair', label: 'Quiet carrel 2', x: -0.5 * WS, z: 4.1 * WS, ry: S, seatY: W_CHAIR },
+  { id: 'carrel3', kind: 'chair', label: 'Quiet carrel 3', x: 0.5 * WS, z: 4.1 * WS, ry: S, seatY: W_CHAIR },
+  { id: 'carrel4', kind: 'chair', label: 'Quiet carrel 4', x: 1.5 * WS, z: 4.1 * WS, ry: S, seatY: W_CHAIR },
+];
+
+export type LayoutId = 'library' | 'park' | 'train' | 'greenhouse' | 'lodge' | 'willow';
 
 export type Layout = {
   id: LayoutId;
@@ -559,6 +629,41 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
       { name: 'ALCOVE', x: 7.2 * LS, z: 2.0 * LS },
       { name: 'ENTRY', x: -6.2 * LS, z: 5.4 * LS },
       { name: 'QUIET', x: 2.0 * LS, z: 5.3 * LS },
+    ],
+  }),
+  willow: mkLayout('willow', WILLOW_SEATS, {
+    // The inner faces of the shell, less the player's own radius.
+    bounds: { x: (WILLOW_IX - 0.4) * WS, z: (WILLOW_IZ - 0.4) * WS },
+    /*
+     * Wider and taller than the room, on purpose, and not camInside.
+     *
+     * The camera is allowed out through a wall rather than folding up
+     * against it, and the wall it is looking through fades -- with the
+     * bookcases, windows, hearth and carrels mounted on it. Three metres
+     * of slack each side; the courtyard wall outside the east windows
+     * stands beyond that, so the lens can never end up inside the brick.
+     */
+    camBounds: { x: (WILLOW_IX + 3) * WS, z: (WILLOW_IZ + 3) * WS, minY: 0.9, maxY: 8.6 },
+    /*
+     * The middle of the room, not the door.
+     *
+     * Page 03 puts the door in the south-west corner; the player asked
+     * for the entry point to be mid-room. Here, on the open floor between
+     * the long table and the carrels, facing north, the first view takes
+     * in the table, the librarian's desk, the stacks and the rain at the
+     * east windows at once.
+     */
+    spawn: { x: -0.3 * WS, z: 2.3 * WS, yaw: N },
+    fallback: { x: -3.2 * WS, z: 2.4 * WS },
+    places: [
+      { name: 'STACKS', x: -3.9 * WS, z: -4.3 * WS },
+      { name: 'DESK', x: 0.9 * WS, z: -3.3 * WS },
+      { name: 'WINDOWS', x: 5.6 * WS, z: -2.6 * WS },
+      { name: 'NOOK', x: -5.6 * WS, z: -0.7 * WS },
+      { name: 'TABLE', x: 0, z: -0.6 * WS },
+      { name: 'HEARTH', x: 4.9 * WS, z: 1.35 * WS },
+      { name: 'CARRELS', x: 0, z: 4.3 * WS },
+      { name: 'ENTRY', x: -4.9 * WS, z: 4.3 * WS },
     ],
   }),
 };
@@ -832,6 +937,54 @@ export const LODGE_PALETTE = {
   /** UI focus / selection. */
   focus: 0xf0a6a5,
 } as const;
+
+/**
+ * The Willow Library's locked colour contract: the sixteen tokens off
+ * page 02 of its spec (and Willow_Library_palette.json), verbatim, in
+ * the spec's own order.
+ *
+ * "Base colors locked. Lighting is separate. Do not substitute or
+ * regenerate." Nothing in client/willow.ts picks a colour of its own:
+ * everything names a token, and the few values the spec defines on its
+ * asset pages (food HEXes, NPC outfits) stay beside the asset that uses
+ * them. Page 02's hierarchy, which the build is composed to: 45% walnut
+ * and shadow, 25% parchment and cream, 17% forest green, 8% burgundy,
+ * 5% brass.
+ */
+export const WILLOW_PALETTE = Object.freeze({
+  /** Primary wall / envelope. */
+  wall: 0xd7c5a4,
+  /** Secondary wall / panel. */
+  panel: 0x7d302f,
+  /** Floor base. */
+  floor: 0x614637,
+  /** Main wood / structural. */
+  wood: 0x382922,
+  /** Furniture wood / secondary. */
+  wood2: 0x79533c,
+  /** Metal / hardware. */
+  metal: 0xa78a52,
+  /** Main textile. */
+  textile: 0x244b3d,
+  /** Secondary textile. */
+  textile2: 0xa36b55,
+  /** Accent / focal. */
+  accent: 0xb8474a,
+  /** Foliage / landscape. */
+  leaf: 0x46624a,
+  /** Paper / ceramic light. */
+  paper: 0xf4e8cf,
+  /** Deep shadow / outline. */
+  shadow: 0x201d20,
+  /** Exterior / sky. */
+  sky: 0x536b83,
+  /** Warm light emission. */
+  warm: 0xffd49a,
+  /** Cool light emission. */
+  cool: 0xb4cfe3,
+  /** UI focus / selection. */
+  focus: 0x8ddfc3,
+} as const);
 
 function parkTheme(
   id: string,
@@ -1158,6 +1311,63 @@ export const THEMES: Theme[] = [
     fog: 0x7e97af,
     outside: 'snow',
     accent: LODGE_PALETTE.accent,
+  },
+  {
+    id: 'willow',
+    name: 'The Willow Library',
+    blurb:
+      'A quiet old reading library. Rain down tall arched windows, green banker lamps over open books, and a small fire keeping the room warm.',
+    layout: 'willow',
+    // Shaded, not outlined: walnut and burgundy inside an ink line read as
+    // a cartoon. The room is carried by lamp pools falling off into dark
+    // wood, which only shading gives.
+    look: 'pixel',
+    /**
+     * RAINY AFTERNOON, the spec's default atmosphere, as a preset.
+     *
+     * Page 13: window ambient #B4CFE3 at 0.35, ceiling ambient 0.24,
+     * overcast with no direct sun shafts. Those two belong to the room as a
+     * whole and are here; the banker lamps (#FFD49A 0.75, 0.8 m pools)
+     * and the fire (#FFD49A 0.45, 1.6 m, 2% drift) are point lights and
+     * light masks in client/willow.ts, where their radii can be the
+     * spec's. The key comes in low from the east because that is where the
+     * glass is; there is no sun, so it is cool and weak.
+     */
+    light: {
+      time: 'afternoon',
+      sunElev: 22,
+      sunBearing: 90,
+      sunColor: WILLOW_PALETTE.cool,
+      // Raised from page 13's 0.35 / 0.24 after looking: those are relative
+      // weights, and on this room's 45% walnut-and-shadow palette they left
+      // the wainscot and chairs as silhouettes. The order is kept -- window
+      // light over ceiling ambient, both well under the lamps.
+      key: 0.55,
+      ambient: 0.36,
+      hemiSky: WILLOW_PALETTE.cool,
+      // The bounce comes off the parquet, not off the near-black shadow
+      // token, which would turn every underside to soot.
+      hemiGround: WILLOW_PALETTE.floor,
+      hemi: 0.8,
+      fillColor: WILLOW_PALETTE.warm,
+      fill: 0.36,
+      lantern: 1,
+      // A touch over 1.0, and no more: the brief is dull and contrastive,
+      // and exposure lifts every surface at once.
+      exposure: 1.1,
+    },
+    floor: WILLOW_PALETTE.floor,
+    rug: WILLOW_PALETTE.panel,
+    wall: WILLOW_PALETTE.wall,
+    wainscot: WILLOW_PALETTE.wood,
+    wood: WILLOW_PALETTE.wood,
+    wood2: WILLOW_PALETTE.wood2,
+    // Overcast rain over a brick courtyard: the exterior token at the top,
+    // greying down. Atmosphere, not a surface, so outside the locked set.
+    sky: [0x45586b, 0x536b83, 0x6a7d8e],
+    fog: 0x3a4653,
+    outside: 'rain',
+    accent: WILLOW_PALETTE.accent,
   },
 ];
 
