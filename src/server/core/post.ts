@@ -177,6 +177,21 @@ export async function createTeahousePost(): Promise<{
   return createRoomPost({ themeId: 'teahouse' });
 }
 
+/**
+ * Strawberry Scoop, as one post.
+ *
+ * One room again: page 01 of its spec makes SUNNY SUMMER AFTERNOON the
+ * default and calls the shower an option rather than a second parlour.
+ */
+export async function createParlourPost(): Promise<{
+  id: string;
+  url: string;
+  themeName: string;
+  reused: boolean;
+}> {
+  return createRoomPost({ themeId: 'parlour' });
+}
+
 type RoomSet = {
   posts: { id: string; url: string; themeName: string }[];
   failed: string[];

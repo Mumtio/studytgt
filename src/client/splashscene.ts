@@ -145,6 +145,17 @@ const SHOTS = {
     eye: { x: -6.0, z: 11.0, swingX: 3.8, swingZ: 1.5, y: 3.2 },
     lap: { x: -5.0, z: 5.4, rx: 3.0, rz: 2.0 },
   },
+  parlour: {
+    // From the south-east, looking across the shared table at the
+    // gelato case: the case, the menu boards, the booths beyond and the
+    // street glazing down the right of frame, all in one shot. A view
+    // along the windows would be four desks and a wall.
+    //
+    // In the parlour's scaled metres, the same ones its seats are in.
+    target: new THREE.Vector3(-4.2, 1.3, -4.3),
+    eye: { x: 3.4, z: 4.0, swingX: 2.2, swingZ: 0.8, y: 2.6 },
+    lap: { x: -0.4, z: 2.4, rx: 2.0, rz: 1.0 },
+  },
 } as const;
 
 const WANDERER: Avatar = {
@@ -167,6 +178,9 @@ function castFor(theme: Theme): { seat: string; look: Avatar }[] {
   if (theme.layout === 'greenhouse') return [];
   // Nor the lodge's, for the same reason: the room is signed off first.
   if (theme.layout === 'lodge') return [];
+  // Nor the parlour's: page 11 specifies six, and the room is signed
+  // off before they are built.
+  if (theme.layout === 'parlour') return [];
   // Nor the observatory's: page 11 names six, and they come with the
   // gameplay pass once the gallery itself has been signed off.
   if (theme.layout === 'observatory') return [];

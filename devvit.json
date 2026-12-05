@@ -68,6 +68,13 @@
         "endpoint": "/internal/menu/petal-create"
       },
       {
+        "label": "Study Together: open Strawberry Scoop",
+        "description": "Post the ice cream parlour, on a sunny summer afternoon",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/parlour-create"
+      },
+      {
         "label": "Study Together: open Snowfall Lodge",
         "description": "Post the alpine reading lodge, hearth lit and snow falling",
         "location": "subreddit",

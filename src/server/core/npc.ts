@@ -249,6 +249,9 @@ const BY_LAYOUT: Record<LayoutId, Npc[]> = {
   train: [],
   greenhouse: GREENHOUSE_NPCS,
   lodge: LODGE_NPCS,
+  // Page 11 names six for the parlour; they arrive with the gameplay
+  // pass, after the room itself has been signed off.
+  parlour: [],
   // Page 11 names six for the gallery; they arrive with the gameplay
   // pass, after the room itself has been signed off.
   observatory: [],

@@ -742,6 +742,16 @@ const CASTS: Record<LayoutId, RoomCast> = {
    * The steam marker is parked over the service cabinet's flask recess,
    * which is where it will belong once there is an attendant to pour one.
    */
+  /**
+   * The parlour's six named NPCs are specified on page 11 but not built
+   * yet: the room is modelled and signed off first, and the cast comes
+   * with the gameplay pass. An empty cast is a quiet shop, not a crash.
+   *
+   * The steam marker is parked over the mixer, and will stay unused:
+   * page 16's location rule is that "cold desserts must not emit
+   * steam", and the only warm thing on the menu is an iced coffee.
+   */
+  parlour: { specs: [], steam: [1.5, 1.9, -7.5] },
   train: { specs: [], steam: [8.9, 1.2, -1.4] },
   /**
    * The steam marker stands over the cocoa station's kettle. Page 11's

@@ -1,6 +1,7 @@
 import type { Theme } from '../shared/rooms';
 import { buildGreenhouse } from './greenhouse';
 import { buildLodge } from './lodge';
+import { buildParlour } from './parlour';
 import { buildObservatory } from './observatory';
 import { buildPark } from './park';
 import { buildPetal } from './petal';
@@ -19,6 +20,7 @@ export function buildWorld(theme: Theme): RoomBuild {
   // avatar added to it afterwards — is made through mats.ts and reads this.
   setShading(theme.look === 'storybook' ? 'toon' : 'standard');
   if (theme.layout === 'park') return buildPark(theme);
+  if (theme.layout === 'parlour') return buildParlour(theme);
   if (theme.layout === 'train') return buildTrain(theme);
   if (theme.layout === 'greenhouse') return buildGreenhouse(theme);
   if (theme.layout === 'lodge') return buildLodge(theme);

@@ -1017,7 +1017,8 @@ for (const theme of THEMES) {
     theme.layout === 'greenhouse' ||
     theme.layout === 'observatory' ||
     theme.layout === 'petal' ||
-    theme.layout === 'teahouse'
+    theme.layout === 'teahouse' ||
+    theme.layout === 'parlour'
   ) continue;
   const built = buildWorld(theme);
   ok(
@@ -1057,6 +1058,96 @@ for (const theme of THEMES) {
   // A01's three main panels and the two small east side panels.
   ok(panes === 5, `observatory: ${panes} acrylic panes, expected 5`);
   ok(named > 0, 'observatory: nothing outside is tied to a wall, so the reef will not fade');
+}
+
+/**
+ * The parlour is the second glazed room, and it is glazed for the same
+ * reason the conservatory is: a shop with a street window is meant to
+ * be looked into from the sidewalk. Three windows, a glass door, the
+ * display hood, the jars and the shelves travel in `glaze`; so does
+ * everything outside -- the pavement, the kerb, the awning, the
+ * planters -- because a solid sidewalk hides exactly what the faded
+ * wall just revealed.
+ *
+ * The same two failures are checked: a pane slipping back into `shell`,
+ * and a pane matching no panel at all.
+ */
+{
+  const theme = THEMES.find((t) => t.layout === 'parlour');
+  ok(theme !== undefined, 'parlour: no theme is set in it');
+  const parlour = buildWorld(theme);
+  const glaze = parlour.glaze ?? [];
+  ok(glaze.length > 0, 'parlour: no glazing is registered to fade with the walls');
+
+  const shellSet = new Set(parlour.shell ?? []);
+  for (const mesh of glaze) {
+    ok(!shellSet.has(mesh), 'parlour: a pane is in `shell` too, which forces glass opaque');
+    ok(
+      mesh.material.transparent === true,
+      'parlour: a pane is not transparent, so it will never fade'
+    );
+  }
+
+  const layout = LAYOUTS.parlour;
+  const ceiling = parlour.ceilingY ?? 2.2;
+  parlour.group.updateMatrixWorld(true);
+  const bySide = new Map();
+  for (const mesh of parlour.shell ?? []) {
+    if (!mesh.isMesh) continue;
+    const box = new THREE.Box3().setFromObject(mesh);
+    if (box.max.y < 0.4) continue;
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    const side =
+      box.min.y > ceiling
+        ? 'up'
+        : Math.abs(cx) / layout.bounds.x > Math.abs(cz) / layout.bounds.z
+          ? cx > 0 ? 'e' : 'w'
+          : cz > 0 ? 's' : 'n';
+    const seen = bySide.get(side);
+    if (seen) seen.union(box);
+    else bySide.set(side, box.clone());
+  }
+  ok(bySide.has('up'), 'parlour: the ceiling is not grouped as overhead structure');
+  for (const side of ['n', 's', 'e', 'w']) {
+    ok(bySide.has(side), `parlour: the ${side} wall is not a fadeable panel`);
+  }
+
+  const at = new THREE.Vector3();
+  let named = 0;
+  const sides = new Set(['n', 's', 'e', 'w']);
+  for (const mesh of glaze) {
+    const side = mesh.userData.glazeSide;
+    if (side !== undefined) {
+      named += 1;
+      ok(sides.has(side), `parlour: glazing names side "${side}", which is not a wall`);
+      ok(
+        mesh.renderOrder < 0,
+        'parlour: a street piece has no renderOrder, so it can sort over the room'
+      );
+      continue;
+    }
+    // Glass proper: restrained alpha, and no depth write, or the panes
+    // occlude the room they are meant to show.
+    ok(
+      mesh.material.opacity > 0 && mesh.material.opacity < 1,
+      `parlour: a pane at opacity ${mesh.material.opacity} is not glass`
+    );
+    ok(mesh.material.depthWrite === false, 'parlour: a pane writes depth, so it hides the room');
+    at.setFromMatrixPosition(mesh.matrixWorld);
+    let matched = false;
+    for (const box of bySide.values()) {
+      if (box.containsPoint(at) || box.distanceToPoint(at) <= 0.35) {
+        matched = true;
+        break;
+      }
+    }
+    ok(
+      matched,
+      `parlour: a pane at ${at.x.toFixed(1)}, ${at.y.toFixed(1)}, ${at.z.toFixed(1)} belongs to no wall, so it will never fade`
+    );
+  }
+  ok(named > 0, 'parlour: nothing outside is tied to a wall, so the street stays solid');
 }
 
 /**
@@ -1129,13 +1220,62 @@ for (const theme of THEMES) {
     LAYOUTS.petal.camMinArm === 0.9,
     `petal: camMinArm is ${LAYOUTS.petal.camMinArm}, so the arm cannot clear its own furniture`
   );
+  // And the parlour, for the same reason: it is a glazed room the camera
+  // is meant to look into from the street, so it is not camInside, and a
+  // room with twenty seats in it needs the arm to come all the way in.
+  ok(
+    LAYOUTS.parlour.camMinArm === 0.9,
+    `parlour: camMinArm is ${LAYOUTS.parlour.camMinArm}, so the arm cannot clear its own furniture`
+  );
   for (const [id, layout] of Object.entries(LAYOUTS)) {
-    if (id === 'greenhouse' || id === 'observatory' || id === 'petal') continue;
+    if (id === 'greenhouse' || id === 'observatory' || id === 'petal' || id === 'parlour') continue;
     ok(
       layout.camMinArm === undefined,
       `${id}: has picked up a camMinArm it never asked for`
     );
   }
+}
+
+/**
+ * The same two promises for the parlour: something solid under every one
+ * of its twenty seats, and solid enough that the camera counts it.
+ */
+{
+  const theme = THEMES.find((t) => t.layout === 'parlour');
+  const parlour = buildWorld(theme);
+  for (const seat of LAYOUTS.parlour.seats) {
+    const under = parlour.colliders.filter(
+      (c) =>
+        c.max.y >= 0.35 &&
+        seat.x >= c.min.x - 0.02 &&
+        seat.x <= c.max.x + 0.02 &&
+        seat.z >= c.min.z - 0.02 &&
+        seat.z <= c.max.z + 0.02
+    );
+    ok(under.length > 0, `parlour/${seat.id}: nothing solid where the seat is`);
+    ok(
+      under.some((c) => c.max.x - c.min.x >= 0.62 || c.max.z - c.min.z >= 0.62),
+      `parlour/${seat.id}: the camera ignores everything at this seat and will fly into it`
+    );
+  }
+  // Twenty anchors and no more: page 18's first layout check.
+  ok(
+    LAYOUTS.parlour.seats.length === 20,
+    `parlour: ${LAYOUTS.parlour.seats.length} seats, and the spec fixes 20`
+  );
+  ok(parlour.seats.length === 20, 'parlour: not every seat anchor was placed');
+  // Page 03 asks for 1.2 m clear primary routes. The spawn is in the
+  // middle of the room, so it is the one point that must be open.
+  const spawn = LAYOUTS.parlour.spawn;
+  const blockedAtSpawn = parlour.colliders.some(
+    (c) =>
+      c.max.y >= 0.35 &&
+      spawn.x >= c.min.x - 0.6 &&
+      spawn.x <= c.max.x + 0.6 &&
+      spawn.z >= c.min.z - 0.6 &&
+      spawn.z <= c.max.z + 0.6
+  );
+  ok(!blockedAtSpawn, 'parlour: the spawn is inside the furniture');
 }
 
 console.log(`rooms ok: ${checks} checks across ${Object.keys(LAYOUTS).length} layouts`);

@@ -1127,12 +1127,46 @@ const PETAL_SCORE: Score = {
   phrase: 0.46,
 };
 
+
+/**
+ * The parlour: page 15's "optional retro-inspired instrumental, no
+ * vocals", which for a 1950s soda fountain is the doo-wop turnaround --
+ * I vi IV V, eight bars, in C. Rootless close voicings like the
+ * library's, a little quicker, and more vinyl hiss than anywhere else
+ * in the game, because the sound this room is imitating arrived on a
+ * record. Page 15 caps MUSIC at -30 dB, so it sits under the freezer
+ * hum rather than over it.
+ *
+ * Provisional, and deliberately so: the room is signed off before its
+ * audio pass, and the five buses page 15 specifies (ROOM, STREET,
+ * RAIN_EXT, SCOOP, MIXER) are that pass's work.
+ */
+const PARLOUR_SCORE: Score = {
+  bpm: 84,
+  chords: [
+    [329.63, 392.0, 493.88, 587.33], // Cmaj9  E G B D
+    [329.63, 392.0, 493.88, 523.25], // Am9    E G B C
+    [329.63, 349.23, 440.0, 523.25], // Fmaj7  E F A C
+    [329.63, 392.0, 493.88, 587.33], // G13    E G B D
+    [329.63, 392.0, 493.88, 587.33], // Cmaj9
+    [329.63, 392.0, 493.88, 523.25], // Am9
+    [329.63, 349.23, 440.0, 523.25], // Fmaj7
+    [329.63, 392.0, 466.16, 587.33], // G7sus  E G Bb D
+  ],
+  bass: [65.41, 55.0, 43.65, 49.0, 65.41, 55.0, 43.65, 49.0],
+  melody: [523.25, 587.33, 659.25, 783.99, 880.0],
+  crackle: 0.16,
+  kit: 0.68,
+  phrase: 0.34,
+};
+
 const SCORES: Record<LayoutId, Score> = {
   library: LIBRARY_SCORE,
   park: PARK_SCORE,
   train: TRAIN_SCORE,
   greenhouse: GREENHOUSE_SCORE,
   lodge: LODGE_SCORE,
+  parlour: PARLOUR_SCORE,
   observatory: OBSERVATORY_SCORE,
   petal: PETAL_SCORE,
   // Page 15 specifies the teahouse's six buses (POND, BREEZE, RAIN_EXT,
