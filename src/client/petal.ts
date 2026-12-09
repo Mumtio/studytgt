@@ -274,9 +274,10 @@ function rainTexture(streaks: number, slant: number): THREE.Texture {
  *
  * Page 12 asks for 12 trails a pane at 8-18 px/s that "merge
  * occasionally" and "fade at sill". Trails on the glass, not rain in
- * the air: they run far slower, they are drawn on the pane itself, and
- * they thin out towards the bottom of the texture so a trail dies at
- * the sill rather than stopping dead at the frame.
+ * the air: they run far slower and they are drawn on the pane itself.
+ * Each trail tapers upward from a bright head at its foot, which is how a
+ * drop running down glass looks. Their heads used to be at the top, which
+ * only read right while the texture was scrolling the wrong way.
  */
 function dropsTexture(): THREE.Texture {
   const t = canvasTex(128, (ctx, s) => {
@@ -286,15 +287,18 @@ function dropsTexture(): THREE.Texture {
       const top = Math.random() * s * 0.55;
       const len = s * (0.25 + Math.random() * 0.4);
       const w = 1 + Math.round(Math.random());
-      for (let y = top; y < top + len && y < s; y++) {
-        // Fade towards the sill.
-        const a = 0.42 * (1 - (y - top) / len);
+      const end = Math.min(top + len, s - 3);
+      for (let y = top; y < end; y++) {
+        // Faint where the drop has been, brightest just behind the head.
+        const a = 0.42 * ((y - top) / len);
         ctx.fillStyle = `rgba(240,248,252,${a.toFixed(3)})`;
         ctx.fillRect(Math.round(x), Math.round(y), w, 1);
       }
       // The head of the trail, which is the part that catches the light.
+      // At the bottom: the drop is running down the glass, so its head
+      // leads and its trail is above it.
       ctx.fillStyle = 'rgba(248,253,255,0.6)';
-      ctx.fillRect(Math.round(x) - 1, Math.round(top), w + 2, 3);
+      ctx.fillRect(Math.round(x) - 1, Math.round(end), w + 2, 3);
     }
   });
   t.colorSpace = THREE.SRGBColorSpace;
@@ -821,7 +825,9 @@ export function buildPetal(theme: Theme): RoomBuild {
     // 8-18 px/s on a 720-high logical scene is a slow crawl in world
     // units; the texture is one pane tall, so this is about a trail
     // length every eight seconds.
-    scrolling.push({ tex: trails, sx: 0, sy: -0.13 });
+    // Positive: a texture whose offset falls moves up the pane, and the
+    // rain and the trails both ran upward.
+    scrolling.push({ tex: trails, sx: 0, sy: 0.13 });
 
     // AN01: the rain sheet, outside the glass and nowhere else.
     const sheet = rainTex.clone();
@@ -840,7 +846,7 @@ export function buildPetal(theme: Theme): RoomBuild {
     group.add(rain);
     glaze.push(rain);
     flat.push(rain);
-    scrolling.push({ tex: sheet, sx: 0, sy: -2.6 });
+    scrolling.push({ tex: sheet, sx: 0, sy: 2.6 });
   };
 
   for (const u of NORTH_GLASS) buildWindow('n', u);
@@ -855,23 +861,48 @@ export function buildPetal(theme: Theme): RoomBuild {
     const g = new THREE.Group();
     group.add(g);
     const leaves: Piece[] = [];
-    const trail = (x: number, z: number, len: number, seed: number): void => {
+    const jars: Piece[] = [];
+    /*
+     * Each trail grows out of a small jar of rooted cuttings on the sill,
+     * runs over the sill's front edge and hangs from it. They used to
+     * start mid-air at sill height with nothing they grew out of, and a
+     * window desk in front of the sill hides the edge, so between the
+     * desks they read as strands hanging from nothing.
+     */
+    const trail = (x: number, z: number, len: number, seed: number, horiz: boolean): void => {
+      // The jar sits 0.12 back from the edge; the runner crosses to it.
+      const back = 0.12;
+      const jx = horiz ? x : x + back;
+      const jz = horiz ? z - back : z;
+      jars.push({ w: 0.07, h: 0.09, d: 0.07, x: jx, y: SILL_Y + 0.045, z: jz });
+      leaves.push({
+        w: horiz ? 0.016 : back, h: 0.016, d: horiz ? back : 0.016,
+        x: horiz ? x : x + back / 2, y: SILL_Y + 0.008, z: horiz ? z - back / 2 : z,
+      });
       const steps = Math.round(len / 0.12);
       for (let i = 0; i < steps; i++) {
         const t = i / steps;
-        const dz = Math.sin(seed + t * 2.2) * 0.05;
-        leaves.push({ w: 0.016, h: 0.13, d: 0.016, x, y: SILL_Y - t * len, z: z + dz });
+        // The strand wanders along the wall, never away from it: a sway
+        // in depth took it off the sill's edge into the air.
+        const sway = Math.sin(seed + t * 2.2) * 0.05;
+        const side = i % 2 ? 0.04 : -0.04;
+        // A centimetre proud of the edge, so it hangs against it.
+        const hx = horiz ? x + sway : x - 0.01;
+        const hz = horiz ? z + 0.01 : z + sway;
+        leaves.push({ w: 0.016, h: 0.13, d: 0.016, x: hx, y: SILL_Y - t * len, z: hz });
         leaves.push({
           w: 0.07, h: 0.014, d: 0.05,
-          x: x + (i % 2 ? 0.04 : -0.04), y: SILL_Y - t * len, z: z + dz, ry: seed + i, rz: 0.3,
+          x: horiz ? hx + side : hx, y: SILL_Y - t * len, z: horiz ? hz : hz + side, ry: seed + i, rz: 0.3,
         });
       }
     };
+    // At the sill's front edge, which is 0.34 in from the wall.
     for (const u of NORTH_GLASS) {
-      for (let i = 0; i < 3; i++) trail(u - 0.45 + i * 0.45, -IZ + 0.3, 0.3 + (i % 2) * 0.16, i * 1.7);
+      for (let i = 0; i < 3; i++) trail(u - 0.45 + i * 0.45, -IZ + 0.34, 0.3 + (i % 2) * 0.16, i * 1.7, true);
     }
-    for (let i = 0; i < 3; i++) trail(IX - 0.3, EAST_GLASS - 0.45 + i * 0.45, 0.28 + (i % 2) * 0.16, i * 2.3);
+    for (let i = 0; i < 3; i++) trail(IX - 0.34, EAST_GLASS - 0.45 + i * 0.45, 0.28 + (i % 2) * 0.16, i * 2.3, false);
     scatter(g, LEAF, leaves);
+    scatter(g, CREAM, jars);
     foliage.push({ node: g, phase: 1.2, period: 7.3, amp: 0.008 });
   }
 
@@ -1561,6 +1592,29 @@ export function buildPetal(theme: Theme): RoomBuild {
       g.add(b(r * 1.8, 0.02, r * 1.8, mute(hex(P.wood), 0.45, -0.06), x, h, z));
       return h;
     };
+    /**
+     * One arching strand of leaf, out from (x, y, z) along bearing `a`.
+     *
+     * Chips laid end to end, each overlapping the last by a centimetre
+     * and tilted down by exactly the drop between them, so the strand is
+     * one continuous line. The plants were rings of separate chips with
+     * gaps between them and nothing back to the stem, which read as
+     * leaves hanging in the air.
+     */
+    const strand = (
+      into: Piece[], x: number, y: number, z: number, a: number,
+      n: number, step: number, drop: number, w: number, r0 = 0
+    ): void => {
+      const tilt = -Math.atan2(drop, step);
+      for (let k = 0; k < n; k++) {
+        const r = r0 + step * (k + 0.5);
+        into.push({
+          w: step + 0.01, h: 0.014, d: w,
+          x: x + Math.cos(a) * r, y: y - drop * (k + 0.5), z: z + Math.sin(a) * r,
+          ry: -a, rz: tilt,
+        });
+      }
+    };
     // Rubber plant: broad paddle leaves up a single stem.
     {
       const x = -7.3;
@@ -1570,7 +1624,9 @@ export function buildPetal(theme: Theme): RoomBuild {
       for (let i = 0; i < 6; i++) {
         const a = i * 1.1;
         leaves.push({
-          w: 0.26, h: 0.03, d: 0.15, x: x + Math.cos(a) * 0.16, y: h + 0.3 + i * 0.12, z: z + Math.sin(a) * 0.16, ry: -a, rz: 0.2,
+          // Centred 0.13 out, so a 0.26 leaf starts inside the stem rather
+          // than 5 mm short of it.
+          w: 0.26, h: 0.03, d: 0.15, x: x + Math.cos(a) * 0.13, y: h + 0.3 + i * 0.12, z: z + Math.sin(a) * 0.13, ry: -a, rz: 0.2,
         });
       }
       scatter(g, LEAF_LO, leaves);
@@ -1589,16 +1645,12 @@ export function buildPetal(theme: Theme): RoomBuild {
       contact(x, z, 0.4, 0.4, h + 0.004);
       g.add(b(0.26, 0.2, 0.26, CREAM, x, h + 0.1, z));
       g.add(b(0.29, 0.03, 0.29, mute(CREAM, 0.6, -0.08), x, h + 0.185, z));
+      // Seven runners from the soil over the rim, down onto the counter
+      // top and no further: the last chip stops a centimetre above it.
       const vines: Piece[] = [];
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2;
-        vines.push({
-          w: 0.09, h: 0.02, d: 0.07,
-          x: x + Math.cos(a) * (0.16 + (i % 3) * 0.06),
-          y: h + 0.2 - (i % 5) * 0.055,
-          z: z + Math.sin(a) * (0.16 + (i % 3) * 0.06),
-          ry: -a,
-        });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        strand(vines, x, h + 0.205, z, a, 3 + (i % 2), 0.08, 0.045, 0.06, 0.02);
       }
       scatter(g, LEAF, vines);
     }
@@ -1607,18 +1659,11 @@ export function buildPetal(theme: Theme): RoomBuild {
       const x = IX - 0.5;
       const z = -1.5;
       const h = pot(x, z, 0.19, 0.3, true);
-      const fronds: Piece[] = [];
+      // A crown of stalks out of the soil, and nine fronds arching off it.
+      const fronds: Piece[] = [{ w: 0.06, h: 0.34, d: 0.06, x, y: h + 0.17, z }];
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2;
-        for (let k = 0; k < 4; k++) {
-          fronds.push({
-            w: 0.05, h: 0.016, d: 0.05,
-            x: x + Math.cos(a) * (0.1 + k * 0.08),
-            y: h + 0.34 - k * 0.055,
-            z: z + Math.sin(a) * (0.1 + k * 0.08),
-            ry: -a, rz: 0.3,
-          });
-        }
+        strand(fronds, x, h + 0.34, z, a, 4, 0.085, 0.055, 0.05);
       }
       scatter(g, LEAF, fronds);
       add(x, 0.4, z, 0.45, 0.8, 0.45);
@@ -1657,9 +1702,16 @@ export function buildPetal(theme: Theme): RoomBuild {
       for (let i = 0; i < 16; i++) {
         const a = i * 0.9;
         const r = 0.12 + (i % 4) * 0.08;
+        const y = h + 0.62 + (i % 5) * 0.08;
         crown.push({
           w: 0.11, h: 0.02, d: 0.05,
-          x: x + Math.cos(a) * r, y: h + 0.62 + (i % 5) * 0.08, z: z + Math.sin(a) * r, ry: -a, rz: 0.25,
+          x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r, ry: -a, rz: 0.25,
+        });
+        // The twig the leaf grows on, from the trunk out to it. Without
+        // one every leaf of the crown was hanging in the air.
+        crown.push({
+          w: r, h: 0.012, d: 0.012,
+          x: x + Math.cos(a) * (r / 2), y: y - 0.01, z: z + Math.sin(a) * (r / 2), ry: -a,
         });
       }
       scatter(g, EUCALYPT, crown);

@@ -54,6 +54,8 @@ const PAGES = {
  */
 const PREPARE = {
   build: async (page) => {
+    // The welcome card covers the HUD on load and swallows the click.
+    await page.evaluate(() => document.getElementById('howModal')?.classList.remove('on'));
     await page.click('#bMenu');
     await page.waitForTimeout(250);
     await page.click('#bBuild');

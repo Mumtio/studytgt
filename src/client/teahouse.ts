@@ -1932,7 +1932,9 @@ export function buildTeahouse(theme: Theme): RoomBuild {
     }
   }
   // P04: six trays — two on the counter, two on each shelf.
-  place(teaTray(cedar), -1.9, -3.49, 0.1, 0.9);
+  // On the counter's open middle. At x -1.9 it was past the counter's east
+  // end (-2.35) and hung in the air beside the display shelf.
+  place(teaTray(cedar), -3.5, -3.45, 0.1, 0.9);
   place(teaTray(cedar), -4.3, -3.61, -0.06, 0.9);
   for (const sx of shelfX) {
     place(teaTray(cedar), sx - 0.26, shelfZ, 0, 1.455);

@@ -741,33 +741,402 @@ const LODGE_SPECS: Spec[] = [
     ],
   },
 ];
+/*
+ * The staff of the eight rooms that came after the lodge.
+ *
+ * Each of these rooms' specs has a six-character NPC cast table. The ones
+ * it seats are in server/core/npc.ts; these are the ones whose anchor is a
+ * counter, a shelf or an aisle. Every point here is open floor, checked
+ * against the room's own colliders with the radius the resolver uses, and
+ * every walk between two points is checked along its whole length.
+ *
+ * The species follow npc.ts: the nearest shape the rig builds, with the
+ * spec's fur and main garment colours verbatim.
+ */
+
+/** The Slow Train, page 10: the conductor and the attendant. */
+const TRAIN_SPECS: Spec[] = [
+  {
+    // N01 Ellis Dog, conductor. Golden fur, teal cap.
+    id: 'ellis',
+    name: 'Ellis',
+    kind: 'desk',
+    look: { species: 'dog', body: '#c59a61', accent: '#235c65', hat: 'hat_beanie', face: '', neck: '' },
+    // Vestibule A, and every five to eight minutes the length of the aisle
+    // to vestibule B and back: page 10's "walks aisle A to B".
+    at: [-13.0, 0],
+    yaw: Math.PI / 2,
+    errand: { at: [10.5, 0], yaw: -Math.PI / 2, every: [300, 480], dwell: 6 },
+    lines: [
+      'Tickets? No, nobody needs one. This train only goes slowly.',
+      'Twelve seats, two to a bay. Any bay with a pink square is free.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'I walk the aisle every few minutes. I am only checking the bays are quiet.',
+    ],
+  },
+  {
+    // N05 Kit Fox, attendant. Rust fur, cherry vest.
+    id: 'kit',
+    name: 'Kit',
+    kind: 'barista',
+    look: { species: 'dog', body: '#c96950', accent: '#573a35', hat: '', face: '', neck: '' },
+    // In vestibule B, facing the F05 service cabinet against its wall.
+    at: [13.35, -0.75],
+    yaw: Math.PI,
+    lines: [
+      'Closed cups only. The carriage sways, even when it does not look like it.',
+      'Tea, cocoa, coffee. Nothing costs anything on this line.',
+      'On your break I can bring the trolley round. Until then, I stay out of the aisle.',
+    ],
+  },
+];
+
+/** The Willow Library, page 10: the librarian and the assistant. */
+const WILLOW_SPECS: Spec[] = [
+  {
+    // N01 Edwin Owl, librarian. Warm grey feathers, brass glasses, green vest.
+    id: 'edwin',
+    name: 'Edwin',
+    kind: 'desk',
+    look: { species: 'cat', body: '#8c8174', accent: '#244b3d', hat: '', face: 'face_glasses', neck: '' },
+    // At the open west end of the F10 desk. Behind it, by his chair, the
+    // 1.1 m desk hid a knee-high owl completely. Page 10's "desk > stacks
+    // > desk" is the errand to the north stacks and back.
+    at: [-0.6, -5.0],
+    yaw: 0.6,
+    errand: { at: [-5.0, -5.9], yaw: Math.PI, every: [240, 420], dwell: 6 },
+    lines: [
+      'Welcome to the Willow. Voices low, please. The rain is loud enough.',
+      'Eighteen seats: the long table, the windows, the nook, the hearth and the carrels.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'If you want a recommendation, ask on your break. I have opinions.',
+    ],
+  },
+  {
+    // N06 Ivy Mouse, assistant. Taupe fur, green blouse, cream apron.
+    id: 'ivy',
+    name: 'Ivy',
+    kind: 'wander',
+    look: { species: 'bunny', body: '#b9a48a', accent: '#244b3d', hat: '', face: '', neck: '' },
+    // From the staff corner by the returns cart, along the north aisle and
+    // back: the round page 10 has her push the cart on.
+    at: [5.3, -5.9],
+    yaw: 0,
+    speed: 0.45,
+    path: [
+      [5.3, -5.9],
+      [5.3, -3.6],
+      [-4.0, -3.6],
+      [5.3, -3.6],
+    ],
+    lines: [
+      'Returns go on the cart. I will shelve them, you keep reading.',
+      'The fire is small on purpose. Sit by it on a break, not too close.',
+      'Carrels on the south wall if you want nobody looking over your shoulder.',
+    ],
+  },
+];
+
+/** The Underwater Observatory, page 11: guide, educator and attendant. */
+const OBSERVATORY_SPECS: Spec[] = [
+  {
+    // N01 Coral Otter, visitor guide. Brown fur, teal vest.
+    id: 'coral',
+    name: 'Coral',
+    kind: 'desk',
+    look: { species: 'dog', body: '#94785e', accent: '#176b87', hat: '', face: '', neck: '' },
+    // On the visitor side of the F02 reception desk, facing in.
+    at: [-1.4, -2.95],
+    yaw: 0,
+    lines: [
+      'Welcome down. The glass is thick, the fish are curious, and the seats are free.',
+      'The species guides by each panel tell you who is swimming past.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'Panorama desks face the big glass. Quiet desks face the wall, on purpose.',
+    ],
+  },
+  {
+    // N05 Lumi Seal, marine educator. Grey fur, coral vest.
+    id: 'lumi',
+    name: 'Lumi',
+    kind: 'wander',
+    look: { species: 'panda', body: '#8ca2a9', accent: '#e39a92', hat: '', face: '', neck: '' },
+    // Between the F01 reference shelves and the reception desk.
+    at: [-4.6, -3.4],
+    yaw: 0,
+    speed: 0.4,
+    path: [
+      [-4.6, -3.4],
+      [-2.9, -2.9],
+    ],
+    lines: [
+      'The shelves are reference only. The real thing is on the other side of the glass.',
+      'Something new swims past the glass about once a pomodoro. Keep an eye out.',
+      'Ask me about the reef on your break. I will talk for a whole one.',
+    ],
+  },
+  {
+    // N06 Sandy Mouse, facility attendant. Taupe fur, navy uniform.
+    id: 'sandy',
+    name: 'Sandy',
+    kind: 'desk',
+    look: { species: 'bunny', body: '#b3a495', accent: '#102d46', hat: '', face: '', neck: '' },
+    // At the F11 service cabinets, and every few minutes to reception.
+    at: [4.6, 3.2],
+    yaw: Math.PI,
+    errand: { at: [-0.1, -2.9], yaw: Math.PI, every: [240, 420], dwell: 5 },
+    lines: [
+      'Everything down here is checked twice a day. You are perfectly dry.',
+      'The panels hum a little. That is the air, not the sea.',
+      'No diving. I get asked more than you would think.',
+    ],
+  },
+];
+
+/** Petal & Stem, page 11: the florist and her assistant. */
+const PETAL_SPECS: Spec[] = [
+  {
+    // N01 Flora Deer, florist owner. Fawn fur, sage apron.
+    id: 'flora',
+    name: 'Flora',
+    kind: 'crafter',
+    look: { species: 'dog', body: '#c9a07e', accent: '#78947b', hat: '', face: '', neck: '' },
+    // At the F02 wrapping counter, trimming stems.
+    at: [-0.3, -5.3],
+    yaw: Math.PI,
+    lines: [
+      'Petal and Stem. Eighteen seats among the buckets, and every pink square is one.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'I tie one bouquet a pomodoro. It keeps my hands busy while the room studies.',
+      'Rose tea and jasmine tea at the end of the bench. Help yourself.',
+    ],
+  },
+  {
+    // N02 Poppy Rabbit, assistant florist. Cream fur, blush apron.
+    id: 'poppy',
+    name: 'Poppy',
+    kind: 'wander',
+    look: { species: 'bunny', body: '#e9d9c5', accent: '#e9b5bf', hat: '', face: '', neck: '' },
+    // From the F01 stem stands on the north wall to the wrapping bench.
+    at: [-8.0, -7.2],
+    yaw: 0,
+    speed: 0.5,
+    path: [
+      [-8.0, -7.2],
+      [-2.8, -5.3],
+    ],
+    lines: [
+      'One bucket at a time. Two and I drip on somebody.',
+      'If anything spills I am already on my way with a cloth.',
+      'The ranunculus came in this morning. Go and look on your break.',
+    ],
+  },
+];
+
+/** The Floating Teahouse, page 11: host, assistant and gardener. */
+const TEAHOUSE_SPECS: Spec[] = [
+  {
+    // N01 Aki Fox, tea host. Rust fur, deep green apron.
+    id: 'aki',
+    name: 'Aki',
+    kind: 'barista',
+    look: { species: 'dog', body: '#b7754e', accent: '#354f43', hat: '', face: '', neck: '' },
+    // At the tea prep counter, facing the tetsubin.
+    at: [-4.1, -3.25],
+    yaw: Math.PI,
+    lines: [
+      'Welcome. Shoes are optional, quiet is not.',
+      'Matcha, sencha, genmaicha. Whisked or poured, never rushed.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'The low tables are for kneeling. The lounge is for people whose knees disagree.',
+    ],
+  },
+  {
+    // N02 Hana Rabbit, tea assistant. Ivory fur, teal apron.
+    id: 'hana',
+    name: 'Hana',
+    kind: 'wander',
+    look: { species: 'bunny', body: '#eadcc5', accent: '#82b5b0', hat: '', face: '', neck: '' },
+    // Along the north side of the shared table, taking trays out and back.
+    at: [-2.3, -3.2],
+    yaw: Math.PI / 2,
+    speed: 0.45,
+    path: [
+      [-2.3, -3.2],
+      [1.5, -3.2],
+    ],
+    lines: [
+      'Fresh towels at the end of every round.',
+      'If the light changes I open or close the screens. You do not need to get up.',
+      'The koi are fed at noon. They will pretend they were not.',
+    ],
+  },
+  {
+    // N06 Mori Bear, gardener. Brown fur, green work vest.
+    id: 'mori',
+    name: 'Mori',
+    kind: 'wander',
+    look: { species: 'panda', body: '#947052', accent: '#537c58', hat: '', face: '', neck: '' },
+    // Page 11 keeps him to the bridge and garden. The bridge is outside
+    // the walkable bounds, so he walks the garden edge at its landing and
+    // never the bridge itself; nobody in this room stands over the pond.
+    at: [-4.8, 3.75],
+    yaw: Math.PI / 2,
+    speed: 0.35,
+    path: [
+      [-4.8, 3.75],
+      [-3.6, 3.75],
+    ],
+    lines: [
+      'The bamboo grows a hand a day in spring. I measure it.',
+      'I check the pond edge, never the pond. The koi have it handled.',
+      'Rain or shine, I am out here. The garden does not take breaks.',
+    ],
+  },
+];
+
+/** Strawberry Scoop, page 11: owner, soda attendant and assistant. */
+const PARLOUR_SPECS: Spec[] = [
+  {
+    // N01 Rosie Rabbit, owner. Cream fur, mint uniform.
+    id: 'rosie',
+    name: 'Rosie',
+    kind: 'barista',
+    look: { species: 'bunny', body: '#f0deca', accent: '#a5d6c2', hat: '', face: '', neck: '' },
+    // At the scoop counter, wiping the display edge.
+    at: [-1.6, -3.65],
+    yaw: Math.PI,
+    lines: [
+      'Welcome to Strawberry Scoop. Twenty seats and every one of them is sticky-free.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'One scoop per pomodoro is the house rule. I do not enforce it.',
+      'Booths at the west wall, windows on the east, the long table in the middle.',
+    ],
+  },
+  {
+    // N02 Beau Bear, soda fountain attendant. Brown fur, cream shirt.
+    id: 'beau',
+    name: 'Beau',
+    kind: 'crafter',
+    look: { species: 'panda', body: '#a47a60', accent: '#fff8eb', hat: '', face: '', neck: '' },
+    // At the counter's east end, turned to the mixer in the prep zone.
+    at: [1.0, -3.65],
+    yaw: 2.3,
+    lines: [
+      'Milkshake, float or soda. The mixer is loud, so I only run it between rounds.',
+      'Nothing here steams. Everything here sweats.',
+      'Your glass goes on the pickup mat. Nobody else will touch it.',
+    ],
+  },
+  {
+    // N06 Sage Deer, shop assistant. Fawn fur, striped cream shirt.
+    id: 'sage',
+    name: 'Sage',
+    kind: 'wander',
+    look: { species: 'dog', body: '#cea383', accent: '#fff8eb', hat: '', face: '', neck: '' },
+    // Along the front of the dessert case, restocking cones and napkins.
+    at: [-6.0, -3.45],
+    yaw: Math.PI / 2,
+    speed: 0.4,
+    path: [
+      [-6.0, -3.45],
+      [-3.2, -3.45],
+    ],
+    lines: [
+      'Cones on the left, napkins on the right, and never the other way round.',
+      'I restock quietly. You will barely know I am here.',
+      'Wafer or waffle? There is a correct answer and I will not tell you it.',
+    ],
+  },
+];
+
+/** The Paper Corner, page 11: the shopkeeper and the assistant. */
+const PAPER_SPECS: Spec[] = [
+  {
+    // N01 Emi Rabbit, shopkeeper. Cream fur, powder-blue apron, glasses.
+    id: 'emi',
+    name: 'Emi',
+    kind: 'crafter',
+    look: { species: 'bunny', body: '#eadac5', accent: '#91afcb', hat: '', face: 'face_glasses', neck: '' },
+    // At the east end of the checkout, stamping and wrapping.
+    at: [2.0, -4.3],
+    yaw: -Math.PI / 2,
+    lines: [
+      'The Paper Corner. Eighteen seats among the pens and the paper.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'Test any pen at the testing desk. Just put the cap back on.',
+      'Drinks keep their lids on in here. Paper does not forgive.',
+    ],
+  },
+  {
+    // N05 Finn Mouse, shop assistant. Taupe fur, mustard apron.
+    id: 'finn',
+    name: 'Finn',
+    kind: 'wander',
+    look: { species: 'bunny', body: '#bba795', accent: '#e8cb85', hat: '', face: '', neck: '' },
+    // Up and down in front of the paper racks on the north wall.
+    at: [-7.0, -4.55],
+    yaw: Math.PI / 2,
+    speed: 0.4,
+    path: [
+      [-7.0, -4.55],
+      [-3.0, -4.55],
+    ],
+    lines: [
+      'Restocking the paper. Every sheet faces the same way, or I start again.',
+      'The tape trays are in colour order. Please leave them in colour order.',
+      'If you find a dot grid you like, there are more in the back.',
+    ],
+  },
+];
+
+/** Vinyl & Velvet, page 11: the owner and the shop assistant. */
+const VINYL_SPECS: Spec[] = [
+  {
+    // N01 Otis Bear, owner and selector. Brown fur, burgundy waistcoat, glasses.
+    id: 'otis',
+    name: 'Otis',
+    kind: 'crafter',
+    look: { species: 'panda', body: '#946a4d', accent: '#803b48', hat: '', face: 'face_glasses', neck: '' },
+    // At the till end of the F02 counter, by the turntable.
+    at: [1.95, -3.9],
+    yaw: -2.2,
+    lines: [
+      'Vinyl and Velvet. Eighteen seats and something always on the platter.',
+      'Every minute you focus in a seat is a coin. The clock only runs while you are sitting.',
+      'I keep it low during a round. Turn it up on your break, if you like.',
+      'The listening booths are first come, first served.',
+    ],
+  },
+  {
+    // N04 Nora Fox, shop assistant. Rust fur, teal apron.
+    id: 'nora',
+    name: 'Nora',
+    kind: 'wander',
+    look: { species: 'dog', body: '#b66d48', accent: '#355d58', hat: '', face: '', neck: '' },
+    // From the record bins to the till and back, filing sleeves.
+    at: [-4.2, -1.55],
+    yaw: Math.PI / 2,
+    speed: 0.4,
+    path: [
+      [-4.2, -1.55],
+      [-1.9, -1.55],
+    ],
+    lines: [
+      'Filed by genre, then artist, then the mood I was in that morning.',
+      'Three records at a time, no more. I learned that the hard way.',
+      'If a sleeve is out of place, leave it on the bin. I will find it.',
+    ],
+  },
+];
 const CASTS: Record<LayoutId, RoomCast> = {
-  /**
-   * The observatory's six named NPCs are specified on page 11 but not
-   * built yet: the gallery has been modelled first, and its cast comes
-   * with the gameplay pass. An empty cast is a room with nobody in it,
-   * not a crash. The steam marker is parked over the reception desk's
-   * bottle tray, which is where a hot drink will be handed over once
-   * there is a visitor guide to hand it.
-   */
-  observatory: { specs: [], steam: [-0.45, 1.05, -3.9] },
+  /** The steam marker is over the reception desk's bottle tray. */
+  observatory: { specs: OBSERVATORY_SPECS, steam: [-0.45, 1.05, -3.9] },
   library: { specs: LIBRARY_SPECS, steam: [2.8, 1.5, 6.4] },
   park: { specs: PARK_SPECS, steam: [-11.4, 1.7, 6.5] },
   /**
-   * The train's six named NPCs are specified on page 10 but not built yet:
-   * the carriage has been modelled first, and its cast comes with the
-   * gameplay pass. An empty cast is a room with nobody in it, not a crash.
-   * The steam marker is parked over the service cabinet's flask recess,
-   * which is where it will belong once there is an attendant to pour one.
-   */
-  /**
-   * The Paper Corner's six named NPCs are specified on page 11 but not
-   * built yet: the shop has been modelled first, and its cast comes
-   * with the gameplay pass, as the carriage's did. An empty cast is a
-   * room with nobody in it, not a crash.
-   *
-   * Two of the six are staff and belong here rather than in
-   * server/core/npc.ts, because page 11 gives them non-study anchors:
+   * The Paper Corner. Two of its six are staff and belong here rather than
+   * in server/core/npc.ts, because page 11 gives them non-study anchors:
    * N01 Emi Rabbit, who keeps the checkout, stamps receipts and wraps
    * notebooks, and N05 Finn Mouse, who restocks the paper rack and
    * aligns the tape trays. The other four take seats.
@@ -779,21 +1148,23 @@ const CASTS: Record<LayoutId, RoomCast> = {
    * lodge's kettle rather than steaming all day.
    */
   paper: {
-    specs: [],
+    specs: PAPER_SPECS,
     steam: [0.9, 1.4, -6.09],
     steamDuty: { on: 6, gap: [50, 110] },
   },
   /**
-   * The parlour's six named NPCs are specified on page 11 but not built
-   * yet: the room is modelled and signed off first, and the cast comes
-   * with the gameplay pass. An empty cast is a quiet shop, not a crash.
-   *
-   * The steam marker is parked over the mixer, and will stay unused:
+   * The steam marker is parked over the mixer, and stays unused:
    * page 16's location rule is that "cold desserts must not emit
    * steam", and the only warm thing on the menu is an iced coffee.
    */
-  parlour: { specs: [], steam: [1.5, 1.9, -7.5] },
-  train: { specs: [], steam: [8.9, 1.2, -1.4] },
+  parlour: { specs: PARLOUR_SPECS, steam: [1.5, 1.9, -7.5] },
+  /**
+   * The steam marker is over the F05 service cabinet in vestibule B, where
+   * Kit prepares the closed cups, and it runs only while a cup is being
+   * made. It used to stand at the cabinet's unscaled x, which put it over
+   * the bay C table instead.
+   */
+  train: { specs: TRAIN_SPECS, steam: [13.35, 1.62, -2.04], steamDuty: { on: 6, gap: [50, 110] } },
   /**
    * The steam marker stands over the cocoa station's kettle. Page 11's
    * A05 says that kettle steams "when preparing drink... 6 s", not all
@@ -803,34 +1174,18 @@ const CASTS: Record<LayoutId, RoomCast> = {
   lodge: { specs: LODGE_SPECS, steam: [0.9, 1.78, -8.14], steamDuty: { on: 6, gap: [50, 110] } },
   greenhouse: { specs: GREENHOUSE_SPECS, steam: [5.9, 1.42, -6.9] },
   /**
-   * The flower shop's six named NPCs are specified on page 11 but not
-   * built yet: the shop has been modelled first, and its cast comes with
-   * the gameplay pass. An empty cast is a room with nobody in it, not a
-   * crash. The steam marker is parked over the clear end of the wrapping
-   * counter, where page 09's rose and jasmine teas get poured once there
-   * is somebody behind the bench to pour them.
+   * The steam marker is over the clear end of the wrapping counter, where
+   * page 09's rose and jasmine teas are poured.
    */
-  petal: { specs: [], steam: [1.2, 1.46, -6.5] },
-  /**
-   * Page 11's six named animals are specified but not built yet: the
-   * pavilion is modelled and signed off first, and the cast comes with
-   * the gameplay pass. The steam marker stands over the tetsubin on the
-   * prep counter, in the room's own scaled metres, which is where it
-   * will belong once there is a fox to pour from it.
-   */
+  petal: { specs: PETAL_SPECS, steam: [1.2, 1.46, -6.5] },
   // Over the tetsubin on the tea counter, which sits at local
   // (-2.85, -3.49) in teahouse.ts and x1.2 into world metres.
-  teahouse: { specs: [], steam: [-3.42, 1.46, -4.19], steamDuty: { on: 6, gap: [45, 100] } },
-  // Page 11's six (Otis, June, Milo, Nora, Ellis, Pip) come with the
-  // logic pass, once the modelled shop is signed off. No counter steam:
-  // page 13 steams only a hot drink that is actually shown.
-  vinyl: { specs: [], steam: [0, -2, 0], steamDuty: { on: 0, gap: [1e6, 1e6] } },
-  /**
-   * The Willow Library's six named NPCs (page 10) arrive with the gameplay
-   * pass, after the room itself is signed off. The steam marker waits over
-   * the librarian's desk, in the room's scaled metres.
-   */
-  willow: { specs: [], steam: [1.3, 1.25, -4.8] },
+  teahouse: { specs: TEAHOUSE_SPECS, steam: [-3.42, 1.46, -4.19], steamDuty: { on: 6, gap: [45, 100] } },
+  // No counter steam: page 13 steams only a hot drink that is actually
+  // shown.
+  vinyl: { specs: VINYL_SPECS, steam: [0, -2, 0], steamDuty: { on: 0, gap: [1e6, 1e6] } },
+  /** The steam marker is over the librarian's desk, in scaled metres. */
+  willow: { specs: WILLOW_SPECS, steam: [1.3, 1.25, -4.8] },
   // A custom room has no staff: its furniture moves whenever its owner
   // likes, so there is nowhere fixed for a resident to stand. The steam
   // marker is parked under the floor, where it is never seen.

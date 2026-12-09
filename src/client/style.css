@@ -654,12 +654,13 @@ button.ghost {
 
 /* ---- the camera, and the photo studio ---- */
 
+/* Icon only, beside the menu handle: down in the bottom corner the chat
+   bar ran into it. Square, and the same height as the handle next to it. */
 #bShot {
-  position: fixed;
-  right: 14px;
-  bottom: 14px;
-  font-size: 13px;
-  padding: 7px 11px;
+  font-size: 15px;
+  line-height: 1;
+  padding-left: 9px;
+  padding-right: 9px;
 }
 #studio .box { max-width: 520px; }
 #studio canvas#shotCanvas {
@@ -709,7 +710,6 @@ button.ghost {
   /* "everyone here" is an aside, and the first thing to go when the
      input, the emotes and Send have to share a phone's width. */
   #chatbar .note { display: none; }
-  #bShot { right: 8px; bottom: 8px; padding: 6px 9px; font-size: 12px; }
   #studio .chip.sticker canvas { width: 24px; height: 24px; }
 }
 

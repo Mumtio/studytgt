@@ -5,7 +5,6 @@ import { startSplashScene } from './splashscene';
 import './splash.css';
 
 const roomEl = document.getElementById('room')!;
-const blurbEl = document.getElementById('blurb')!;
 const liveEl = document.getElementById('live')!;
 const enterEl = document.getElementById('enter')!;
 const artEl = document.getElementById('art') as HTMLCanvasElement;
@@ -22,7 +21,6 @@ function paintTheme(themeId: string | undefined): void {
   if (!theme || theme.id === shownTheme) return;
   shownTheme = theme.id;
   roomEl.textContent = theme.name;
-  blurbEl.textContent = theme.blurb;
   loop.setTheme(theme);
 }
 

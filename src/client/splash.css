@@ -81,9 +81,9 @@ html, body {
   gap: 4px;
   max-width: 780px;
   width: 100%;
-  /* A flex item will not shrink below its content by default, and the
-     clamped single-line blurb reports its whole line as that minimum, which
-     pushed the text off the side of a narrow card. */
+  /* A flex item will not shrink below its content by default, and a long
+     line reports its whole width as that minimum, which pushes the text off
+     the side of a narrow card. */
   min-width: 0;
   padding: 4px 26px 10px;
 }
@@ -93,7 +93,7 @@ html, body {
    1. the logo: what the thing is called
    2. the room name: what is different about today, so it is outlined rather
       than merely shadowed, because it sits over a lit 3D room
-   3. the blurb, then the button, then the live counts
+   3. the button, then the live counts
    ------------------------------------------------------------------- */
 
 #logo {
@@ -137,23 +137,6 @@ html, body {
     -2px 2px var(--ink),
     2px 2px var(--ink);
 }
-#blurb {
-  width: 100%;
-  font-size: 12.5px;
-  color: var(--paper2);
-  line-height: 1.5;
-  margin-top: 2px;
-  text-shadow:
-    -1px 0 var(--ink),
-    1px 0 var(--ink),
-    0 -1px var(--ink),
-    0 1px var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
 #live {
   width: 100%;
   font-size: 11.5px;
@@ -192,7 +175,6 @@ button:active { transform: translateY(3px); box-shadow: none; }
   #copy { padding: 4px 30px 8px; }
 }
 @media (max-height: 215px) {
-  #blurb { display: none; }
   #eyebrow { display: none; }
   #logo { width: min(320px, 54vw); }
   #room { font-size: 18px; }
@@ -201,6 +183,5 @@ button:active { transform: translateY(3px); box-shadow: none; }
 @media (max-width: 460px) {
   #logo { width: min(360px, 88vw); }
   #room { font-size: 19px; }
-  #blurb { -webkit-line-clamp: 1; }
   #copy { padding: 4px 18px 8px; }
 }

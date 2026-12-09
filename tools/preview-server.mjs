@@ -123,7 +123,12 @@ async function loadLayouts() {
  */
 function npcPresence(theme) {
   if (!NPCS_FOR) return { presence: [], seats: {} };
-  const presence = NPCS_FOR(layoutFor(theme)).map((n) => ({
+  // Without the theme table (rooms.js will not import on its own: tsc
+  // writes extensionless specifiers) every room got the library's cast,
+  // whose seats exist nowhere else. Most theme ids are their layout id,
+  // and npcsFor already answers an unknown one with the library's.
+  const layout = LAYOUTS_BY_THEME ? layoutFor(theme) : theme.startsWith('park') ? 'park' : theme;
+  const presence = NPCS_FOR(layout).map((n) => ({
     username: n.username,
     avatar: n.avatar,
     seatId: n.seatId,

@@ -45,7 +45,10 @@
         <span class="coin" id="coins">0 coins</span>
         <span class="streak" id="streak">0 day streak</span>
       </div>
-      <button id="bMenu" title="Menu (M)"><span>&#9776;</span> Menu</button>
+      <div class="row">
+        <button id="bShot" class="pink" title="Take a photo of the room" aria-label="Take a photo of the room">&#128247;</button>
+        <button id="bMenu" title="Menu (M)"><span>&#9776;</span> Menu</button>
+      </div>
       <div id="menu" class="panel">
         <button id="bView" class="green" title="Toggle view (V)">View: 3rd</button>
         <button id="bSeats" title="Pick a seat">Seats</button>
@@ -104,7 +107,6 @@
         <li><span class="k">&#128247;</span><span>Take a photo, decorate it, post it to the subreddit</span></li>
         <li><span class="k">Timer</span><span>Drag its handle to move it, click the clock to edit</span></li>
       </ul>
-      <div class="hint" id="buildTag"></div>
     </div>
 
     <canvas id="map" title="Where you are. North is up."></canvas>
@@ -114,7 +116,6 @@
     <div id="lockhint">Click to look around · Esc to release the mouse</div>
     <div id="toast" class="panel"></div>
 
-    <button id="bShot" class="pink" title="Take a photo of the room">&#128247; Photo</button>
 
     <div id="chatbar" class="panel">
       <div id="emotes">

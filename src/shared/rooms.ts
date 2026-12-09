@@ -1313,6 +1313,11 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     // A 12 x 9 m room is small enough that the default 45% arm floor puts
     // the lens inside the furniture it was backing away from.
     camMinArm: 0.85,
+    // And the furniture does not shorten the arm at all. With a desk or a
+    // chair against every wall, the furniture test was blocked for part of
+    // every turn, so the lens dived into the avatar's back as the player
+    // rotated. The box above is the only limit; walls between fade.
+    camFreeArm: true,
     /*
      * The middle of the room, not the entry corner.
      *

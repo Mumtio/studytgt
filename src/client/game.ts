@@ -1308,6 +1308,12 @@ function toggleView(): void {
   $('bView').textContent = firstPerson ? 'View: 1st' : 'View: 3rd';
   elLockHint.style.display = firstPerson && !pointerLocked ? 'block' : 'none';
   if (!firstPerson && document.pointerLockElement) document.exitPointerLock();
+  // Start looking the way the body faces; from here the view is the
+  // player's to turn, and the body follows it rather than the reverse.
+  if (firstPerson) {
+    camYaw = playerYaw + Math.PI;
+    camPitch = 0;
+  }
 }
 
 /* ------------------------------- talking ------------------------------ */
@@ -1557,7 +1563,10 @@ function movePlayer(dt: number): void {
     return;
   }
   const run = keys.has('shift') ? 1.9 : 1;
-  const speed = 3.8 * run * dt;
+  // At eye height the floor goes past much closer than it does behind the
+  // body, so the same pace reads as a sprint. First person walks slower.
+  const pace = firstPerson ? 0.6 : 1;
+  const speed = 3.8 * run * pace * dt;
 
   let ix = 0;
   let iz = 0;
@@ -1578,11 +1587,15 @@ function movePlayer(dt: number): void {
       ix = dx / d;
       iz = dz / d;
       // Walking to a tapped point steers in world space, not camera space.
+      const fromX = player.x;
+      const fromZ = player.z;
       player.x += ix * speed;
       player.z += iz * speed;
       resolveCollision(player);
       turnTowards(Math.atan2(ix, iz), dt);
-      walking = true;
+      walking = madeProgress(fromX, fromZ, speed);
+      // A tapped point behind furniture is not worth pressing into forever.
+      if (!walking) moveTarget = null;
       return;
     }
   }
@@ -1593,11 +1606,23 @@ function movePlayer(dt: number): void {
   }
 
   const dir = moveVector(ix, iz, camYaw);
+  const fromX = player.x;
+  const fromZ = player.z;
   player.x += dir.x * speed;
   player.z += dir.z * speed;
   resolveCollision(player);
   turnTowards(Math.atan2(dir.x, dir.z), dt);
-  walking = true;
+  walking = madeProgress(fromX, fromZ, speed);
+}
+
+/**
+ * Whether the body actually travelled this frame. Pressing straight into a
+ * wall or a desk pushes the body in and the resolver pushes it straight
+ * back out, so it goes nowhere and the legs should stand still. Sliding
+ * along a wall at an angle still moves, and still walks.
+ */
+function madeProgress(fromX: number, fromZ: number, step: number): boolean {
+  return Math.hypot(player.x - fromX, player.z - fromZ) > step * 0.2;
 }
 
 /** Eases the body round to face the way it is going, rather than snapping. */
@@ -1699,16 +1724,6 @@ setMap(((): boolean => {
     return false;
   }
 })());
-
-/**
- * Which build this is, shown at the foot of the Controls panel.
- *
- * Bumped by hand with each upload. Without it there is no way to tell a
- * change that did not work from a change that never reached the post — a
- * cached webview looks exactly like a broken feature.
- */
-const BUILD = 'build 19 · nobody walks through furniture';
-$('buildTag').textContent = BUILD;
 
 for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-close]')) {
   btn.addEventListener('click', () => {
@@ -2231,8 +2246,12 @@ function frame(now: number): void {
     const look = build.updateCamera(dt);
     fadeShell(dt, camera.position, look, false);
   } else if (firstPerson) {
-    const yaw = pointerLocked || dragging ? camYaw : (settled && seat ? seat.ry : playerYaw) + Math.PI;
-    camYaw = yaw;
+    // Standing, the view turns only when the player turns it. It used to
+    // follow the body when the pointer was not locked, and the body turns
+    // to face where it walks, so a strafe turned the body, which turned
+    // the view, which turned the strafe: the room spun past at speed.
+    // Seated, it still settles on the seat's own facing.
+    if (settled && seat && !pointerLocked && !dragging) camYaw = seat.ry + Math.PI;
     // Nudged forward out of its own skull so the muzzle never clips the lens.
     camera.position.set(
       anchorX - Math.sin(camYaw) * 0.18,
@@ -2527,6 +2546,35 @@ if (new URLSearchParams(location.search).has('shot')) {
     },
     clearView(): void {
       shotView = null;
+    },
+    /** A fixed camera from one point at another, for close-up checks. */
+    view(from: number[], to: number[]): void {
+      shotView = {
+        pos: new THREE.Vector3(from[0], from[1], from[2]),
+        look: new THREE.Vector3(to[0], to[1], to[2]),
+      };
+    },
+    /**
+     * The room as the resolver sees it, from above: every solid box, the
+     * walkable bounds, the seats and where each resident is standing now.
+     * For checking that a resident's anchor is open floor.
+     */
+    floor(): {
+      boxes: number[][];
+      bounds: number[];
+      seats: [string, number, number][];
+      cast: [string, number, number][];
+      remotes: string[];
+    } {
+      return {
+        boxes: room.colliders
+          .filter((b) => b.max.y >= 0.35)
+          .map((b) => [b.min.x, b.min.z, b.max.x, b.max.z]),
+        bounds: [layout.bounds.x, layout.bounds.z],
+        seats: room.seats.map((s) => [s.id, s.x, s.z]),
+        cast: residents.all.map((r) => [r.id, r.rig.group.position.x, r.rig.group.position.z]),
+        remotes: [...remotes.keys()],
+      };
     },
     hideUi(): void {
       const ids =

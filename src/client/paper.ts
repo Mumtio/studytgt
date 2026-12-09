@@ -1026,7 +1026,7 @@ export function buildPaper(theme: Theme): RoomBuild {
           d: 0.012,
           x: cx - 0.3 + i * 0.2,
           y: 0.52 + s * 0.015,
-          z: -0.1 + s * 0.08,
+          z: -0.08 + s * 0.07,
           rz: 0,
         });
       }
@@ -1041,11 +1041,16 @@ export function buildPaper(theme: Theme): RoomBuild {
           d: 0.012,
           x: cx - 0.3 + i * 0.2,
           y: 0.52 + s * 0.015,
-          z: -0.08 + s * 0.08,
+          z: -0.06 + s * 0.07,
         });
       }
     }
     scatter(group, P.panel, blueCards);
+    // The stepped rack itself. The back two rows of cards stand 1.5 and
+    // 3 cm up, and with nothing under them they stood on air.
+    for (let s = 1; s < 3; s++) {
+      group.add(b(0.72, s * 0.015, 0.07, P.wood, cx, 0.45 + (s * 0.015) / 2, -0.07 + s * 0.07));
+    }
     const envelopes: Piece[] = [];
     for (let i = 0; i < 12; i++) {
       envelopes.push({
@@ -1054,7 +1059,8 @@ export function buildPaper(theme: Theme): RoomBuild {
         d: 0.09,
         x: cx + 0.26 + (i % 2) * 0.02,
         y: 0.452 + Math.floor(i / 2) * 0.01,
-        z: 0.12,
+        // Clear of the front row of the rack, at the table's south-east end.
+        z: 0.17,
         ry: (i % 3) * 0.04,
       });
     }
@@ -1346,10 +1352,13 @@ export function buildPaper(theme: Theme): RoomBuild {
     lamp.group.position.set(cx + 0.42, 0.75, IZ - 0.36);
     group.add(lamp.group);
     lampShades.push(lamp.shade);
-    // A low divider between desks, so four desks in a row read as four
-    // places rather than one bench.
+    // A divider between desks, so four desks in a row read as four
+    // places rather than one bench. It stands in the 0.3 m gap between
+    // two desks, so it stands on the floor and against the wall: as a
+    // panel from 0.75 to 1.05 it touched neither desk and hung in the air.
     if (cx !== quietX[quietX.length - 1]) {
-      group.add(b(0.025, 0.3, 0.46, P.paper, cx + 0.725, 0.9, IZ - 0.26));
+      group.add(b(0.025, 1.05, 0.5, P.paper, cx + 0.725, 0.525, IZ - 0.25));
+      group.add(b(0.06, 0.03, 0.5, P.wood, cx + 0.725, 0.015, IZ - 0.25));
     }
   }
 
@@ -1370,30 +1379,48 @@ export function buildPaper(theme: Theme): RoomBuild {
     const pencils: Piece[] = [];
     const erasers: Piece[] = [];
     const rests: Piece[] = [];
-    /** One kit, laid out along a seat's facing direction. */
-    const kit = (x: number, y: number, z: number, ry: number): void => {
+    /**
+     * One kit, laid out along a seat's facing direction.
+     *
+     * `x, z` is a point on the surface the kit lies on, not the chair:
+     * anchored at the chair, the craft table's kits hung in the air over
+     * the seats and the lounge's lay on the cushions. `top` is that
+     * surface's height, and each piece sits on it by its own thickness,
+     * so nothing hovers a centimetre up as it did with one shared y.
+     */
+    const kit = (x: number, top: number, z: number, ry: number): void => {
       const sin = Math.sin(ry);
       const cos = Math.cos(ry);
       // "Forward" is away from the sitter, so the kit sits at the far
       // edge of the surface and the near half stays clear.
       const fx = (f: number, s: number): number => x + sin * f + cos * s;
       const fz = (f: number, s: number): number => z + cos * f - sin * s;
-      books.push({ w: 0.21, h: 0.018, d: 0.15, x: fx(0.2, -0.05), y, z: fz(0.2, -0.05), ry });
-      rules.push({ w: 0.015, h: 0.006, d: 0.19, x: fx(0.21, 0.14), y, z: fz(0.21, 0.14), ry });
-      pencils.push({ w: 0.009, h: 0.009, d: 0.13, x: fx(0.16, 0.11), y: y + 0.004, z: fz(0.16, 0.11), ry });
-      erasers.push({ w: 0.035, h: 0.014, d: 0.022, x: fx(0.13, 0.17), y, z: fz(0.13, 0.17), ry });
-      rests.push({ w: 0.06, h: 0.016, d: 0.03, x: fx(0.26, 0.06), y, z: fz(0.26, 0.06), ry });
+      books.push({ w: 0.21, h: 0.018, d: 0.15, x: fx(0.2, -0.05), y: top + 0.009, z: fz(0.2, -0.05), ry });
+      rules.push({ w: 0.015, h: 0.006, d: 0.19, x: fx(0.21, 0.14), y: top + 0.003, z: fz(0.21, 0.14), ry });
+      pencils.push({ w: 0.009, h: 0.009, d: 0.13, x: fx(0.16, 0.11), y: top + 0.0045, z: fz(0.16, 0.11), ry });
+      erasers.push({ w: 0.035, h: 0.014, d: 0.022, x: fx(0.13, 0.17), y: top + 0.007, z: fz(0.13, 0.17), ry });
+      rests.push({ w: 0.06, h: 0.016, d: 0.03, x: fx(0.26, 0.06), y: top + 0.008, z: fz(0.26, 0.06), ry });
     };
-    for (const cz of letterZ) kit(IX - 0.33, 0.765, cz, Math.PI / 2);
-    for (const cx of quietX) kit(cx, 0.765, IZ - 0.26, 0);
+    // Letter desks: 0.6 deep against the east glass, top at 0.75.
+    for (const cz of letterZ) kit(IX - 0.33, 0.75, cz, Math.PI / 2);
+    // Quiet desks: 0.52 deep from the south wall. Anchored 0.1 short of
+    // the desk's centre so the far edge of the kit stops at the wall
+    // rather than 1.5 cm through it.
+    for (const cx of quietX) kit(cx, 0.75, IZ - 0.36, 0);
+    // Craft table: 1.2 deep, the tool tray down its middle. Each kit lies
+    // in its own half, between the tray and the sitter's edge.
     for (const sz of [-1, 1]) {
       for (const sx of [-1.05, 0, 1.05]) {
-        kit(sx, 0.74, sz * 1.05, sz < 0 ? 0 : Math.PI);
+        kit(sx, 0.75, sz * 0.5, sz < 0 ? 0 : Math.PI);
       }
     }
-    for (const sz of [-1, 1]) kit(4.95, 0.772, 1.6 + sz * 0.4, Math.PI / 2);
-    kit(-4.9, 0.452, -0.95, 0);
-    kit(-4.9, 0.452, 0.95, Math.PI);
+    // Pen-test counter: on its paper pad (top 0.764), which starts 0.06
+    // in from the counter's front edge at x = IX - 0.55.
+    for (const sz of [-1, 1]) kit(IX - 0.5, 0.764, 1.6 + sz * 0.4, Math.PI / 2);
+    // Journal lounge: on the low table (top 0.45), one either side of the
+    // postcard rack down its middle.
+    kit(-4.9, 0.45, -0.365, 0);
+    kit(-4.9, 0.45, 0.365, Math.PI);
     scatter(group, P.paper, books, { ink: P.shadow, inkWidth: 0.003 });
     scatter(group, P.wood2, rules);
     scatter(group, P.accent, pencils);
