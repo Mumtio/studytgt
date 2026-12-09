@@ -742,6 +742,8 @@ for (const btn of document.querySelectorAll<HTMLButtonElement>('#emotes button')
 /* ------------------------------- input -------------------------------- */
 
 const keys = new Set<string>();
+// The player has no first-person view any more; only the screenshot tool's
+// `pose({ first })` still sets this, for its framed checks.
 let firstPerson = false;
 let camYaw = 0;
 let camPitch = -0.2;
@@ -1205,7 +1207,6 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   keys.add(k);
   initAudio();
-  if (k === 'v') toggleView();
   if (k === 'e') void toggleSeat();
   if (k === 't') tryToggleTimer();
   if (k === 'f') talkToNearest();
@@ -1299,20 +1300,6 @@ function handleClick(e: PointerEvent): void {
       return;
     }
     moveTarget = point.clone();
-  }
-}
-
-function toggleView(): void {
-  firstPerson = !firstPerson;
-  canvas.classList.toggle('fp', firstPerson);
-  $('bView').textContent = firstPerson ? 'View: 1st' : 'View: 3rd';
-  elLockHint.style.display = firstPerson && !pointerLocked ? 'block' : 'none';
-  if (!firstPerson && document.pointerLockElement) document.exitPointerLock();
-  // Start looking the way the body faces; from here the view is the
-  // player's to turn, and the body follows it rather than the reverse.
-  if (firstPerson) {
-    camYaw = playerYaw + Math.PI;
-    camPitch = 0;
   }
 }
 
@@ -1705,7 +1692,6 @@ $('bSfx').addEventListener('click', () => {
 });
 $('bSfx').textContent = `Sound: ${isSfxOn() ? 'on' : 'off'}`;
 
-$('bView').addEventListener('click', toggleView);
 
 function setMap(on: boolean): void {
   minimap.setVisible(on);

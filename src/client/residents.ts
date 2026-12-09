@@ -193,7 +193,7 @@ const LIBRARY_SPECS: Spec[] = [
       'On a break. Walking helps me think, so I do laps.',
       'When your timer hits a break you can get up and talk too. Press Enter.',
       'The board tracks who has focused the most here today. I am losing.',
-      'Try first person with V. The desks look enormous from down here.',
+      'Scroll to bring the camera in close. The desks look enormous from down here.',
     ],
   },
 ];
